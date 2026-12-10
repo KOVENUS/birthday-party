@@ -1,0 +1,6 @@
+# 设计源文件（PPT 原文件过大，不入库；提取脚本与产物见 js/data-logos.js 与 assets/logos/）
+design/*.pptx
+design/tools/report.json
+design/tools/texts_*.json
+Thumbs.db
+.DS_Store

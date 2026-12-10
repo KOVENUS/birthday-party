@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>老哆老泥诞辰日 🎂</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- 背景漂浮的生日元素（纯装饰） -->
+<div class="deco-layer" aria-hidden="true">
+  <span class="deco d1">🎈</span>
+  <span class="deco d2">🎉</span>
+  <span class="deco d3">🎊</span>
+  <span class="deco d4">🎈</span>
+  <span class="deco d5">🎂</span>
+  <span class="deco d6">🎁</span>
+</div>
+
+<header class="site-header">
+  <h1>🎂 老哆老泥诞辰日</h1>
+  <p class="subtitle">HAPPY BIRTHDAY · 团建游戏派对</p>
+</header>
+
+<main id="main-sections">
+
+  <!-- ============ 真假 Logo ============ -->
+  <section class="card sortable" id="sec-logo" data-key="logo">
+    <div class="card-head">
+      <span class="drag-handle" title="按住拖动调整顺序">⠿</span>
+      <h2>🏷️ Logo 脑力挑战</h2>
+      <span class="head-tip" id="logo-cat">常见品牌</span>
+    </div>
+    <div class="card-body">
+      <div class="toolbar">
+        <button class="btn btn--ghost btn--sm" id="logo-prev">← 上一题</button>
+        <span class="counter" id="logo-counter">第 1 / 120 题</span>
+        <button class="btn btn--ghost btn--sm" id="logo-next">下一题 →</button>
+        <label class="field jump-field">跳到
+          <input type="number" id="logo-jump" class="num-input" min="1" value="1"> 题
+        </label>
+        <span class="spacer"></span>
+        <button class="btn" id="logo-reveal">✨ 揭晓答案</button>
+      </div>
+      <div class="logo-prompt" id="logo-prompt">哪个是正确 LOGO？</div>
+      <div class="logo-options" id="logo-options"></div>
+    </div>
+  </section>
+
+  <!-- ============ 知识问答 ============ -->
+  <section class="card sortable" id="sec-quiz" data-key="quiz">
+    <div class="card-head">
+      <span class="drag-handle" title="按住拖动调整顺序">⠿</span>
+      <h2>📖 知识问答</h2>
+      <span class="head-tip">猜文章名与作者</span>
+    </div>
+    <div class="card-body">
+      <div class="toolbar">
+        <button class="btn btn--ghost btn--sm" id="quiz-prev">← 上一题</button>
+        <span class="counter" id="quiz-counter"></span>
+        <button class="btn btn--ghost btn--sm" id="quiz-next">下一题 →</button>
+        <span class="spacer"></span>
+        <button class="btn" id="quiz-reveal">✨ 揭晓答案</button>
+      </div>
+      <div class="quote" id="quiz-quote"></div>
+      <div class="answer-panel" id="quiz-answer" hidden>
+        <span class="answer-source" id="quiz-source"></span>
+        <span class="answer-author" id="quiz-author"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 拼图猜卧底 ============ -->
+  <section class="card sortable" id="sec-puzzle" data-key="puzzle">
+    <div class="card-head">
+      <span class="drag-handle" title="按住拖动调整顺序">⠿</span>
+      <h2>🧩 拼图猜卧底</h2>
+      <span class="head-tip">每队独立 · 可隐藏</span>
+    </div>
+    <div class="card-body">
+      <p class="hint">每赢一局小游戏，给获胜队伍点「+1」获得一次抽奖机会 → 抽一块拼图（9 块不重复）→ 棋盘凹槽与拼块形状一一对应，拖到对应凹槽自动吸附。拼完整图即揭晓该队卧底图片；看完记得隐藏，防止另一队偷看 👀</p>
+      <div class="puzzle-teams" id="puzzle-teams"></div>
+    </div>
+  </section>
+
+  <!-- ============ 画图速记 ============ -->
+  <section class="card sortable" id="sec-speeddraw" data-key="speeddraw">
+    <div class="card-head">
+      <span class="drag-handle" title="按住拖动调整顺序">⠿</span>
+      <h2>✏️ 画图速记</h2>
+      <span class="head-tip">词语轮播 · 快速速记</span>
+    </div>
+    <div class="card-body">
+      <div class="toolbar">
+        <label class="field">词数
+          <input type="number" id="sd-count" class="num-input" value="16" min="4" max="24" step="1">
+        </label>
+        <label class="field">间隔
+          <input type="number" id="sd-interval" class="num-input" value="2" min="0.5" max="10" step="0.5"> 秒/词
+        </label>
+        <button class="btn" id="sd-start">▶ 开始轮播</button>
+        <button class="btn btn--ghost" id="sd-pause" disabled>⏸ 暂停</button>
+        <button class="btn btn--ghost" id="sd-reset">🔄 重置</button>
+        <button class="btn btn--ghost" id="sd-regen">🎲 换一批词</button>
+      </div>
+      <div class="stage">
+        <span class="stage-word idle" id="sd-stage-word">点「开始轮播」逐词闪现</span>
+        <div class="stage-bar" id="sd-bar"></div>
+      </div>
+      <div class="word-grid" id="sd-grid"></div>
+      <div class="toolbar">
+        <button class="btn btn--ghost" id="sd-question">❓ 随机出题</button>
+        <span class="quiz-banner" id="sd-question-banner" hidden></span>
+        <button class="btn btn--ghost btn--sm" id="sd-show-answer" hidden>显示答案</button>
+      </div>
+      <p class="hint">玩法：主持人念出闪动的词，玩家在纸上画；轮播结束后随机出题（第 N 个是什么？）。每个词可单独 ✎ 修改 或 ⇄ 从词库替换。</p>
+    </div>
+  </section>
+
+  <!-- ============ 队伍与计分 ============ -->
+  <section class="card sortable" id="sec-players" data-key="players">
+    <div class="card-head">
+      <span class="drag-handle" title="按住拖动调整顺序">⠿</span>
+      <h2>👥 队伍与计分</h2>
+      <span class="head-tip">录入玩家 · 随时加减分</span>
+    </div>
+    <div class="card-body">
+      <div class="teams" id="teams-container"></div>
+      <p class="hint">点击头像可上传照片（自动压缩后存在浏览器本地）；不传则使用默认卡通头像。点击名字可改名。</p>
+    </div>
+  </section>
+
+  <!-- ============ 排行榜 ============ -->
+  <section class="card sortable" id="sec-leaderboard" data-key="leaderboard">
+    <div class="card-head">
+      <span class="drag-handle" title="按住拖动调整顺序">⠿</span>
+      <h2>🏆 排行榜</h2>
+      <span class="head-tip">实时更新</span>
+    </div>
+    <div class="card-body">
+      <div class="team-totals" id="team-totals"></div>
+      <div class="rank-list" id="rank-list"></div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">🎂 老哆老泥诞辰日 · 按住卡片左上角 ⠿ 可拖动调整顺序</footer>
+
+<script src="js/data-logos.js"></script>
+<script src="js/data.js"></script>
+<script src="js/players.js"></script>
+<script src="js/game-logo.js"></script>
+<script src="js/game-quiz.js"></script>
+<script src="js/game-puzzle.js"></script>
+<script src="js/game-speeddraw.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
