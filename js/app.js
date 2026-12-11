@@ -43,75 +43,77 @@
         if (window.PartyUI && PartyUI.getMode && PartyUI.getMode() === 'focus') return;
         if (e.button !== undefined && e.button !== 0) return;
         e.preventDefault();
-        startReorder(sec, handle);
+        startReorder(sec, handle, e);
       });
     });
-  }
-
-  function getSortableSections() {
-    return Array.prototype.slice.call(main.querySelectorAll('section.sortable'));
   }
 
   function isSortable(el) {
     return el && el.classList && el.classList.contains('sortable');
   }
-
-  /* 与上一块交换（把卡片挪上一格） */
-  function swapPrev(sec) {
-    var p = sec.previousElementSibling;
+  function prevSortable(el) {
+    var p = el.previousElementSibling;
     while (p && !isSortable(p)) p = p.previousElementSibling;
-    if (p) { main.insertBefore(sec, p); return true; }
-    return false;
+    return p;
   }
-
-  /* 与下一块交换（把卡片挪下一格） */
-  function swapNext(sec) {
-    var n = sec.nextElementSibling;
+  function nextSortable(el) {
+    var n = el.nextElementSibling;
     while (n && !isSortable(n)) n = n.nextElementSibling;
-    if (n) { main.insertBefore(n, sec); return true; }
-    return false;
+    return n;
   }
 
-  /* 以「指针移动距离」为单位逐格换位：拖动很少即可换一格，反馈明显，且不受卡片高度影响 */
-  var SWAP_DIST = 46;        /* 每移动约 46px 换一格（卡片很高也只需轻推） */
+  /* 拖拽：抬起真实卡片跟随指针，原位留下「虚空占位」，松手后卡片落入占位处。
+     占位按「指针移动距离」逐格换位（约 SWAP_DIST 像素换一格）：卡片很高也只需轻推即可挪动，
+     且不受卡片高度影响、不会来回抖动。 */
+  var SWAP_DIST = 72;        /* 每推动约 72px，虚空占位跨过相邻卡片换一格 */
+  var dragGhost = null;
+  var dragPlaceholder = null;
 
-  function pulseCard(sec) {
-    sec.classList.remove('reorder-pulse');
-    void sec.offsetWidth;
-    sec.classList.add('reorder-pulse');
-    setTimeout(function () { sec.classList.remove('reorder-pulse'); }, 240);
-  }
+  function startReorder(sec, handle, e) {
+    if (dragGhost) return;
+    var rect = sec.getBoundingClientRect();
+    var grabX = e.clientX - rect.left;
+    var grabY = e.clientY - rect.top;
+    var cardW = rect.width;
+    var cardH = rect.height;
 
-  function startReorder(sec, handle) {
-    reorderSec = sec;
     document.body.classList.add('is-sorting');
-    sec.classList.add('reordering');
     handle.classList.add('is-grabbing');
+    reorderSec = sec;
 
-    var startY = null;
-    var accum = 0;
+    /* 虚空占位：先占住卡片原来的位置与高度 */
+    var ph = document.createElement('div');
+    ph.className = 'card-placeholder';
+    ph.style.height = cardH + 'px';
+    ph.innerHTML = '<span class="card-placeholder-label">放到这里</span>';
+    main.insertBefore(ph, sec);
+    dragPlaceholder = ph;
+
+    /* 把真实卡片抬到 body，fixed 跟随指针 */
+    document.body.appendChild(sec);
+    sec.classList.add('reordering');
+    sec.style.position = 'fixed';
+    sec.style.width = cardW + 'px';
+    sec.style.left = rect.left + 'px';
+    sec.style.top = rect.top + 'px';
+    sec.style.margin = '0';
+    sec.style.zIndex = '1500';
+    sec.style.boxSizing = 'border-box';
+    dragGhost = sec;
+
     var finished = false;
+    var lastY = null;
+    var accum = 0;
 
-    function onMove(ev) {
-      if (finished) return;
-      if (startY === null) { startY = ev.clientY; return; }
-      var dy = ev.clientY - startY;
-      startY = ev.clientY;
-      accum += dy;
-
-      var moved = false;
-      var guard = 0;
-      while (accum <= -SWAP_DIST && guard++ < 40) {
-        if (swapPrev(sec)) { accum += SWAP_DIST; moved = true; }
-        else { accum = 0; break; }
-      }
-      guard = 0;
-      while (accum >= SWAP_DIST && guard++ < 40) {
-        if (swapNext(sec)) { accum -= SWAP_DIST; moved = true; }
-        else { accum = 0; break; }
-      }
-      if (moved) pulseCard(sec);
-      autoScroll(ev.clientY);
+    function movePhUp() {
+      var prev = prevSortable(ph);
+      if (prev) { main.insertBefore(ph, prev); return true; }
+      return false;
+    }
+    function movePhDown() {
+      var next = nextSortable(ph);
+      if (next) { main.insertBefore(next, ph); return true; }
+      return false;
     }
 
     function autoScroll(y) {
@@ -122,15 +124,49 @@
       if (speed) window.scrollBy(0, speed);
     }
 
+    function onMove(ev) {
+      if (finished) return;
+      sec.style.left = (ev.clientX - grabX) + 'px';
+      sec.style.top = (ev.clientY - grabY) + 'px';
+
+      /* 按指针移动距离逐格推动虚空占位（稳定、与卡片高度无关） */
+      if (lastY === null) {
+        lastY = ev.clientY;
+      } else {
+        accum += ev.clientY - lastY;
+        lastY = ev.clientY;
+        var guard = 0;
+        while (accum <= -SWAP_DIST && guard++ < 40) {
+          if (movePhUp()) accum += SWAP_DIST; else { accum = 0; break; }
+        }
+        guard = 0;
+        while (accum >= SWAP_DIST && guard++ < 40) {
+          if (movePhDown()) accum -= SWAP_DIST; else { accum = 0; break; }
+        }
+      }
+      autoScroll(ev.clientY);
+    }
+
     function finish() {
       finished = true;
       window.removeEventListener('pointermove', onMove, true);
       window.removeEventListener('pointerup', finish, true);
       window.removeEventListener('pointercancel', finish, true);
       document.body.classList.remove('is-sorting');
-      sec.classList.remove('reordering');
-      sec.classList.remove('reorder-pulse');
       handle.classList.remove('is-grabbing');
+      sec.classList.remove('reordering');
+      sec.style.position = '';
+      sec.style.width = '';
+      sec.style.left = '';
+      sec.style.top = '';
+      sec.style.margin = '';
+      sec.style.zIndex = '';
+      sec.style.boxSizing = '';
+      /* 落入占位处 */
+      if (ph.parentNode) main.insertBefore(sec, ph); else main.appendChild(sec);
+      if (ph.parentNode) ph.parentNode.removeChild(ph);
+      dragGhost = null;
+      dragPlaceholder = null;
       reorderSec = null;
       saveOrder();
     }
