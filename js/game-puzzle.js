@@ -975,9 +975,9 @@
 
   function bindDrag(piece, ti) {
     piece.addEventListener('pointerdown', function (e) {
-      e.preventDefault();
       if (e.button !== undefined && e.button !== 0) return;
       if (piece.classList.contains('placed')) return;
+      e.preventDefault();
 
       var startX = e.clientX;
       var startY = e.clientY;
@@ -991,34 +991,48 @@
       /* 选中置顶高亮反馈 */
       piece.classList.add('is-selected');
       piece.style.zIndex = '60';
-      try { piece.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
+
+      function positionPiece(ev) {
+        piece.style.left = ev.clientX + 'px';
+        piece.style.top = ev.clientY + 'px';
+      }
+
+      function beginDrag(ev) {
+        dragging = true;
+        /* 拖拽尺寸与当前棋盘单格（含卡扣）保持一致，便于 9/16/25 块精确对准 */
+        var boardEl = els.container.querySelector('.js-board[data-ti="' + ti + '"]');
+        var cellEl = boardEl && boardEl.querySelector('.cell');
+        var dragSize = cellEl ? Math.round(cellEl.getBoundingClientRect().width * 1.48) : 122;
+        piece.style.setProperty('--drag-size', Math.max(68, Math.min(148, dragSize)) + 'px');
+        /* 挂载到 document.body，避免被 overflow:hidden / backdrop-filter 裁剪或偏移。
+           注意：重挂 DOM 会释放指针捕获，因此移动/抬起事件统一监听在 window 上，而非碎片自身。 */
+        document.body.appendChild(piece);
+        piece.classList.add('dragging');
+        positionPiece(ev);
+      }
 
       function onMove(ev) {
-        if (!dragging && (Math.abs(ev.clientX - startX) > 4 || Math.abs(ev.clientY - startY) > 4)) {
-          dragging = true;
-          /* 拖拽尺寸与当前棋盘单格（含卡扣）保持一致，便于 9/16/25 块精确对准 */
-          var boardEl = els.container.querySelector('.js-board[data-ti="' + ti + '"]');
-          var cellEl = boardEl && boardEl.querySelector('.cell');
-          var dragSize = cellEl ? Math.round(cellEl.getBoundingClientRect().width * 1.48) : 122;
-          piece.style.setProperty('--drag-size', Math.max(68, Math.min(148, dragSize)) + 'px');
-          /* 挂载到 document.body，避免被任何父容器的 overflow:hidden / backdrop-filter 裁剪或偏移 */
-          document.body.appendChild(piece);
-          piece.classList.add('dragging');
-          try { piece.setPointerCapture(ev.pointerId); } catch (err) { /* 忽略 */ }
+        if (!dragging) {
+          if (Math.abs(ev.clientX - startX) > 4 || Math.abs(ev.clientY - startY) > 4) {
+            beginDrag(ev);
+          } else {
+            return;
+          }
         }
-        if (dragging) {
-          piece.style.left = ev.clientX + 'px';
-          piece.style.top = ev.clientY + 'px';
-          clearHighlights();
-          var cell = cellAt(ev.clientX, ev.clientY, ti);
-          if (cell) cell.classList.add('hover');
-        }
+        positionPiece(ev);
+        clearHighlights();
+        var cell = cellAt(ev.clientX, ev.clientY, ti);
+        if (cell) cell.classList.add('hover');
+      }
+
+      function detach() {
+        window.removeEventListener('pointermove', onMove, true);
+        window.removeEventListener('pointerup', onUp, true);
+        window.removeEventListener('pointercancel', onUp, true);
       }
 
       function onUp(ev) {
-        piece.removeEventListener('pointermove', onMove);
-        piece.removeEventListener('pointerup', onUp);
-        piece.removeEventListener('pointercancel', onUp);
+        detach();
         clearHighlights();
         piece.classList.remove('is-selected');
         if (!dragging) {
@@ -1053,9 +1067,9 @@
         }
       }
 
-      piece.addEventListener('pointermove', onMove);
-      piece.addEventListener('pointerup', onUp);
-      piece.addEventListener('pointercancel', onUp);
+      window.addEventListener('pointermove', onMove, true);
+      window.addEventListener('pointerup', onUp, true);
+      window.addEventListener('pointercancel', onUp, true);
     });
   }
 
