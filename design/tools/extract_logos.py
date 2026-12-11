@@ -309,6 +309,9 @@ def render_option(opt, shapes, get_img, out_path):
     canvas = Image.new('RGBA', (W, H), (0, 0, 0, 0))
     # 与本面板相交的所有图片形状（按 z 顺序绘制）
     for s in sorted(shapes, key=lambda s: s['z']):
+        # 关键：对勾是「点击显示答案」才出现的动画层，绝不能渲染进选项图，否则会泄露答案
+        if s['media'] == CHECK_IMG:
+            continue
         sx0, sy0, sx1, sy1 = s['rect']
         ix0, iy0 = max(x0, sx0), max(y0, sy0)
         ix1, iy1 = min(x1, sx1), min(y1, sy1)
