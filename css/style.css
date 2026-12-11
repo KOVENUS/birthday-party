@@ -2907,6 +2907,32 @@ body.is-sorting .card:not(.reordering) { transition: transform .18s ease, box-sh
   box-shadow: 0 22px 54px rgba(0, 0, 0, 0.28), 0 0 0 1px var(--primary);
   opacity: 0.97;
 }
+/* 每次换格时的一次明显脉冲，强化「已挪动」的感知 */
+.card.reorder-pulse {
+  animation: reorderPulse .24s ease;
+}
+@keyframes reorderPulse {
+  0% { transform: scale(1.012); box-shadow: 0 22px 54px rgba(0, 0, 0, 0.28), 0 0 0 1px var(--primary); }
+  45% { transform: scale(1.028); box-shadow: 0 26px 60px rgba(0, 0, 0, 0.34), 0 0 0 4px var(--accent); }
+  100% { transform: scale(1.012); box-shadow: 0 22px 54px rgba(0, 0, 0, 0.28), 0 0 0 1px var(--primary); }
+}
+/* 拖动中的把手上浮一个「移动中」小标 */
+.card.reordering .drag-handle.is-grabbing { position: relative; }
+.card.reordering .drag-handle.is-grabbing::after {
+  content: "移动中";
+  position: absolute;
+  left: 26px;
+  top: -3px;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-ink);
+  box-shadow: var(--card-shadow-sm);
+}
 .drag-handle.is-grabbing {
   color: var(--primary);
   background: var(--surface-alt);

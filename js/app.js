@@ -52,19 +52,34 @@
     return Array.prototype.slice.call(main.querySelectorAll('section.sortable'));
   }
 
-  /* 依据指针 Y 位置，把被拖卡片实时插入到正确顺序 */
-  function placeByPointer(sec, clientY) {
-    var siblings = getSortableSections().filter(function (s) { return s !== sec; });
-    var target = null;
-    for (var i = 0; i < siblings.length; i++) {
-      var r = siblings[i].getBoundingClientRect();
-      if (clientY < r.top + r.height / 2) { target = siblings[i]; break; }
-    }
-    if (target) {
-      if (target.previousElementSibling !== sec) main.insertBefore(sec, target);
-    } else {
-      if (main.lastElementChild !== sec) main.appendChild(sec);
-    }
+  function isSortable(el) {
+    return el && el.classList && el.classList.contains('sortable');
+  }
+
+  /* 与上一块交换（把卡片挪上一格） */
+  function swapPrev(sec) {
+    var p = sec.previousElementSibling;
+    while (p && !isSortable(p)) p = p.previousElementSibling;
+    if (p) { main.insertBefore(sec, p); return true; }
+    return false;
+  }
+
+  /* 与下一块交换（把卡片挪下一格） */
+  function swapNext(sec) {
+    var n = sec.nextElementSibling;
+    while (n && !isSortable(n)) n = n.nextElementSibling;
+    if (n) { main.insertBefore(n, sec); return true; }
+    return false;
+  }
+
+  /* 以「指针移动距离」为单位逐格换位：拖动很少即可换一格，反馈明显，且不受卡片高度影响 */
+  var SWAP_DIST = 46;        /* 每移动约 46px 换一格（卡片很高也只需轻推） */
+
+  function pulseCard(sec) {
+    sec.classList.remove('reorder-pulse');
+    void sec.offsetWidth;
+    sec.classList.add('reorder-pulse');
+    setTimeout(function () { sec.classList.remove('reorder-pulse'); }, 240);
   }
 
   function startReorder(sec, handle) {
@@ -73,21 +88,30 @@
     sec.classList.add('reordering');
     handle.classList.add('is-grabbing');
 
-    var lastY = null;
-    var rafPending = false;
+    var startY = null;
+    var accum = 0;
     var finished = false;
 
     function onMove(ev) {
-      lastY = ev.clientY;
-      if (!rafPending) {
-        rafPending = true;
-        requestAnimationFrame(function () {
-          rafPending = false;
-          if (finished || lastY == null) return;
-          placeByPointer(sec, lastY);
-          autoScroll(lastY);
-        });
+      if (finished) return;
+      if (startY === null) { startY = ev.clientY; return; }
+      var dy = ev.clientY - startY;
+      startY = ev.clientY;
+      accum += dy;
+
+      var moved = false;
+      var guard = 0;
+      while (accum <= -SWAP_DIST && guard++ < 40) {
+        if (swapPrev(sec)) { accum += SWAP_DIST; moved = true; }
+        else { accum = 0; break; }
       }
+      guard = 0;
+      while (accum >= SWAP_DIST && guard++ < 40) {
+        if (swapNext(sec)) { accum -= SWAP_DIST; moved = true; }
+        else { accum = 0; break; }
+      }
+      if (moved) pulseCard(sec);
+      autoScroll(ev.clientY);
     }
 
     function autoScroll(y) {
@@ -105,6 +129,7 @@
       window.removeEventListener('pointercancel', finish, true);
       document.body.classList.remove('is-sorting');
       sec.classList.remove('reordering');
+      sec.classList.remove('reorder-pulse');
       handle.classList.remove('is-grabbing');
       reorderSec = null;
       saveOrder();
