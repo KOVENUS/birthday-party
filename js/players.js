@@ -1,6 +1,6 @@
 /* ============================================================
-   队伍与玩家管理：录入 / 头像 / 计分 / 排行榜
-   数据保存在浏览器 localStorage（换浏览器/清缓存会丢）
+   队伍与玩家管理：录入 / 头像 / 计分 / PK 拉锯条 / 立体领奖台排行榜
+   保留原有 localStorage 键名 ldlnd-party-v1，兼容已有存档
    ============================================================ */
 (function () {
   var STORAGE_KEY = 'ldlnd-party-v1';
@@ -10,6 +10,36 @@
   var state = load();
   var lastBump = null;
   var fileInput = null;
+
+  function playSfx(kind) {
+    if (window.PartyUI && PartyUI.sound) PartyUI.sound.play(kind);
+  }
+
+  function showAlert(msg, opts) {
+    if (window.PartyUI && PartyUI.modal) return PartyUI.modal.alert(msg, opts);
+    return Promise.resolve(true);
+  }
+  function showConfirm(msg, opts) {
+    if (window.PartyUI && PartyUI.modal) return PartyUI.modal.confirm(msg, opts);
+    return Promise.resolve(false);
+  }
+  function showPrompt(msg, defVal, opts) {
+    if (window.PartyUI && PartyUI.modal) return PartyUI.modal.prompt(msg, defVal, opts);
+    return Promise.resolve(null);
+  }
+
+  /* 飘出 +1 / -1 浮动气泡特效 */
+  function spawnFloatPop(triggerEl, text, isPlus) {
+    if (!triggerEl || !triggerEl.getBoundingClientRect) return;
+    var rect = triggerEl.getBoundingClientRect();
+    var pop = document.createElement('span');
+    pop.className = 'float-pop ' + (isPlus ? 'float-pop--plus' : 'float-pop--minus');
+    pop.textContent = text;
+    pop.style.left = (rect.left + rect.width / 2) + 'px';
+    pop.style.top = (rect.top - 4) + 'px';
+    document.body.appendChild(pop);
+    setTimeout(function () { pop.remove(); }, 800);
+  }
 
   /* ---------- 存取 ---------- */
   function load() {
@@ -47,9 +77,16 @@
     return state.teams[0].players.length + state.teams[1].players.length;
   }
 
+  function teamSum(ti) {
+    return state.teams[ti].players.reduce(function (a, p) { return a + p.score; }, 0);
+  }
+
   function addPlayer(ti, name) {
     name = String(name || '').trim().slice(0, 10);
-    if (!name) { alert('请输入玩家名字'); return; }
+    if (!name) {
+      showAlert('请先输入玩家名字，再点击添加～', { title: '忘记填名字啦', icon: 'players' });
+      return false;
+    }
     var idx = totalCount() % EMOJIS.length;
     state.teams[ti].players.push({
       id: uid(),
@@ -59,19 +96,48 @@
       bg: AVATAR_BGS[idx % AVATAR_BGS.length],
       avatar: ''
     });
+    return true;
   }
 
   /* ---------- 渲染 ---------- */
   function render() {
+    renderPkBar();
     renderTeams();
     renderLeaderboard();
     save();
+    window.dispatchEvent(new CustomEvent('scores-changed'));
   }
 
   function avatarHtml(p, extraCls) {
     var inner = p.avatar ? '<img src="' + esc(p.avatar) + '" alt="">' : (p.emoji || '🙂');
     var bg = p.avatar ? '#fff' : (p.bg || '#FFE3ED');
     return '<div class="avatar ' + (extraCls || '') + '" style="background:' + bg + '">' + inner + '</div>';
+  }
+
+  /* 顶部实时「两队总分 PK 拉锯进度条」 */
+  function renderPkBar() {
+    var bar = document.getElementById('team-pk-bar');
+    if (!bar) return;
+    var s0 = teamSum(0);
+    var s1 = teamSum(1);
+    var pctA = 50;
+    if (s0 !== s1) {
+      var minVal = Math.min(s0, s1, 0);
+      var adj0 = s0 - minVal + 1;
+      var adj1 = s1 - minVal + 1;
+      pctA = Math.round((adj0 / (adj0 + adj1)) * 100);
+      pctA = Math.max(12, Math.min(88, pctA));
+    }
+    bar.innerHTML =
+      '<div class="pk-labels">'
+      + '<span class="pk-side pk-side--a"><span>' + esc(state.teams[0].name) + '</span><span class="pk-score-num">' + s0 + '</span></span>'
+      + '<span class="pk-vs">PK</span>'
+      + '<span class="pk-side pk-side--b"><span class="pk-score-num">' + s1 + '</span><span>' + esc(state.teams[1].name) + '</span></span>'
+      + '</div>'
+      + '<div class="pk-track">'
+      + '<div class="pk-fill-a" style="width:' + pctA + '%"></div>'
+      + '<div class="pk-fill-b"></div>'
+      + '</div>';
   }
 
   function renderTeams() {
@@ -94,7 +160,7 @@
       col.innerHTML =
         '<input class="team-name" data-ti="' + ti + '" value="' + esc(team.name) + '" maxlength="12" title="点击修改队名">'
         + '<div class="team-meta">'
-        + '<span class="team-hint">共 ' + team.players.length + ' 人</span>'
+        + '<span class="team-hint">共 ' + team.players.length + ' 人 · 总分 ' + teamSum(ti) + '</span>'
         + '<span class="team-tools">'
         + '<button class="team-batch js-team-plus" title="全队每人 +1 分">全队 +1</button>'
         + '<button class="team-batch js-team-minus" title="全队每人 −1 分">全队 −1</button>'
@@ -110,18 +176,35 @@
     lastBump = null;
   }
 
+  function podiumSlotHtml(item, place) {
+    var crown = place === 1
+      ? '<span class="podium-crown" data-theme-icon="crown" aria-hidden="true"></span>'
+      : '';
+    var label = place === 1 ? 'NO.1' : (place === 2 ? 'NO.2' : 'NO.3');
+    return '<div class="podium-slot place-' + place + '">'
+      + crown
+      + avatarHtml(item.p)
+      + '<div class="podium-name">' + esc(item.p.name) + '</div>'
+      + '<span class="podium-team t' + item.ti + '">' + esc(item.teamName) + '</span>'
+      + '<div class="podium-block">'
+      + '<span class="podium-rank">' + label + '</span>'
+      + '<span class="podium-score">' + item.p.score + ' 分</span>'
+      + '</div>'
+      + '</div>';
+  }
+
   function renderLeaderboard() {
     var totals = document.getElementById('team-totals');
     var list = document.getElementById('rank-list');
 
     totals.innerHTML = state.teams.map(function (t, i) {
-      var sum = t.players.reduce(function (a, p) { return a + p.score; }, 0);
+      var sum = teamSum(i);
       return '<div class="team-total team' + i + '">' + esc(t.name) + ' · ' + sum + ' 分</div>';
     }).join('');
 
     var all = [];
-    state.teams.forEach(function (t) {
-      t.players.forEach(function (p) { all.push({ p: p, teamName: t.name }); });
+    state.teams.forEach(function (t, ti) {
+      t.players.forEach(function (p) { all.push({ p: p, teamName: t.name, ti: ti }); });
     });
     all.sort(function (a, b) { return b.p.score - a.p.score; });
 
@@ -129,17 +212,40 @@
       list.innerHTML = '<div class="empty-tip">还没有玩家，先到「队伍与计分」添加吧 ~</div>';
       return;
     }
-    list.innerHTML = all.map(function (it, i) {
-      var cls = i === 0 ? 'g1' : (i === 1 ? 'g2' : (i === 2 ? 'g3' : ''));
-      var medal = i === 0 ? '🥇' : (i === 1 ? '🥈' : (i === 2 ? '🥉' : (i + 1)));
-      return '<div class="rank-item">'
-        + '<div class="rank-no ' + cls + '">' + medal + '</div>'
-        + avatarHtml(it.p)
-        + '<div class="rank-name">' + esc(it.p.name) + '</div>'
-        + '<span class="rank-team-tag">' + esc(it.teamName) + '</span>'
-        + '<div class="rank-score">' + it.p.score + '</div>'
+
+    /* 前三名立体领奖台（第 2 名 — 第 1 名皇冠 — 第 3 名）；不足 3 人时居中优雅展示 */
+    var podiumHtml = '';
+    if (all.length === 1) {
+      podiumHtml = '<div class="podium podium--compact">' + podiumSlotHtml(all[0], 1) + '</div>';
+    } else if (all.length === 2) {
+      podiumHtml = '<div class="podium podium--compact">'
+        + podiumSlotHtml(all[1], 2)
+        + podiumSlotHtml(all[0], 1)
         + '</div>';
-    }).join('');
+    } else {
+      podiumHtml = '<div class="podium">'
+        + podiumSlotHtml(all[1], 2)
+        + podiumSlotHtml(all[0], 1)
+        + podiumSlotHtml(all[2], 3)
+        + '</div>';
+    }
+
+    var restHtml = '';
+    if (all.length > 3) {
+      restHtml = '<div class="rank-rest">' + all.slice(3).map(function (it, idx) {
+        var rankNum = idx + 4;
+        return '<div class="rank-item">'
+          + '<div class="rank-no">' + rankNum + '</div>'
+          + avatarHtml(it.p)
+          + '<div class="rank-name">' + esc(it.p.name) + '</div>'
+          + '<span class="rank-team-tag t' + it.ti + '">' + esc(it.teamName) + '</span>'
+          + '<div class="rank-score">' + it.p.score + '</div>'
+          + '</div>';
+      }).join('') + '</div>';
+    }
+
+    list.innerHTML = podiumHtml + restHtml;
+    if (window.PartyUI && PartyUI.refreshIcons) PartyUI.refreshIcons();
   }
 
   /* ---------- 头像上传（压缩到 200px 方形，省空间） ---------- */
@@ -173,7 +279,10 @@
       var f = fileInput.files && fileInput.files[0];
       if (!f) return;
       resizeToDataUrl(f, function (dataUrl) {
-        if (!dataUrl) { alert('图片读取失败'); return; }
+        if (!dataUrl) {
+          showAlert('图片读取失败，请换一张常见格式的图片试试。', { title: '头像上传失败', icon: 'players' });
+          return;
+        }
         var p = findPlayer(ti, pid);
         if (p) { p.avatar = dataUrl; render(); }
       });
@@ -193,22 +302,36 @@
 
       if (e.target.closest('.js-add')) {
         var input = teamEl.querySelector('.js-new-name');
-        addPlayer(ti, input.value);
-        render();
+        if (addPlayer(ti, input.value)) {
+          playSfx('switch');
+          render();
+        }
         var newInput = document.querySelector('.team[data-ti="' + ti + '"] .js-new-name');
         if (newInput) newInput.focus();
         return;
       }
 
-      if (e.target.closest('.js-team-plus')) {
-        if (!state.teams[ti].players.length) { alert('该队还没有玩家'); return; }
+      var batchPlus = e.target.closest('.js-team-plus');
+      if (batchPlus) {
+        if (!state.teams[ti].players.length) {
+          showAlert('当前队伍还没有成员，先添加玩家再批量加分吧！', { title: '暂无队员', icon: 'players' });
+          return;
+        }
         state.teams[ti].players.forEach(function (p) { p.score += 1; });
+        spawnFloatPop(batchPlus, '全队 +1', true);
+        playSfx('plus');
         render();
         return;
       }
-      if (e.target.closest('.js-team-minus')) {
-        if (!state.teams[ti].players.length) { alert('该队还没有玩家'); return; }
+      var batchMinus = e.target.closest('.js-team-minus');
+      if (batchMinus) {
+        if (!state.teams[ti].players.length) {
+          showAlert('当前队伍还没有成员，先添加玩家再批量减分吧！', { title: '暂无队员', icon: 'players' });
+          return;
+        }
         state.teams[ti].players.forEach(function (p) { p.score -= 1; });
+        spawnFloatPop(batchMinus, '全队 −1', false);
+        playSfx('minus');
         render();
         return;
       }
@@ -219,28 +342,57 @@
       var p = findPlayer(ti, pid);
       if (!p) return;
 
-      if (e.target.closest('.js-plus')) {
-        p.score += 1; lastBump = pid; render();
-      } else if (e.target.closest('.js-minus')) {
-        p.score -= 1; lastBump = pid; render();
+      var plusBtn = e.target.closest('.js-plus');
+      var minusBtn = e.target.closest('.js-minus');
+      if (plusBtn) {
+        p.score += 1;
+        lastBump = pid;
+        spawnFloatPop(plusBtn, '+1', true);
+        playSfx('plus');
+        render();
+      } else if (minusBtn) {
+        p.score -= 1;
+        lastBump = pid;
+        spawnFloatPop(minusBtn, '−1', false);
+        playSfx('minus');
+        render();
       } else if (e.target.closest('.js-del')) {
-        if (confirm('确定删除「' + p.name + '」吗？')) {
+        showConfirm('确定要将「' + p.name + '」移出队伍吗？该玩家当前分数也会一并清除。', {
+          title: '移除玩家',
+          okText: '确认移除',
+          danger: true,
+          icon: 'players'
+        }).then(function (ok) {
+          if (!ok) return;
           state.teams[ti].players = state.teams[ti].players.filter(function (x) { return x.id !== pid; });
+          playSfx('switch');
           render();
-        }
+        });
       } else if (e.target.closest('.js-avatar')) {
         pickAvatar(ti, pid);
       } else if (e.target.closest('.p-name')) {
-        var nn = prompt('修改名字（最多 10 字）', p.name);
-        if (nn && nn.trim()) { p.name = nn.trim().slice(0, 10); render(); }
+        showPrompt('请输入新的玩家昵称（最多 10 字）：', p.name, {
+          title: '修改玩家昵称',
+          placeholder: '输入玩家名字',
+          maxLength: 10,
+          okText: '保存昵称',
+          icon: 'players'
+        }).then(function (nn) {
+          if (nn && nn.trim()) {
+            p.name = nn.trim().slice(0, 10);
+            render();
+          }
+        });
       }
     });
 
     wrap.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' && e.target.classList.contains('js-new-name')) {
         var teamEl = e.target.closest('.team');
-        addPlayer(Number(teamEl.dataset.ti), e.target.value);
-        render();
+        if (addPlayer(Number(teamEl.dataset.ti), e.target.value)) {
+          playSfx('switch');
+          render();
+        }
         var newInput = document.querySelector('.team[data-ti="' + teamEl.dataset.ti + '"] .js-new-name');
         if (newInput) newInput.focus();
       }
@@ -251,6 +403,7 @@
         var ti = Number(e.target.dataset.ti);
         state.teams[ti].name = e.target.value.slice(0, 12);
         save();
+        renderPkBar();
         renderLeaderboard();
         window.dispatchEvent(new CustomEvent('teams-changed'));
       }

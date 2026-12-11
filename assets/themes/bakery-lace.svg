@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 44" preserveAspectRatio="none">
+  <defs>
+    <pattern id="scallop" width="60" height="44" patternUnits="userSpaceOnUse">
+      <path d="M0,0 L60,0 L60,18 Q45,36 30,18 Q15,36 0,18 Z" fill="#FDE6EC"/>
+      <path d="M0,18 Q15,36 30,18 Q45,36 60,18" fill="none" stroke="#E86F88" stroke-width="2.2" stroke-linecap="round"/>
+      <circle cx="15" cy="14" r="2.2" fill="#E86F88" opacity="0.55"/>
+      <circle cx="45" cy="14" r="2.2" fill="#EAB308" opacity="0.7"/>
+      <circle cx="30" cy="8" r="1.8" fill="#5BB98C" opacity="0.65"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="44" fill="url(#scallop)"/>
+</svg>

@@ -1,6 +1,7 @@
 /* ============================================================
    画图速记：词语轮播（每 X 秒闪一个词）→ 随机出题
    词库在 js/data.js 的 wordBank；支持改词（✎）与词库替换（⇄）
+   升级：综艺提词舞台 + 倒计时滴答音效 + 结束提示音
    ============================================================ */
 (function () {
   var bank = (window.PARTY_DATA && window.PARTY_DATA.wordBank) || [];
@@ -13,6 +14,18 @@
     question: null    // { pos, shown }
   };
   var els = {};
+
+  function playSfx(kind) {
+    if (window.PartyUI && PartyUI.sound) PartyUI.sound.play(kind);
+  }
+  function showAlert(msg, opts) {
+    if (window.PartyUI && PartyUI.modal) return PartyUI.modal.alert(msg, opts);
+    return Promise.resolve(true);
+  }
+  function showPrompt(msg, defVal, opts) {
+    if (window.PartyUI && PartyUI.modal) return PartyUI.modal.prompt(msg, defVal, opts);
+    return Promise.resolve(null);
+  }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -45,7 +58,7 @@
     els.start.addEventListener('click', start);
     els.pauseBtn.addEventListener('click', pause);
     els.resetBtn.addEventListener('click', resetAll);
-    els.regen.addEventListener('click', function () { fillGrid(true); });
+    els.regen.addEventListener('click', function () { playSfx('switch'); fillGrid(true); });
     els.questionBtn.addEventListener('click', askQuestion);
     els.showAnswer.addEventListener('click', toggleAnswer);
     els.grid.addEventListener('click', onGridClick);
@@ -101,6 +114,7 @@
 
   function resetAll() {
     stopTimers();
+    playSfx('switch');
     state.prevWords = state.words.slice();
     state.words = [];
     state.playing = false;
@@ -173,10 +187,11 @@
     }
     var dur = getInterval() * 1000;
     renderActiveSlot();
+    playSfx('tick');
     els.stageWord.textContent = state.words[state.idx];
     els.stageWord.classList.remove('idle');
     els.stageWord.classList.remove('flash');
-    void els.stageWord.offsetWidth; /* 重启动画 */
+    void els.stageWord.offsetWidth;
     els.stageWord.classList.add('flash');
     els.bar.style.transition = 'none';
     els.bar.style.width = '0%';
@@ -190,6 +205,7 @@
     if (!state.playing) return;
     state.playing = false;
     stopTimers();
+    playSfx('switch');
     els.start.disabled = false;
     els.start.textContent = '▶ 继续轮播';
     els.pauseBtn.disabled = true;
@@ -198,6 +214,7 @@
   function finishRound() {
     state.playing = false;
     stopTimers();
+    playSfx('reveal');
     els.start.disabled = false;
     els.start.textContent = '▶ 重新轮播';
     els.pauseBtn.disabled = true;
@@ -207,14 +224,18 @@
     var slots = els.grid.querySelectorAll('.word-slot');
     for (var i = 0; i < slots.length; i++) slots[i].classList.remove('active');
     state.idx = -1;
-    els.stageWord.textContent = '✅ 轮播结束，开始提问！';
+    els.stageWord.textContent = '轮播结束，开始提问！';
     els.stageWord.classList.add('idle');
   }
 
   /* ---------- 出题 ---------- */
   function askQuestion() {
-    if (!state.words.length) { alert('先把词填满再出题'); return; }
+    if (!state.words.length) {
+      showAlert('当前格子还是空的，先点「换一批词」把词填满再出题吧！', { title: '先填充词语', icon: 'speeddraw' });
+      return;
+    }
     state.question = { pos: Math.floor(Math.random() * state.words.length), shown: false };
+    playSfx('switch');
     renderQuestion();
   }
 
@@ -235,6 +256,7 @@
   function toggleAnswer() {
     if (!state.question) return;
     state.question.shown = !state.question.shown;
+    playSfx(state.question.shown ? 'reveal' : 'switch');
     renderQuestion();
   }
 
@@ -247,21 +269,29 @@
 
     if (e.target.closest('.js-edit')) {
       var cur = state.words[i];
-      var nw = prompt('修改第 ' + (i + 1) + ' 个词', cur);
-      if (nw === null) return;
-      nw = nw.trim();
-      if (!nw) return;
-      if (nw !== cur && state.words.indexOf(nw) !== -1) {
-        alert('这个词已经在当前轮里了');
-        return;
-      }
-      state.words[i] = nw;
-      renderGrid();
-      renderActiveSlot();
+      showPrompt('请输入第 ' + (i + 1) + ' 个词的新内容：', cur, {
+        title: '修改速记词',
+        placeholder: '输入词语',
+        maxLength: 12,
+        okText: '确认修改',
+        icon: 'speeddraw'
+      }).then(function (nw) {
+        if (nw === null) return;
+        nw = nw.trim();
+        if (!nw) return;
+        if (nw !== cur && state.words.indexOf(nw) !== -1) {
+          showAlert('「' + nw + '」已经在当前这一轮里啦，请换一个词。', { title: '词语重复', icon: 'speeddraw' });
+          return;
+        }
+        state.words[i] = nw;
+        renderGrid();
+        renderActiveSlot();
+      });
     } else if (e.target.closest('.js-replace')) {
       var pool = bank.filter(function (w) { return state.words.indexOf(w) === -1; });
       if (!pool.length) return;
       state.words[i] = pool[Math.floor(Math.random() * pool.length)];
+      playSfx('switch');
       renderGrid();
       renderActiveSlot();
     }

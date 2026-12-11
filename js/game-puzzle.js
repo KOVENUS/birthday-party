@@ -1,24 +1,80 @@
 /* ============================================================
    拼图猜卧底（双队版 · 真拼图形状）
-   - 3×3 拼图块：随机凹凸卡扣；边块有平边、角块有两平边
-     （形状本身即位置线索；相邻两块卡扣严格互补）
-   - 每队独立拼图 + 抽奖机会计数（赢一局 +1 次）
-   - 每次抽一块，9 块不重复；拖到棋盘对应格吸附
-   - 每队面板可隐藏；进度存 localStorage，刷新不丢
+   升级：
+   - 移除面板常驻扭蛋机；点击抽奖时在页面正中央弹出扭蛋滚落动效，
+     随后伴随持续旋转闪烁的金光特效揭晓本次抽出的拼图块
+   - 拼图摆放托盘改为固定尺寸区域，已抽拼块以自然凌乱的角度与堆叠
+     摆放在其上；鼠标略过某块碎片时边缘高亮并置顶，按住即可拖拽到拼图区
+   - 重置确认走主题化居中弹窗，保留原有 localStorage 键名 ldlnd-puzzle-v2
    ============================================================ */
 (function () {
-  var SIZE = 3;
-  var TOTAL = SIZE * SIZE;
+  var VALID_SIZES = [3, 4, 5];
   var CELL = 100;          /* 拼块逻辑单元（SVG 用户坐标） */
   var MARGIN = 24;         /* 卡扣伸出单元的余量 */
   var STORAGE_KEY = 'ldlnd-puzzle-v2';
+  var CONFIG_KEY = 'bday_puzzle_cfg';
+
+  var config = loadConfig();
+  var SIZE = config.size;
+  var TOTAL = SIZE * SIZE;
 
   var teams = load();
   var busy = [false, false];
   var els = {};
   var svgSeq = 0;
+  var gachaOverlay = null;
+  var gachaTimers = [];
+  var configOverlay = null;
+
+  function playSfx(kind) {
+    if (window.PartyUI && PartyUI.sound) PartyUI.sound.play(kind);
+  }
+
+  function showAlert(msg, opts) {
+    if (window.PartyUI && PartyUI.modal) return PartyUI.modal.alert(msg, opts);
+    return Promise.resolve(true);
+  }
+
+  function showConfirm(msg, opts) {
+    if (window.PartyUI && PartyUI.modal) return PartyUI.modal.confirm(msg, opts);
+    return Promise.resolve(false);
+  }
+
+  /* ---------- 配置存取（块数 9/16/25 + 两队自定义线索图） ---------- */
+  function loadConfig() {
+    var def = { size: 3, images: ['', ''] };
+    try {
+      var raw = localStorage.getItem(CONFIG_KEY);
+      if (raw) {
+        var c = JSON.parse(raw);
+        if (c && typeof c === 'object') {
+          var sz = parseInt(c.size, 10);
+          if (VALID_SIZES.indexOf(sz) !== -1) def.size = sz;
+          if (Array.isArray(c.images)) {
+            def.images = [String(c.images[0] || ''), String(c.images[1] || '')];
+          }
+        }
+      }
+    } catch (e) { /* 忽略 */ }
+    return def;
+  }
+
+  function saveConfig() {
+    try {
+      localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  }
 
   /* ---------- 拼图切割 ---------- */
+  function makeOrder(total) {
+    var arr = [];
+    for (var i = 0; i < total; i++) arr.push(i);
+    return shuffle(arr);
+  }
+
   function shuffle(a) {
     for (var i = a.length - 1; i > 0; i--) {
       var j = Math.floor(Math.random() * (i + 1));
@@ -56,7 +112,7 @@
   function defaultTeam() {
     return {
       chances: 0,
-      order: shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8]),
+      order: makeOrder(TOTAL),
       cuts: genCuts(),
       drawn: 0,
       placed: [],
@@ -64,7 +120,7 @@
     };
   }
 
-  /* ---------- 存取 ---------- */
+  /* ---------- 存取（保留原有 ldlnd-puzzle-v2 键名） ---------- */
   function load() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
@@ -106,30 +162,152 @@
     return [(ts[0] && ts[0].name) || 'A 队', (ts[1] && ts[1].name) || 'B 队'];
   }
 
+  /* 明显、色彩丰富、每块拼图都极具辨识度的双队专属派对插画占位图 */
   function placeholderImage(ti) {
-    var defs = [
-      { bg: '#FFF1F6', accent: '#D6407A', label: 'A 队卧底图 · 待上传' },
-      { bg: '#E8FBF9', accent: '#0FA79F', label: 'B 队卧底图 · 待上传' }
-    ];
-    var d = defs[ti] || defs[0];
-    var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720">'
-      + '<rect width="720" height="720" fill="' + d.bg + '"/>'
-      + '<text x="360" y="300" font-size="140" text-anchor="middle">🕵️</text>'
-      + '<text x="360" y="430" font-size="40" fill="' + d.accent + '" font-family="sans-serif" text-anchor="middle">' + d.label + '</text>'
-      + '<text x="360" y="490" font-size="22" fill="#B9A6C9" font-family="sans-serif" text-anchor="middle">把正方形图片路径填到 data.js 的 puzzleImages</text>'
+    if (ti === 0) {
+      /* A 队：热带日光火焰波普派对（9 个区域各有鲜明图形与撞色，单块也很容易辨认） */
+      var svgA = '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 720 720">'
+        + '<defs>'
+        + '<linearGradient id="bgA" x1="0" y1="0" x2="1" y2="1">'
+        + '<stop offset="0%" stop-color="#FF4D5A"/><stop offset="52%" stop-color="#FF9F1C"/><stop offset="100%" stop-color="#FFD13B"/>'
+        + '</linearGradient>'
+        + '</defs>'
+        + '<rect width="720" height="720" fill="url(#bgA)"/>'
+        /* 四角撞色波普色块，让边角拼块特征鲜明 */
+        + '<circle cx="88" cy="88" r="118" fill="#231942" opacity="0.9"/>'
+        + '<polygon points="60,85 95,45 130,85 112,132 78,132" fill="#FFD13B" stroke="#FFFFFF" stroke-width="6"/>'
+        + '<rect x="540" y="0" width="180" height="180" fill="#1EC9A8"/>'
+        + '<circle cx="630" cy="90" r="54" fill="#FFF8EC" stroke="#231942" stroke-width="8"/>'
+        + '<circle cx="630" cy="90" r="24" fill="#FF4D5A"/>'
+        + '<polygon points="0,520 220,720 0,720" fill="#8B5CF6"/>'
+        + '<circle cx="80" cy="642" r="36" fill="#FFD13B" stroke="#231942" stroke-width="6"/>'
+        + '<rect x="520" y="540" width="200" height="180" fill="#2D8CFF"/>'
+        + '<path d="M555 630 L605 575 L655 630 L605 685 Z" fill="#FFD13B" stroke="#231942" stroke-width="7"/>'
+        /* 放射线 */
+        + '<g stroke="#FFF8EC" stroke-width="8" stroke-linecap="round" opacity="0.45">'
+        + '<line x1="360" y1="30" x2="360" y2="120"/><line x1="360" y1="600" x2="360" y2="690"/>'
+        + '<line x1="30" y1="360" x2="120" y2="360"/><line x1="600" y1="360" x2="690" y2="360"/>'
+        + '</g>'
+        /* 中心主角：戴墨镜的红色王牌派对猫 */
+        + '<circle cx="360" cy="350" r="205" fill="#FFF8EC" stroke="#231942" stroke-width="14"/>'
+        /* 猫耳朵 */
+        + '<polygon points="215,245 250,140 315,210" fill="#FF4D5A" stroke="#231942" stroke-width="10" stroke-linejoin="round"/>'
+        + '<polygon points="505,245 470,140 405,210" fill="#FF4D5A" stroke="#231942" stroke-width="10" stroke-linejoin="round"/>'
+        /* 派对小皇冠 */
+        + '<polygon points="315,175 335,120 360,152 385,120 405,175" fill="#FFD13B" stroke="#231942" stroke-width="8" stroke-linejoin="round"/>'
+        /* 猫脸 */
+        + '<ellipse cx="360" cy="330" rx="145" ry="122" fill="#FF6B57" stroke="#231942" stroke-width="10"/>'
+        /* 酷炫墨镜 */
+        + '<rect x="245" y="280" width="98" height="62" rx="16" fill="#231942"/>'
+        + '<rect x="377" y="280" width="98" height="62" rx="16" fill="#231942"/>'
+        + '<rect x="340" y="302" width="40" height="14" fill="#231942"/>'
+        + '<line x1="264" y1="296" x2="294" y2="326" stroke="#1EC9A8" stroke-width="9" stroke-linecap="round"/>'
+        + '<line x1="396" y1="296" x2="426" y2="326" stroke="#FFD13B" stroke-width="9" stroke-linecap="round"/>'
+        /* 腮红与笑容 */
+        + '<circle cx="255" cy="370" r="20" fill="#FFD13B" opacity="0.85"/>'
+        + '<circle cx="465" cy="370" r="20" fill="#FFD13B" opacity="0.85"/>'
+        + '<polygon points="346,356 374,356 360,374" fill="#231942"/>'
+        + '<path d="M322 392 Q360 430 398 392" fill="none" stroke="#231942" stroke-width="10" stroke-linecap="round"/>'
+        /* 底部大字铭牌 */
+        + '<rect x="132" y="510" width="456" height="84" rx="22" fill="#231942" stroke="#FFD13B" stroke-width="7"/>'
+        + '<text x="360" y="566" font-size="44" font-weight="900" fill="#FFD13B" font-family="sans-serif" text-anchor="middle" letter-spacing="4">TEAM A · 神秘卧底</text>'
+        + '</svg>';
+      return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgA);
+    }
+
+    /* B 队：霓虹星际电音熊（高对比蓝紫青撞色，与 A 队一眼区分） */
+    var svgB = '<svg xmlns="http://www.w3.org/2000/svg" width="720" height="720" viewBox="0 0 720 720">'
+      + '<defs>'
+      + '<linearGradient id="bgB" x1="0" y1="0" x2="1" y2="1">'
+      + '<stop offset="0%" stop-color="#1E3A8A"/><stop offset="50%" stop-color="#2D8CFF"/><stop offset="100%" stop-color="#00D2D3"/>'
+      + '</linearGradient>'
+      + '</defs>'
+      + '<rect width="720" height="720" fill="url(#bgB)"/>'
+      /* 四角高辨识度图案 */
+      + '<rect x="0" y="0" width="180" height="180" fill="#FFD13B"/>'
+      + '<polygon points="90,26 112,72 162,78 124,112 134,160 90,136 46,160 56,112 18,78 68,72" fill="#FF3D8B" stroke="#141130" stroke-width="6"/>'
+      + '<circle cx="635" cy="90" r="106" fill="#9D6BFF"/>'
+      + '<circle cx="635" cy="90" r="46" fill="#2EE59D" stroke="#141130" stroke-width="8"/>'
+      + '<rect x="0" y="535" width="190" height="185" fill="#FF3D8B"/>'
+      + '<circle cx="95" cy="628" r="52" fill="#FFF8EC" stroke="#141130" stroke-width="8"/>'
+      + '<polygon points="720,515 720,720 515,720" fill="#FFD13B"/>'
+      + '<circle cx="645" cy="645" r="34" fill="#141130"/>'
+      /* 星际轨道环 */
+      + '<ellipse cx="360" cy="350" rx="285" ry="102" transform="rotate(-18 360 350)" fill="none" stroke="#FFD13B" stroke-width="10" stroke-dasharray="22 14"/>'
+      /* 中心主角：太空宇航墨镜熊 */
+      + '<circle cx="360" cy="345" r="205" fill="#141130" stroke="#00E5FF" stroke-width="14"/>'
+      /* 熊耳朵 */
+      + '<circle cx="235" cy="215" r="50" fill="#00E5FF" stroke="#FFFFFF" stroke-width="8"/>'
+      + '<circle cx="235" cy="215" r="22" fill="#FF3D8B"/>'
+      + '<circle cx="485" cy="215" r="50" fill="#00E5FF" stroke="#FFFFFF" stroke-width="8"/>'
+      + '<circle cx="485" cy="215" r="22" fill="#FF3D8B"/>'
+      /* 熊头 */
+      + '<circle cx="360" cy="335" r="134" fill="#EAF6FF" stroke="#00E5FF" stroke-width="10"/>'
+      /* 宇航面罩/护目镜 */
+      + '<rect x="242" y="274" width="236" height="78" rx="38" fill="#141130" stroke="#FFD13B" stroke-width="8"/>'
+      + '<circle cx="310" cy="313" r="18" fill="#2EE59D"/>'
+      + '<circle cx="410" cy="313" r="18" fill="#2EE59D"/>'
+      + '<circle cx="316" cy="307" r="6" fill="#FFFFFF"/>'
+      + '<circle cx="416" cy="307" r="6" fill="#FFFFFF"/>'
+      /* 鼻子与领结 */
+      + '<ellipse cx="360" cy="382" rx="34" ry="22" fill="#FFD13B" stroke="#141130" stroke-width="6"/>'
+      + '<circle cx="360" cy="376" r="10" fill="#141130"/>'
+      + '<polygon points="310,458 360,435 360,480" fill="#FF3D8B" stroke="#FFFFFF" stroke-width="5"/>'
+      + '<polygon points="410,458 360,435 360,480" fill="#FF3D8B" stroke="#FFFFFF" stroke-width="5"/>'
+      + '<circle cx="360" cy="458" r="12" fill="#FFD13B"/>'
+      /* 底部大字铭牌 */
+      + '<rect x="132" y="510" width="456" height="84" rx="22" fill="#00E5FF" stroke="#141130" stroke-width="7"/>'
+      + '<text x="360" y="566" font-size="44" font-weight="900" fill="#141130" font-family="sans-serif" text-anchor="middle" letter-spacing="4">TEAM B · 神秘卧底</text>'
       + '</svg>';
-    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgB);
   }
 
   function teamImage(ti) {
+    if (config.images && config.images[ti]) return config.images[ti];
     var cfg = (window.PARTY_DATA && PARTY_DATA.puzzleImages) || [];
     return cfg[ti] || placeholderImage(ti);
   }
 
-  /* ---------- 拼图路径生成 ----------
-     每条内部边在规范方向（横向 +x / 纵向 +y）定义一条「卡扣曲线」，
-     两侧相邻拼块共用同一几何曲线（一侧走正向、一侧走反向），严格互补。
-  ------------------------------------------------------------ */
+  /* 将上传的任意宽高比图片居中裁剪成正方形（720×720），用于拼图切割 */
+  function cropImageToSquare(file, cb) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      var target = 720;
+      var canvas = document.createElement('canvas');
+      canvas.width = target;
+      canvas.height = target;
+      var ctx = canvas.getContext('2d');
+      var w = img.naturalWidth || img.width;
+      var h = img.naturalHeight || img.height;
+      var side = Math.min(w, h);
+      var sx = Math.floor((w - side) / 2);
+      var sy = Math.floor((h - side) / 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(0, 0, target, target);
+      ctx.drawImage(img, sx, sy, side, side, 0, 0, target, target);
+      URL.revokeObjectURL(url);
+      cb({
+        dataUrl: canvas.toDataURL('image/jpeg', 0.86),
+        cropped: w !== h,
+        origW: w,
+        origH: h
+      });
+    };
+    img.onerror = function () {
+      URL.revokeObjectURL(url);
+      cb(null);
+    };
+    img.src = url;
+  }
+
+  /* 确定性伪随机，保证同一块碎片在托盘上的凌乱位置与角度稳定不抖动 */
+  function seeded(seed) {
+    var x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
+  /* ---------- 拼图路径生成 ---------- */
   function tabCmds(start, dir, perp, sign) {
     function P(t, o) {
       return [
@@ -164,26 +342,22 @@
     var start = [x0, y0];
     var cmds = [];
 
-    /* 上边 */
     if (r === 0) {
       cmds.push({ type: 'L', to: [x1, y0] });
     } else {
       cmds = cmds.concat(tabCmds([x0, y0], [1, 0], [0, 1], cuts.h[r - 1][c]));
     }
-    /* 右边 */
     if (c === SIZE - 1) {
       cmds.push({ type: 'L', to: [x1, y1] });
     } else {
       cmds = cmds.concat(tabCmds([x1, y0], [0, 1], [1, 0], cuts.v[r][c]));
     }
-    /* 下边（与规范方向相反 → 反转曲线） */
     if (r === SIZE - 1) {
       cmds.push({ type: 'L', to: [x0, y1] });
     } else {
       var bottom = tabCmds([x0, y1], [1, 0], [0, 1], cuts.h[r][c]);
       cmds = cmds.concat(reverseCmds([x0, y1], bottom));
     }
-    /* 左边（与规范方向相反 → 反转曲线） */
     if (c === 0) {
       cmds.push({ type: 'L', to: [x0, y0] });
     } else {
@@ -211,29 +385,333 @@
     return cmdsToPathD(p.start, p.cmds);
   }
 
+  /* ---------- 页面中央「扭蛋抽奖 → 金光闪烁揭晓拼图」弹窗舞台 ---------- */
+  function clearGachaTimers() {
+    for (var i = 0; i < gachaTimers.length; i++) clearTimeout(gachaTimers[i]);
+    gachaTimers = [];
+  }
+
+  function ensureGachaStage() {
+    if (gachaOverlay) return gachaOverlay;
+    var ov = document.createElement('div');
+    ov.id = 'gacha-stage-overlay';
+    ov.className = 'gacha-stage-overlay';
+    ov.hidden = true;
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML =
+      '<div class="gacha-stage-card">'
+      + '<div class="gacha-stage-badge" id="gacha-stage-team">幸运扭蛋抽奖</div>'
+      + '<div class="gacha-stage-scene">'
+      + '  <!-- 阶段 1：中央扭蛋球剧烈摇晃滚落 -->'
+      + '  <div class="gacha-capsule-wrap" id="gacha-capsule-wrap">'
+      + '    <div class="gacha-capsule-halo"></div>'
+      + '    <div class="gacha-capsule">'
+      + '      <div class="gacha-cap-top"></div>'
+      + '      <div class="gacha-cap-band"><span class="gacha-cap-btn"></span></div>'
+      + '      <div class="gacha-cap-bottom"></div>'
+      + '    </div>'
+      + '  </div>'
+      + '  <!-- 阶段 2：金光四射 + 闪烁星芒 + 抽出拼图展示 -->'
+      + '  <div class="gacha-reveal-wrap" id="gacha-reveal-wrap" hidden>'
+      + '    <div class="golden-rays" aria-hidden="true"></div>'
+      + '    <div class="golden-rays golden-rays--reverse" aria-hidden="true"></div>'
+      + '    <div class="golden-glow" aria-hidden="true"></div>'
+      + '    <div class="golden-sparkles" aria-hidden="true">'
+      + '      <span class="gsp s1">✦</span><span class="gsp s2">✧</span><span class="gsp s3">✦</span>'
+      + '      <span class="gsp s4">★</span><span class="gsp s5">✧</span><span class="gsp s6">✦</span>'
+      + '      <span class="gsp s7">★</span><span class="gsp s8">✦</span>'
+      + '    </div>'
+      + '    <div class="gacha-piece-holder" id="gacha-piece-holder"></div>'
+      + '  </div>'
+      + '</div>'
+      + '<p class="gacha-stage-caption" id="gacha-stage-caption">扭蛋正在滚落…</p>'
+      + '<button type="button" class="btn gacha-stage-btn" id="gacha-stage-close" hidden>收入碎片堆</button>'
+      + '</div>';
+    document.body.appendChild(ov);
+    gachaOverlay = ov;
+    return ov;
+  }
+
+  function showGachaModal(ti, pieceIdx, onDone) {
+    var ov = ensureGachaStage();
+    clearGachaTimers();
+
+    var names = teamNames();
+    var teamBadge = ov.querySelector('#gacha-stage-team');
+    var capWrap = ov.querySelector('#gacha-capsule-wrap');
+    var revWrap = ov.querySelector('#gacha-reveal-wrap');
+    var holder = ov.querySelector('#gacha-piece-holder');
+    var caption = ov.querySelector('#gacha-stage-caption');
+    var closeBtn = ov.querySelector('#gacha-stage-close');
+
+    teamBadge.textContent = names[ti] + ' · 幸运扭蛋';
+    teamBadge.setAttribute('data-ti', String(ti));
+
+    capWrap.hidden = false;
+    capWrap.classList.remove('is-opening');
+    capWrap.classList.add('is-shaking');
+    revWrap.hidden = true;
+    holder.innerHTML = '';
+    caption.textContent = '扭蛋剧烈摇晃中，即将开启…';
+    closeBtn.hidden = true;
+
+    var closed = false;
+    function finishModal() {
+      if (closed) return;
+      closed = true;
+      clearGachaTimers();
+      ov.classList.remove('is-open');
+      setTimeout(function () {
+        ov.hidden = true;
+        if (onDone) onDone();
+      }, 180);
+    }
+
+    closeBtn.onclick = function () {
+      playSfx('switch');
+      finishModal();
+    };
+    ov.onclick = function (e) {
+      if (e.target === ov && !closeBtn.hidden) {
+        playSfx('switch');
+        finishModal();
+      }
+    };
+
+    ov.hidden = false;
+    void ov.offsetWidth;
+    ov.classList.add('is-open');
+
+    /* 1.25 秒后扭蛋弹开 */
+    gachaTimers.push(setTimeout(function () {
+      capWrap.classList.remove('is-shaking');
+      capWrap.classList.add('is-opening');
+      caption.textContent = '咔哒！金光乍现——';
+    }, 1250));
+
+    /* 1.6 秒时切换到金光闪烁 + 拼图碎片中央展示 */
+    gachaTimers.push(setTimeout(function () {
+      capWrap.hidden = true;
+      revWrap.hidden = false;
+      holder.innerHTML = '';
+      var bigPiece = makePieceSvg(pieceIdx, ti, 'gacha-piece-svg');
+      holder.appendChild(bigPiece);
+      caption.textContent = '恭喜抽中全新拼图碎片！点击下方按钮收入碎片堆';
+      closeBtn.hidden = false;
+      playSfx('reveal');
+      if (window.App && App.confetti) App.confetti(38);
+      closeBtn.focus();
+    }, 1620));
+  }
+
+  /* ---------- 拼图配置弹窗（块数 9/16/25 + 两队线索图上传与自动正方形裁剪） ---------- */
+  function ensureConfigModal() {
+    if (configOverlay) return configOverlay;
+    var ov = document.createElement('div');
+    ov.id = 'puzzle-config-overlay';
+    ov.className = 'party-modal-overlay';
+    ov.hidden = true;
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML =
+      '<div class="party-modal-box puzzle-cfg-box">'
+      + '<span class="party-modal-washi" aria-hidden="true"></span>'
+      + '<div class="party-modal-head">'
+      + '<span class="party-modal-ico" data-theme-icon="puzzle" aria-hidden="true"></span>'
+      + '<h3 class="party-modal-title">拼图配置工具</h3>'
+      + '<button type="button" class="party-modal-close js-cfg-close" aria-label="关闭">✕</button>'
+      + '</div>'
+      + '<div class="party-modal-body">'
+      + '  <div class="cfg-group">'
+      + '    <div class="cfg-label">拼图块数</div>'
+      + '    <div class="cfg-size-opts" role="radiogroup" aria-label="拼图块数">'
+      + '      <button type="button" class="cfg-size-btn" data-size="3"><b>9 块</b><span>3 × 3 · 轻松</span></button>'
+      + '      <button type="button" class="cfg-size-btn" data-size="4"><b>16 块</b><span>4 × 4 · 进阶</span></button>'
+      + '      <button type="button" class="cfg-size-btn" data-size="5"><b>25 块</b><span>5 × 5 · 挑战</span></button>'
+      + '    </div>'
+      + '    <p class="cfg-tip">修改块数后会重新生成两队切割与进度（两队已获得的抽奖机会会保留）。</p>'
+      + '  </div>'
+      + '  <div class="cfg-group">'
+      + '    <div class="cfg-label">两队线索图片（非正方形将自动居中裁剪为 1:1 正方形）</div>'
+      + '    <div class="cfg-img-grid">'
+      + '      <div class="cfg-img-card" data-ti="0">'
+      + '        <div class="cfg-img-head"><span class="cfg-dot cfg-dot--a"></span><span class="js-cfg-tname">老哆队</span></div>'
+      + '        <div class="cfg-preview-wrap"><img class="js-cfg-preview" src="" alt="A 队线索图预览"><span class="cfg-crop-tag js-cfg-tag" hidden>已居中裁方</span></div>'
+      + '        <div class="cfg-img-btns">'
+      + '          <button type="button" class="btn btn--sm js-cfg-upload">上传图片</button>'
+      + '          <button type="button" class="btn btn--ghost btn--sm js-cfg-clear">恢复默认</button>'
+      + '        </div>'
+      + '        <input type="file" accept="image/*" class="js-cfg-file" hidden>'
+      + '      </div>'
+      + '      <div class="cfg-img-card" data-ti="1">'
+      + '        <div class="cfg-img-head"><span class="cfg-dot cfg-dot--b"></span><span class="js-cfg-tname">老泥队</span></div>'
+      + '        <div class="cfg-preview-wrap"><img class="js-cfg-preview" src="" alt="B 队线索图预览"><span class="cfg-crop-tag js-cfg-tag" hidden>已居中裁方</span></div>'
+      + '        <div class="cfg-img-btns">'
+      + '          <button type="button" class="btn btn--sm js-cfg-upload">上传图片</button>'
+      + '          <button type="button" class="btn btn--ghost btn--sm js-cfg-clear">恢复默认</button>'
+      + '        </div>'
+      + '        <input type="file" accept="image/*" class="js-cfg-file" hidden>'
+      + '      </div>'
+      + '    </div>'
+      + '  </div>'
+      + '</div>'
+      + '<div class="party-modal-actions">'
+      + '  <button type="button" class="btn btn--ghost js-cfg-cancel">取消</button>'
+      + '  <button type="button" class="btn js-cfg-save">应用配置</button>'
+      + '</div>'
+      + '</div>';
+    document.body.appendChild(ov);
+    configOverlay = ov;
+    if (window.PartyUI && PartyUI.refreshIcons) PartyUI.refreshIcons();
+    return ov;
+  }
+
+  function openConfigModal() {
+    var ov = ensureConfigModal();
+    var names = teamNames();
+    var draftSize = SIZE;
+    var draftImages = [config.images[0] || '', config.images[1] || ''];
+    var croppedFlags = [false, false];
+
+    function syncDraftUi() {
+      var sizeBtns = ov.querySelectorAll('.cfg-size-btn');
+      for (var i = 0; i < sizeBtns.length; i++) {
+        var isCur = Number(sizeBtns[i].dataset.size) === draftSize;
+        sizeBtns[i].classList.toggle('is-active', isCur);
+        sizeBtns[i].setAttribute('aria-checked', isCur ? 'true' : 'false');
+      }
+      [0, 1].forEach(function (ti) {
+        var card = ov.querySelector('.cfg-img-card[data-ti="' + ti + '"]');
+        if (!card) return;
+        card.querySelector('.js-cfg-tname').textContent = names[ti];
+        var cfgData = (window.PARTY_DATA && PARTY_DATA.puzzleImages) || [];
+        var src = draftImages[ti] || cfgData[ti] || placeholderImage(ti);
+        card.querySelector('.js-cfg-preview').src = src;
+        var tag = card.querySelector('.js-cfg-tag');
+        tag.hidden = !croppedFlags[ti];
+        card.querySelector('.js-cfg-clear').disabled = !draftImages[ti];
+      });
+    }
+
+    function closeCfg() {
+      ov.classList.remove('is-open');
+      setTimeout(function () { ov.hidden = true; }, 180);
+    }
+
+    /* 绑定块数选择 */
+    var sizeBtns = ov.querySelectorAll('.cfg-size-btn');
+    for (var i = 0; i < sizeBtns.length; i++) {
+      sizeBtns[i].onclick = function () {
+        draftSize = Number(this.dataset.size);
+        playSfx('switch');
+        syncDraftUi();
+      };
+    }
+
+    /* 绑定两队上传与清除 */
+    [0, 1].forEach(function (ti) {
+      var card = ov.querySelector('.cfg-img-card[data-ti="' + ti + '"]');
+      var fileInput = card.querySelector('.js-cfg-file');
+      card.querySelector('.js-cfg-upload').onclick = function () {
+        fileInput.value = '';
+        fileInput.click();
+      };
+      fileInput.onchange = function () {
+        var f = fileInput.files && fileInput.files[0];
+        if (!f) return;
+        cropImageToSquare(f, function (res) {
+          if (!res) {
+            showAlert('图片读取失败，请换一张常见格式的图片（PNG / JPG / WebP）。', { title: '上传失败', icon: 'puzzle' });
+            return;
+          }
+          draftImages[ti] = res.dataUrl;
+          croppedFlags[ti] = !!res.cropped;
+          playSfx('switch');
+          syncDraftUi();
+        });
+      };
+      card.querySelector('.js-cfg-clear').onclick = function () {
+        draftImages[ti] = '';
+        croppedFlags[ti] = false;
+        playSfx('switch');
+        syncDraftUi();
+      };
+    });
+
+    ov.querySelector('.js-cfg-close').onclick = function () { playSfx('switch'); closeCfg(); };
+    ov.querySelector('.js-cfg-cancel').onclick = function () { playSfx('switch'); closeCfg(); };
+    ov.onclick = function (e) { if (e.target === ov) closeCfg(); };
+
+    ov.querySelector('.js-cfg-save').onclick = function () {
+      var sizeChanged = draftSize !== SIZE;
+      config.size = draftSize;
+      config.images = [draftImages[0], draftImages[1]];
+      var savedOk = saveConfig();
+
+      if (sizeChanged) {
+        SIZE = config.size;
+        TOTAL = SIZE * SIZE;
+        teams = teams.map(function (t) {
+          return {
+            chances: t.chances,
+            order: makeOrder(TOTAL),
+            cuts: genCuts(),
+            drawn: 0,
+            placed: [],
+            hidden: t.hidden
+          };
+        });
+        save();
+      }
+
+      updateHeaderMeta();
+      renderTeam(0);
+      renderTeam(1);
+      playSfx('reveal');
+      closeCfg();
+
+      if (!savedOk) {
+        showAlert('图片已生效，但浏览器本地存储空间接近上限，刷新后自定义图片可能无法保留。建议换用体积较小的图片。', { title: '存储空间提示', icon: 'puzzle' });
+      }
+    };
+
+    syncDraftUi();
+    ov.hidden = false;
+    void ov.offsetWidth;
+    ov.classList.add('is-open');
+  }
+
+  function updateHeaderMeta() {
+    var badge = document.getElementById('puzzle-size-badge');
+    if (badge) badge.textContent = SIZE + '×' + SIZE + ' · ' + TOTAL + ' 块';
+    var hint = document.getElementById('puzzle-hint');
+    if (hint) {
+      hint.textContent = '每赢一局小游戏，给获胜队伍点「+」获得一次抽奖机会 → 抽一块拼图（' + TOTAL + ' 块不重复）→ 棋盘凹槽与拼块形状一一对应，拖到对应凹槽自动吸附。拼完整图即揭晓该队卧底图片；看完记得点击隐藏，防止另一队偷看。';
+    }
+  }
+
   /* ---------- 渲染 ---------- */
   function init() {
     els.container = document.getElementById('puzzle-teams');
+    var cfgBtn = document.getElementById('puzzle-config-btn');
+    if (cfgBtn) {
+      cfgBtn.addEventListener('click', function () {
+        playSfx('switch');
+        openConfigModal();
+      });
+    }
+    updateHeaderMeta();
     renderTeam(0);
     renderTeam(1);
     window.addEventListener('teams-changed', function () {
       var names = teamNames();
       [0, 1].forEach(function (ti) {
         var panel = els.container.querySelector('.puzzle-team[data-ti="' + ti + '"]');
-        var h3 = panel && panel.querySelector('h3');
-        if (h3) h3.textContent = '🧩 ' + names[ti] + ' 拼图';
+        var title = panel && panel.querySelector('.pt-title-text');
+        if (title) title.textContent = names[ti] + ' 拼图';
       });
     });
-  }
-
-  function machineHtml(spinning) {
-    return '<div class="machine' + (spinning ? ' spinning' : '') + '">'
-      + '<div class="ball-wheel">'
-      + '<span class="pball p1"></span><span class="pball p2"></span><span class="pball p3"></span>'
-      + '<span class="pball p4"></span><span class="pball p5"></span>'
-      + '</div>'
-      + '<div class="machine-glass"></div>'
-      + '</div>';
   }
 
   function renderTeam(ti) {
@@ -246,39 +724,48 @@
     panel.dataset.ti = ti;
 
     var head = '<div class="pt-head">'
-      + '<h3>🧩 ' + esc(names[ti]) + ' 拼图</h3>'
-      + '<span class="chance-chip" title="每赢一局给该队 +1 次抽奖机会">🎟 机会 ×<b>' + st.chances + '</b>'
+      + '<h3><span class="team-dot"></span><span class="pt-title-text">' + esc(names[ti]) + ' 拼图</span></h3>'
+      + '<span class="chance-chip" title="每赢一局给该队 +1 次抽奖机会">机会 ×<b>' + st.chances + '</b>'
       + '<button class="mini-round js-chance-minus" title="−1 次机会">−</button>'
       + '<button class="mini-round js-chance-plus" title="+1 次机会（赢一局点一次）">+</button></span>'
-      + '<button class="btn btn--ghost btn--sm js-hide">' + (st.hidden ? '👁 显示' : '👁 隐藏') + '</button>'
+      + '<button class="btn btn--ghost btn--sm js-hide">' + (st.hidden ? '显示拼图' : '隐藏拼图') + '</button>'
       + '</div>';
 
     var body = '';
     if (st.hidden) {
-      body = '<div class="pt-hidden-tip">🙈 已隐藏 · 另一队看不到这里的拼图</div>';
+      body = '<div class="pt-hidden-tip">'
+        + '<span class="secret-tape">TOP SECRET · 防偷看机密封条</span>'
+        + '<span class="secret-desc">当前队伍拼图已加密隐藏，点击右上角「显示拼图」即可恢复</span>'
+        + '</div>';
     } else {
       var drawLabel, drawDisabled = '';
       if (st.drawn >= TOTAL) {
-        drawLabel = '✅ 已全部抽出'; drawDisabled = ' disabled';
+        drawLabel = '已全部抽出'; drawDisabled = ' disabled';
       } else if (busy[ti]) {
-        drawLabel = '🎰 抽奖中…'; drawDisabled = ' disabled';
+        drawLabel = '扭蛋开启中…'; drawDisabled = ' disabled';
       } else if (st.chances <= 0) {
-        drawLabel = '🎰 抽一块拼图（先点上方 + 获得机会）'; drawDisabled = ' disabled';
+        drawLabel = '扭蛋抽拼图（需 + 机会）'; drawDisabled = ' disabled';
       } else {
-        drawLabel = '🎰 抽一块拼图（消耗 1 次机会）';
+        drawLabel = '扭蛋抽拼图（−1 机会）';
       }
+
+      var pendingCount = Math.max(0, st.drawn - st.placed.length - (busy[ti] ? 1 : 0));
+
       body = '<div class="pt-body">'
-        + '<div class="pt-top">'
-        + machineHtml(busy[ti])
-        + '<div class="pt-actions">'
-        + '<button class="btn js-draw"' + drawDisabled + '>' + drawLabel + '</button>'
-        + '<p class="hint js-status">已抽出 ' + st.drawn + ' / ' + TOTAL + ' · 已还原 ' + st.placed.length + ' / ' + TOTAL + '</p>'
-        + '<button class="btn btn--ghost btn--sm js-reset">🔄 重新开始（重新抽）</button>'
+        + '<div class="pt-controls-bar">'
+        + '<button class="btn btn--lottery btn--sm js-draw"' + drawDisabled + '>' + drawLabel + '</button>'
+        + '<span class="pt-progress-pill">已抽 <b>' + st.drawn + '</b>/' + TOTAL + ' · 已拼 <b>' + st.placed.length + '</b>/' + TOTAL + '</span>'
+        + '<button class="btn btn--ghost btn--sm js-reset">重新开始</button>'
         + '</div>'
+        + '<div class="tray-section">'
+        + '<div class="tray-header">'
+        + '<span class="tray-title">待拼碎片堆（' + pendingCount + ' 块）</span>'
+        + '<span class="tray-sub">滑过高亮 · 拖入凹槽</span>'
         + '</div>'
-        + '<div class="tray js-tray"></div>'
+        + '<div class="tray tray--scattered js-tray"></div>'
+        + '</div>'
         + '<div class="board js-board" data-ti="' + ti + '"></div>'
-        + (st.placed.length === TOTAL ? '<div class="finish-badge">🎉 拼图完成！可以开始猜卧底了</div>' : '')
+        + (st.placed.length === TOTAL ? '<div class="finish-badge">拼图完成！可以开始猜卧底了</div>' : '')
         + '</div>';
     }
 
@@ -296,7 +783,7 @@
     bindPanel(panel, ti);
   }
 
-  /* 生成一块拼图（SVG：整图 + 拼块路径裁剪） */
+  /* 生成一块拼图（SVG：整图 + 拼块路径裁剪 + 悬停边缘高亮轮廓） */
   function makePieceSvg(pieceIdx, ti, extraCls) {
     var r = Math.floor(pieceIdx / SIZE);
     var c = pieceIdx % SIZE;
@@ -330,10 +817,16 @@
     img.setAttribute('clip-path', 'url(#' + clipId + ')');
     svg.appendChild(img);
 
+    /* 碎片轮廓描边：常规细边 + 鼠标悬停/选中时边缘高亮发光 */
+    var outline = document.createElementNS(ns, 'path');
+    outline.setAttribute('class', 'piece-outline');
+    outline.setAttribute('d', d);
+    svg.appendChild(outline);
+
     return svg;
   }
 
-  /* 生成棋盘上的拼图凹槽（完整轮廓线：直边 + 卡扣圆弧全部描出） */
+  /* 生成棋盘上的拼图凹槽 */
   function makeSlotSvg(pieceIdx, ti) {
     var r = Math.floor(pieceIdx / SIZE);
     var c = pieceIdx % SIZE;
@@ -347,23 +840,21 @@
       (CELL + MARGIN * 2) + ' ' + (CELL + MARGIN * 2));
 
     var fillPath = document.createElementNS(ns, 'path');
+    fillPath.setAttribute('class', 'slot-fill-path');
     fillPath.setAttribute('d', d);
-    fillPath.setAttribute('fill', 'rgba(90, 66, 150, .07)');
     svg.appendChild(fillPath);
 
     var linePath = document.createElementNS(ns, 'path');
+    linePath.setAttribute('class', 'slot-stroke-path');
     linePath.setAttribute('d', d);
-    linePath.setAttribute('fill', 'none');
-    linePath.setAttribute('stroke', 'rgba(124, 92, 255, .5)');
-    linePath.setAttribute('stroke-width', '2.5');
-    linePath.setAttribute('stroke-linejoin', 'round');
-    linePath.setAttribute('stroke-linecap', 'round');
     svg.appendChild(linePath);
     return svg;
   }
 
   function buildBoard(panel, st, ti) {
     var board = panel.querySelector('.js-board');
+    board.style.gridTemplateColumns = 'repeat(' + SIZE + ', 1fr)';
+    board.dataset.size = String(SIZE);
     for (var i = 0; i < TOTAL; i++) {
       var cell = document.createElement('div');
       cell.className = 'cell';
@@ -377,40 +868,70 @@
     }
   }
 
+  /* 固定大小托盘：已抽出但未拼上的碎片略带凌乱地交错堆叠在托盘上（自适应 9 / 16 / 25 块） */
   function buildTray(panel, st, ti) {
     var tray = panel.querySelector('.js-tray');
+    tray.dataset.size = String(SIZE);
+    var pending = [];
     for (var i = 0; i < st.drawn; i++) {
       var idx = st.order[i];
       if (st.placed.indexOf(idx) !== -1) continue;
-      if (busy[ti] && i === st.drawn - 1) continue; /* 抽奖动画期间先不显示最新一块 */
-      var p = makePieceSvg(idx, ti);
+      if (busy[ti] && i === st.drawn - 1) continue;
+      pending.push({ idx: idx, orderPos: i });
+    }
+
+    var count = pending.length;
+    var cols = SIZE === 3 ? 4 : (SIZE === 4 ? 5 : 6);
+    var rows = Math.max(1, Math.ceil(count / cols));
+    pending.forEach(function (item, k) {
+      var p = makePieceSvg(item.idx, ti, 'scattered-piece');
+      /* 使用固定锚点 + 轻微随机抖动，既有凌乱堆叠感又不会溢出固定托盘边界 */
+      var seedBase = (ti + 1) * 97 + item.idx * 31 + item.orderPos * 13;
+      var rIdx = Math.floor(k / cols);
+      var cIdx = k % cols;
+      var itemsInRow = (rIdx === rows - 1) ? (count - rIdx * cols) : cols;
+      var colSlot = itemsInRow <= 1 ? 0.5 : (cIdx + 0.5) / itemsInRow;
+      var rowSlot = rows <= 1 ? 0.5 : (rIdx + 0.5) / rows;
+      var jitterX = (seeded(seedBase + 1) - 0.5) * (SIZE === 5 ? 9 : 13);
+      var jitterY = (seeded(seedBase + 2) - 0.5) * (rows >= 3 ? 10 : 16);
+      var leftPct = Math.max(10, Math.min(90, colSlot * 82 + 9 + jitterX));
+      var topPct = Math.max(20, Math.min(80, rowSlot * 76 + 12 + jitterY));
+      var rotDeg = ((seeded(seedBase + 3) - 0.5) * 26).toFixed(1);
+
+      p.style.left = leftPct.toFixed(1) + '%';
+      p.style.top = topPct.toFixed(1) + '%';
+      p.style.setProperty('--rot', rotDeg + 'deg');
+      p.style.zIndex = String(10 + k);
+
       tray.appendChild(p);
       bindDrag(p, ti);
-    }
+    });
   }
 
-  /* ---------- 抽奖 ---------- */
+  /* ---------- 抽奖：页面中央弹出扭蛋动效 → 金光闪烁展示抽出拼图 ---------- */
   function doDraw(ti) {
     var st = teams[ti];
     if (busy[ti] || st.chances <= 0 || st.drawn >= TOTAL) return;
+    var drawnPieceIdx = st.order[st.drawn];
     st.chances -= 1;
     st.drawn += 1;
     busy[ti] = true;
     save();
+    playSfx('gacha');
     renderTeam(ti);
-    setTimeout(function () {
+
+    showGachaModal(ti, drawnPieceIdx, function () {
       busy[ti] = false;
       renderTeam(ti);
       var panel = els.container.querySelector('.puzzle-team[data-ti="' + ti + '"]');
       if (panel) {
-        var pieces = panel.querySelectorAll('.tray .piece-svg');
-        if (pieces.length) pieces[pieces.length - 1].classList.add('pop');
+        var newPiece = panel.querySelector('.tray .piece-svg[data-idx="' + drawnPieceIdx + '"]');
+        if (newPiece) newPiece.classList.add('pop');
       }
-    }, 1200);
+    });
   }
 
   /* ---------- 拖拽 ---------- */
-  /* 基于几何位置找目标格（不受其它元素遮挡影响；卡扣伸出区域同样计入） */
   function cellAt(x, y, ti) {
     var board = els.container.querySelector('.js-board[data-ti="' + ti + '"]');
     if (!board) return null;
@@ -446,13 +967,30 @@
 
       var startX = e.clientX;
       var startY = e.clientY;
+      var origParent = piece.parentNode;
+      var origNext = piece.nextSibling;
+      var origLeft = piece.style.left;
+      var origTop = piece.style.top;
+      var origZ = piece.style.zIndex;
       var dragging = false;
+
+      /* 选中置顶高亮反馈 */
+      piece.classList.add('is-selected');
+      piece.style.zIndex = '60';
       try { piece.setPointerCapture(e.pointerId); } catch (err) { /* 忽略 */ }
 
       function onMove(ev) {
         if (!dragging && (Math.abs(ev.clientX - startX) > 4 || Math.abs(ev.clientY - startY) > 4)) {
           dragging = true;
+          /* 拖拽尺寸与当前棋盘单格（含卡扣）保持一致，便于 9/16/25 块精确对准 */
+          var boardEl = els.container.querySelector('.js-board[data-ti="' + ti + '"]');
+          var cellEl = boardEl && boardEl.querySelector('.cell');
+          var dragSize = cellEl ? Math.round(cellEl.getBoundingClientRect().width * 1.48) : 122;
+          piece.style.setProperty('--drag-size', Math.max(68, Math.min(148, dragSize)) + 'px');
+          /* 挂载到 document.body，避免被任何父容器的 overflow:hidden / backdrop-filter 裁剪或偏移 */
+          document.body.appendChild(piece);
           piece.classList.add('dragging');
+          try { piece.setPointerCapture(ev.pointerId); } catch (err) { /* 忽略 */ }
         }
         if (dragging) {
           piece.style.left = ev.clientX + 'px';
@@ -468,18 +1006,35 @@
         piece.removeEventListener('pointerup', onUp);
         piece.removeEventListener('pointercancel', onUp);
         clearHighlights();
-        if (!dragging) return;
+        piece.classList.remove('is-selected');
+        if (!dragging) {
+          piece.style.zIndex = origZ;
+          return;
+        }
         piece.classList.remove('dragging');
-        piece.style.left = '';
-        piece.style.top = '';
+        piece.style.left = origLeft;
+        piece.style.top = origTop;
+        piece.style.zIndex = origZ;
+
         var cell = cellAt(ev.clientX, ev.clientY, ti);
         if (cell && Number(cell.dataset.idx) === Number(piece.dataset.idx)) {
+          if (piece.parentNode === document.body) piece.remove();
           var st = teams[ti];
           st.placed.push(Number(piece.dataset.idx));
           save();
           renderTeam(ti);
-          if (st.placed.length === TOTAL && window.App && App.confetti) {
-            App.confetti(90);
+          if (st.placed.length === TOTAL) {
+            playSfx('cheer');
+            if (window.App && App.confetti) App.confetti(100);
+          } else {
+            playSfx('snap');
+          }
+        } else if (origParent) {
+          /* 没放对位置，归还到原碎片托盘 */
+          if (origNext && origNext.parentNode === origParent) {
+            origParent.insertBefore(piece, origNext);
+          } else {
+            origParent.appendChild(piece);
           }
         }
       }
@@ -497,29 +1052,40 @@
     panel.querySelector('.js-hide').addEventListener('click', function () {
       st.hidden = !st.hidden;
       save();
+      playSfx('switch');
       renderTeam(ti);
     });
     panel.querySelector('.js-chance-plus').addEventListener('click', function () {
       st.chances += 1;
       save();
+      playSfx('plus');
       renderTeam(ti);
     });
     panel.querySelector('.js-chance-minus').addEventListener('click', function () {
       st.chances = Math.max(0, st.chances - 1);
       save();
+      playSfx('minus');
       renderTeam(ti);
     });
 
     if (!st.hidden) {
       panel.querySelector('.js-draw').addEventListener('click', function () { doDraw(ti); });
       panel.querySelector('.js-reset').addEventListener('click', function () {
-        if (!confirm('重新开始本队拼图？已抽到的拼图会清空（抽奖机会保留）')) return;
-        st.order = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8]);
-        st.cuts = genCuts();
-        st.drawn = 0;
-        st.placed = [];
-        save();
-        renderTeam(ti);
+        showConfirm('确定重新开始本队拼图吗？已抽到的碎片与已拼进度会清空（抽奖机会仍保留）。', {
+          title: '重置本队拼图',
+          okText: '确认重置',
+          danger: true,
+          icon: 'puzzle'
+        }).then(function (ok) {
+          if (!ok) return;
+          st.order = makeOrder(TOTAL);
+          st.cuts = genCuts();
+          st.drawn = 0;
+          st.placed = [];
+          save();
+          playSfx('switch');
+          renderTeam(ti);
+        });
       });
     }
   }

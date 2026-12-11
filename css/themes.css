@@ -1,0 +1,516 @@
+/* ============================================================
+   老哆老泥诞辰日 · 多主题视觉系统（pop / neon / bakery）
+   通过 <html data-theme="pop | neon | bakery"> 全面切换：
+   背景底纹 / 卡片材质 / 边框与阴影 / 圆角 / 阵营色 / 按钮手感 / 页眉装置
+   ============================================================ */
+
+/* 主题切换平滑过渡（配合 prefers-reduced-motion） */
+html.theme-switching,
+html.theme-switching body,
+html.theme-switching .party-bar,
+html.theme-switching .card,
+html.theme-switching .site-header,
+html.theme-switching .btn,
+html.theme-switching .team,
+html.theme-switching .puzzle-team,
+html.theme-switching .stage,
+html.theme-switching .quote,
+html.theme-switching .mini-scorebar {
+  transition: background-color .25s ease, color .25s ease, border-color .25s ease, box-shadow .25s ease !important;
+}
+
+/* ============================================================
+   主题 1：pop —「复古波普桌游 · 综艺派对」（默认）
+   ============================================================ */
+:root,
+html[data-theme="pop"] {
+  --font-display: "ZCOOL KuaiLe", "ZCOOL QingKe HuangYou", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-body: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-serif: "Noto Serif SC", Georgia, "Songti SC", "STSong", serif;
+
+  /* 核心色彩 */
+  --bg: #FFF8EC;
+  --bg-pattern: radial-gradient(rgba(35, 25, 66, 0.085) 1.5px, transparent 1.5px);
+  --bg-pattern-size: 22px 22px;
+  --surface: #FFFFFF;
+  --surface-alt: #FFF3D6;
+  --surface-sub: #FFFDF7;
+  --surface-input: #FFFFFF;
+  --ink: #231942;
+  --muted: #665B82;
+  --line: #231942;
+  --line-soft: rgba(35, 25, 66, 0.16);
+
+  /* 语义色与阵营色 */
+  --primary: #FF4D5A;
+  --primary-ink: #FFFFFF;
+  --primary-soft: #FFE4E7;
+  --accent: #FFD13B;
+  --accent-ink: #231942;
+  --accent-soft: #FFF4C2;
+  --team-a: #FF4D5A;
+  --team-a-soft: #FFE5E8;
+  --team-a-ink: #A61B29;
+  --team-b: #2D8CFF;
+  --team-b-soft: #E0F0FF;
+  --team-b-ink: #1353A6;
+  --ok: #1EC9A8;
+  --ok-soft: #D6F8F0;
+  --ok-ink: #0B7A65;
+  --danger: #E63946;
+  --danger-soft: #FFE1E4;
+  --lottery: #8B5CF6;
+  --lottery-soft: #EDE5FF;
+
+  /* 材质 / 边框 / 圆角 / 阴影 */
+  --card-border-w: 2.5px;
+  --card-border-style: solid;
+  --card-border: #231942;
+  --card-radius: 18px;
+  --btn-radius: 12px;
+  --chip-radius: 10px;
+  --card-shadow: 5px 5px 0 #231942;
+  --card-shadow-sm: 3px 3px 0 #231942;
+  --btn-shadow: 3px 3px 0 #231942;
+  --btn-press-x: 3px;
+  --btn-press-y: 3px;
+
+  /* 顶部中控条与底部总分条 */
+  --bar-bg: rgba(255, 248, 236, 0.96);
+  --bar-border: 2.5px solid #231942;
+  --bar-shadow: 0 4px 0 #231942;
+
+  /* 特殊区域 */
+  --logo-plate-bg: #FFFFFF;
+  --logo-plate-border: #231942;
+  --quote-bg: #FFF6DF;
+  --stage-bg: #231942;
+  --stage-ink: #FFD13B;
+  --stage-idle-ink: #CFC6EC;
+  --board-bg: #F3E9D2;
+  --slot-fill: rgba(35, 25, 66, 0.08);
+  --slot-stroke: rgba(35, 25, 66, 0.48);
+  --icon-color: #231942;
+  --icon-glow: none;
+}
+
+/* pop 专属背景与装饰 */
+html[data-theme="pop"] body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 12% 16%, rgba(255, 209, 59, 0.24) 0%, transparent 26%),
+    radial-gradient(circle at 88% 22%, rgba(45, 140, 255, 0.16) 0%, transparent 28%),
+    var(--bg-pattern);
+  background-size: 100% 100%, 100% 100%, var(--bg-pattern-size);
+}
+
+html[data-theme="pop"] .header-bunting { display: block; }
+html[data-theme="pop"] .header-marquee-bulbs { display: none; }
+html[data-theme="pop"] .header-lace { display: none; }
+
+html[data-theme="pop"] .hero-box {
+  background: #FFD13B;
+  border: 3px solid #231942;
+  box-shadow: 7px 7px 0 #231942;
+  border-radius: 22px;
+  transform: rotate(-0.5deg);
+}
+
+html[data-theme="pop"] .hero-sticker {
+  display: inline-flex;
+  background: #FF4D5A;
+  color: #FFFFFF;
+  border: 2.5px solid #231942;
+  box-shadow: 3px 3px 0 #231942;
+  transform: rotate(-2.5deg);
+}
+
+html[data-theme="pop"] .site-header h1 {
+  color: #231942;
+  text-shadow: 3px 3px 0 #FFFFFF, 5px 5px 0 rgba(255, 77, 90, 0.55);
+}
+
+html[data-theme="pop"] .card-head {
+  background: linear-gradient(90deg, #FFF3CC 0%, #FFFFFF 70%);
+  border-bottom: 2.5px solid #231942;
+}
+
+html[data-theme="pop"] .card-icon-badge {
+  background: #FFD13B;
+  border: 2.5px solid #231942;
+  box-shadow: 2px 2px 0 #231942;
+}
+
+html[data-theme="pop"] .btn {
+  background: var(--primary);
+  color: #FFFFFF;
+  border: 2.5px solid #231942;
+  box-shadow: var(--btn-shadow);
+}
+html[data-theme="pop"] .btn:hover:not(:disabled) {
+  background: #FF3344;
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 #231942;
+}
+html[data-theme="pop"] .btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 #231942;
+}
+html[data-theme="pop"] .btn--ghost {
+  background: #FFFFFF;
+  color: #231942;
+}
+html[data-theme="pop"] .btn--ghost:hover:not(:disabled) {
+  background: #FFF3D6;
+}
+html[data-theme="pop"] .btn--accent {
+  background: #FFD13B;
+  color: #231942;
+}
+html[data-theme="pop"] .btn--lottery {
+  background: #8B5CF6;
+  color: #FFFFFF;
+}
+html[data-theme="pop"] .btn--lottery:hover:not(:disabled) {
+  background: #7C3AED;
+}
+
+html[data-theme="pop"] .card-washi { display: none; }
+html[data-theme="pop"] .theme-art-pop { display: inline-flex; }
+html[data-theme="pop"] .theme-art-neon,
+html[data-theme="pop"] .theme-art-bakery { display: none; }
+
+
+/* ============================================================
+   主题 2：neon —「暗夜游乐园 · 霓虹演播厅」（夜场投屏）
+   ============================================================ */
+html[data-theme="neon"] {
+  --font-display: "ZCOOL QingKe HuangYou", "ZCOOL KuaiLe", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --font-body: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-serif: "Noto Serif SC", Georgia, "Songti SC", "STSong", serif;
+
+  /* 核心色彩 */
+  --bg: #0F0D24;
+  --surface: rgba(27, 23, 56, 0.92);
+  --surface-alt: rgba(38, 32, 78, 0.94);
+  --surface-sub: #151230;
+  --surface-input: #141130;
+  --ink: #F8F7FF;
+  --muted: #B6AED8;
+  --line: rgba(157, 107, 255, 0.42);
+  --line-soft: rgba(157, 107, 255, 0.24);
+
+  /* 语义色与阵营色 */
+  --primary: #FF3D8B;
+  --primary-ink: #FFFFFF;
+  --primary-soft: rgba(255, 61, 139, 0.2);
+  --accent: #FFD166;
+  --accent-ink: #19122F;
+  --accent-soft: rgba(255, 209, 102, 0.16);
+  --team-a: #FF3D8B;
+  --team-a-soft: rgba(255, 61, 139, 0.16);
+  --team-a-ink: #FF85B7;
+  --team-b: #00E5FF;
+  --team-b-soft: rgba(0, 229, 255, 0.14);
+  --team-b-ink: #6BF1FF;
+  --ok: #2EE59D;
+  --ok-soft: rgba(46, 229, 157, 0.16);
+  --ok-ink: #5FF4B9;
+  --danger: #FF5470;
+  --danger-soft: rgba(255, 84, 112, 0.18);
+  --lottery: #9D6BFF;
+  --lottery-soft: rgba(157, 107, 255, 0.22);
+
+  /* 材质 / 边框 / 圆角 / 阴影 */
+  --card-border-w: 1.5px;
+  --card-border-style: solid;
+  --card-border: rgba(157, 107, 255, 0.48);
+  --card-radius: 18px;
+  --btn-radius: 12px;
+  --chip-radius: 999px;
+  --card-shadow: 0 0 0 1px rgba(0, 229, 255, 0.12), 0 14px 36px rgba(5, 3, 18, 0.65), 0 0 26px rgba(157, 107, 255, 0.18);
+  --card-shadow-sm: 0 6px 18px rgba(4, 3, 15, 0.5), 0 0 14px rgba(157, 107, 255, 0.16);
+  --btn-shadow: 0 0 16px rgba(255, 61, 139, 0.42);
+  --btn-press-x: 0px;
+  --btn-press-y: 1px;
+
+  /* 顶部中控条与底部总分条 */
+  --bar-bg: rgba(18, 15, 42, 0.92);
+  --bar-border: 1.5px solid rgba(0, 229, 255, 0.35);
+  --bar-shadow: 0 8px 28px rgba(0, 0, 0, 0.55), 0 0 20px rgba(0, 229, 255, 0.15);
+
+  /* 特殊区域：暗色主题下 Logo 展示框保留浅色柔和底板，防深色 Logo 隐身 */
+  --logo-plate-bg: #F5F4FC;
+  --logo-plate-border: rgba(0, 229, 255, 0.6);
+  --quote-bg: linear-gradient(145deg, rgba(35, 29, 76, 0.92), rgba(22, 18, 52, 0.96));
+  --stage-bg: radial-gradient(circle at 50% 0%, rgba(255, 61, 139, 0.25), rgba(14, 11, 34, 0.98) 70%);
+  --stage-ink: #FFD166;
+  --stage-idle-ink: #ABA4CE;
+  --board-bg: #241E4D;
+  --slot-fill: rgba(0, 229, 255, 0.08);
+  --slot-stroke: rgba(0, 229, 255, 0.68);
+  --icon-color: #00E5FF;
+  --icon-glow: drop-shadow(0 0 6px rgba(0, 229, 255, 0.65));
+}
+
+/* neon 专属背景与剧院灯箱页眉 */
+html[data-theme="neon"] body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 68% 42% at 20% 8%, rgba(255, 61, 139, 0.22), transparent 65%),
+    radial-gradient(ellipse 62% 40% at 82% 10%, rgba(0, 229, 255, 0.18), transparent 65%),
+    radial-gradient(ellipse 70% 50% at 50% 100%, rgba(157, 107, 255, 0.20), transparent 70%),
+    linear-gradient(rgba(157, 107, 255, 0.08) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(157, 107, 255, 0.08) 1px, transparent 1px);
+  background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px;
+  background-attachment: fixed;
+}
+
+html[data-theme="neon"] .header-bunting,
+html[data-theme="neon"] .header-lace { display: none; }
+html[data-theme="neon"] .header-marquee-bulbs { display: flex; }
+
+html[data-theme="neon"] .hero-box {
+  background: linear-gradient(180deg, #211B48 0%, #141030 100%);
+  border: 2px solid #FFD166;
+  border-radius: 22px;
+  box-shadow:
+    0 0 0 4px rgba(255, 209, 102, 0.16),
+    0 0 36px rgba(255, 61, 139, 0.35),
+    inset 0 0 30px rgba(0, 229, 255, 0.14);
+}
+
+html[data-theme="neon"] .hero-sticker {
+  display: inline-flex;
+  background: rgba(0, 229, 255, 0.14);
+  color: #00E5FF;
+  border: 1.5px solid #00E5FF;
+  box-shadow: 0 0 14px rgba(0, 229, 255, 0.45);
+}
+
+html[data-theme="neon"] .site-header h1 {
+  color: #FFFDF7;
+  text-shadow:
+    0 0 10px rgba(255, 61, 139, 0.9),
+    0 0 24px rgba(255, 61, 139, 0.65),
+    0 0 42px rgba(157, 107, 255, 0.45);
+}
+
+html[data-theme="neon"] .subtitle {
+  color: #FFD166;
+  text-shadow: 0 0 12px rgba(255, 209, 102, 0.55);
+}
+
+html[data-theme="neon"] .card {
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
+html[data-theme="neon"] .card-head {
+  background: linear-gradient(90deg, rgba(255, 61, 139, 0.16) 0%, rgba(0, 229, 255, 0.08) 55%, transparent 100%);
+  border-bottom: 1.5px solid rgba(157, 107, 255, 0.35);
+}
+
+html[data-theme="neon"] .card-icon-badge {
+  background: rgba(0, 229, 255, 0.12);
+  border: 1.5px solid rgba(0, 229, 255, 0.55);
+  box-shadow: 0 0 14px rgba(0, 229, 255, 0.35);
+}
+
+html[data-theme="neon"] .btn {
+  background: linear-gradient(135deg, #FF3D8B, #9D6BFF);
+  color: #FFFFFF;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  box-shadow: 0 0 16px rgba(255, 61, 139, 0.45);
+}
+html[data-theme="neon"] .btn:hover:not(:disabled) {
+  box-shadow: 0 0 24px rgba(255, 61, 139, 0.72), 0 0 10px rgba(0, 229, 255, 0.4);
+  transform: translateY(-1px);
+}
+html[data-theme="neon"] .btn:active:not(:disabled) {
+  transform: scale(0.97);
+}
+html[data-theme="neon"] .btn--ghost {
+  background: rgba(255, 255, 255, 0.06);
+  color: #F8F7FF;
+  border: 1.5px solid rgba(0, 229, 255, 0.45);
+  box-shadow: 0 0 10px rgba(0, 229, 255, 0.16);
+}
+html[data-theme="neon"] .btn--ghost:hover:not(:disabled) {
+  background: rgba(0, 229, 255, 0.14);
+  border-color: #00E5FF;
+}
+html[data-theme="neon"] .btn--lottery {
+  background: linear-gradient(135deg, #9D6BFF, #00C2FF);
+  box-shadow: 0 0 18px rgba(157, 107, 255, 0.5);
+}
+
+html[data-theme="neon"] .card-washi { display: none; }
+html[data-theme="neon"] .theme-art-neon { display: inline-flex; }
+html[data-theme="neon"] .theme-art-pop,
+html[data-theme="neon"] .theme-art-bakery { display: none; }
+
+
+/* ============================================================
+   主题 3：bakery —「温馨法式烘焙 · 生日手账本」（手账/贴纸）
+   ============================================================ */
+html[data-theme="bakery"] {
+  --font-display: "ZCOOL KuaiLe", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-body: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-serif: "Noto Serif SC", Georgia, "Songti SC", "STSong", serif;
+
+  /* 核心色彩 */
+  --bg: #FDF7F0;
+  --surface: #FFFDF9;
+  --surface-alt: #FAF0E4;
+  --surface-sub: #FEF9F2;
+  --surface-input: #FFFFFF;
+  --ink: #4A3728;
+  --muted: #8C7565;
+  --line: #E6D5C3;
+  --line-soft: #EFE2D4;
+
+  /* 语义色与阵营色 */
+  --primary: #E86F88;
+  --primary-ink: #FFFFFF;
+  --primary-soft: #FDE7EC;
+  --accent: #EAB308;
+  --accent-ink: #4A3728;
+  --accent-soft: #FEF4CC;
+  --team-a: #E86F88;
+  --team-a-soft: #FDE9EE;
+  --team-a-ink: #B5445E;
+  --team-b: #5B9BD5;
+  --team-b-soft: #E5F1FB;
+  --team-b-ink: #2F6DA6;
+  --ok: #5BB98C;
+  --ok-soft: #E2F5EC;
+  --ok-ink: #2E7D58;
+  --danger: #D95367;
+  --danger-soft: #FCE5E9;
+  --lottery: #9B7EDE;
+  --lottery-soft: #EFE9FC;
+
+  /* 材质 / 边框 / 圆角 / 阴影 */
+  --card-border-w: 1.5px;
+  --card-border-style: solid;
+  --card-border: #E7D6C4;
+  --card-radius: 20px;
+  --btn-radius: 999px;
+  --chip-radius: 8px;
+  --card-shadow: 0 10px 26px rgba(122, 85, 58, 0.09), 0 2px 6px rgba(122, 85, 58, 0.05);
+  --card-shadow-sm: 0 4px 12px rgba(122, 85, 58, 0.08);
+  --btn-shadow: 0 4px 12px rgba(232, 111, 136, 0.28);
+  --btn-press-x: 0px;
+  --btn-press-y: 1px;
+
+  /* 顶部中控条与底部总分条 */
+  --bar-bg: rgba(255, 253, 249, 0.94);
+  --bar-border: 1.5px solid #E7D6C4;
+  --bar-shadow: 0 8px 22px rgba(122, 85, 58, 0.08);
+
+  /* 特殊区域 */
+  --logo-plate-bg: #FFFFFF;
+  --logo-plate-border: #E6D5C3;
+  --quote-bg: #FFF9EE;
+  --stage-bg: linear-gradient(135deg, #FFF5EE 0%, #FDF0F3 100%);
+  --stage-ink: #4A3728;
+  --stage-idle-ink: #8C7565;
+  --board-bg: #F6EBDC;
+  --slot-fill: rgba(140, 117, 101, 0.08);
+  --slot-stroke: rgba(181, 130, 96, 0.55);
+  --icon-color: #E86F88;
+  --icon-glow: none;
+}
+
+/* bakery 专属方格桌布底纹、波浪花边与和纸胶带 */
+html[data-theme="bakery"] body {
+  background-color: var(--bg);
+  background-image:
+    linear-gradient(rgba(232, 111, 136, 0.065) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(232, 111, 136, 0.065) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+html[data-theme="bakery"] .header-bunting,
+html[data-theme="bakery"] .header-marquee-bulbs { display: none; }
+html[data-theme="bakery"] .header-lace { display: block; }
+
+html[data-theme="bakery"] .hero-box {
+  background: #FFFDF9;
+  border: 2px dashed #E5B9C4;
+  border-radius: 26px;
+  box-shadow: 0 12px 30px rgba(122, 85, 58, 0.10), inset 0 0 0 6px #FFF7EE;
+}
+
+html[data-theme="bakery"] .hero-sticker {
+  display: inline-flex;
+  background: #FEF4CC;
+  color: #7A5416;
+  border: 1.5px dashed #D8A935;
+  box-shadow: 0 2px 6px rgba(122, 85, 58, 0.08);
+}
+
+html[data-theme="bakery"] .site-header h1 {
+  color: #4A3728;
+}
+
+html[data-theme="bakery"] .card {
+  overflow: visible; /* 让顶部和纸胶带自然探出 */
+}
+html[data-theme="bakery"] .card-head {
+  background: linear-gradient(90deg, #FFF7EF 0%, #FFFDF9 100%);
+  border-bottom: 1.5px dashed #E7D6C4;
+  border-radius: var(--card-radius) var(--card-radius) 0 0;
+}
+
+html[data-theme="bakery"] .card-washi {
+  display: block;
+}
+
+html[data-theme="bakery"] .card-icon-badge {
+  background: #FDE7EC;
+  border: 1.5px solid #F3B9C6;
+  box-shadow: 0 3px 8px rgba(232, 111, 136, 0.18);
+}
+
+html[data-theme="bakery"] .btn {
+  background: #E86F88;
+  color: #FFFFFF;
+  border: 1.5px solid #D55B75;
+  box-shadow: var(--btn-shadow);
+}
+html[data-theme="bakery"] .btn:hover:not(:disabled) {
+  background: #DF5D79;
+  transform: translateY(-1px);
+}
+html[data-theme="bakery"] .btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+html[data-theme="bakery"] .btn--ghost {
+  background: #FFFDF9;
+  color: #6B503D;
+  border: 1.5px solid #DECBB8;
+  box-shadow: 0 2px 6px rgba(122, 85, 58, 0.07);
+}
+html[data-theme="bakery"] .btn--ghost:hover:not(:disabled) {
+  background: #FAF0E4;
+  border-color: #E86F88;
+  color: #B5445E;
+}
+html[data-theme="bakery"] .btn--lottery {
+  background: #9B7EDE;
+  border-color: #8465CC;
+  box-shadow: 0 4px 12px rgba(155, 126, 222, 0.3);
+}
+
+/* 邮票/票根圆缺徽章（bakery 特色） */
+html[data-theme="bakery"] .head-tip {
+  border: 1.5px dashed #DFB4BF;
+  border-radius: 8px;
+  position: relative;
+}
+
+html[data-theme="bakery"] .theme-art-bakery { display: inline-flex; }
+html[data-theme="bakery"] .theme-art-pop,
+html[data-theme="bakery"] .theme-art-neon { display: none; }

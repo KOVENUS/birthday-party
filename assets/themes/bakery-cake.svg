@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+  <!-- 手绘感双层奶油草莓生日蛋糕 -->
+  <ellipse cx="60" cy="105" rx="44" ry="8" fill="#E9D8C7" opacity="0.65"/>
+  <!-- 下层蛋糕胚 -->
+  <rect x="20" y="68" width="80" height="34" rx="10" fill="#FDE7C8" stroke="#6E4E37" stroke-width="2.6"/>
+  <path d="M20,79 Q30,89 40,79 T60,79 T80,79 T100,79 L100,72 Q100,68 95,68 L25,68 Q20,68 20,72 Z" fill="#FFFDF9" stroke="#6E4E37" stroke-width="2.4" stroke-linejoin="round"/>
+  <!-- 草莓糖粒 -->
+  <line x1="34" y1="88" x2="40" y2="91" stroke="#E86F88" stroke-width="3" stroke-linecap="round"/>
+  <line x1="56" y1="92" x2="63" y2="89" stroke="#5BB98C" stroke-width="3" stroke-linecap="round"/>
+  <line x1="77" y1="87" x2="83" y2="91" stroke="#EAB308" stroke-width="3" stroke-linecap="round"/>
+  <circle cx="48" cy="87" r="2.2" fill="#5B9BD5"/>
+  <circle cx="71" cy="94" r="2.2" fill="#9B7EDE"/>
+  <!-- 上层蛋糕胚 -->
+  <rect x="32" y="42" width="56" height="28" rx="8" fill="#F9C5D1" stroke="#6E4E37" stroke-width="2.6"/>
+  <path d="M32,52 Q41,61 50,52 T68,52 T88,52 L88,46 Q88,42 84,42 L36,42 Q32,42 32,46 Z" fill="#FFFDF9" stroke="#6E4E37" stroke-width="2.4" stroke-linejoin="round"/>
+  <!-- 顶部奶油与草莓 -->
+  <circle cx="43" cy="40" r="5" fill="#E86F88" stroke="#6E4E37" stroke-width="2.2"/>
+  <circle cx="77" cy="40" r="5" fill="#E86F88" stroke="#6E4E37" stroke-width="2.2"/>
+  <!-- 蜡烛 -->
+  <rect x="56" y="21" width="8" height="21" rx="3" fill="#FFF6D6" stroke="#6E4E37" stroke-width="2.4"/>
+  <line x1="56" y1="28" x2="64" y2="25" stroke="#E86F88" stroke-width="2.2"/>
+  <line x1="56" y1="35" x2="64" y2="32" stroke="#5B9BD5" stroke-width="2.2"/>
+  <!-- 烛火 -->
+  <path d="M60,7 C65,13 65,19 60,21 C55,19 55,13 60,7 Z" fill="#FCD34D" stroke="#6E4E37" stroke-width="2"/>
+  <circle cx="60" cy="16" r="2" fill="#F97316"/>
+</svg>

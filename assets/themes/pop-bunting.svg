@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 72" preserveAspectRatio="none">
+  <path d="M0,10 Q300,34 600,14 T1200,10" fill="none" stroke="#231942" stroke-width="4" stroke-linecap="round"/>
+  <g stroke="#231942" stroke-width="3" stroke-linejoin="round">
+    <polygon points="18,12 94,17 52,60" fill="#FF4D5A"/>
+    <polygon points="104,17 180,22 140,63" fill="#FFD13B"/>
+    <polygon points="190,22 266,25 228,66" fill="#2D8CFF"/>
+    <polygon points="276,25 352,25 314,66" fill="#1EC9A8"/>
+    <polygon points="362,25 438,22 400,63" fill="#8B5CF6"/>
+    <polygon points="448,22 524,18 486,60" fill="#FF4D5A"/>
+    <polygon points="534,17 610,14 572,56" fill="#FFD13B"/>
+    <polygon points="620,14 696,12 658,54" fill="#2D8CFF"/>
+    <polygon points="706,12 782,11 744,53" fill="#1EC9A8"/>
+    <polygon points="792,11 868,12 830,54" fill="#8B5CF6"/>
+    <polygon points="878,12 954,14 916,56" fill="#FF4D5A"/>
+    <polygon points="964,14 1040,14 1002,56" fill="#FFD13B"/>
+    <polygon points="1050,14 1126,12 1088,54" fill="#2D8CFF"/>
+    <polygon points="1136,12 1194,10 1166,50" fill="#1EC9A8"/>
+  </g>
+</svg>
