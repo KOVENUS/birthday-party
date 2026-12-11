@@ -1001,6 +1001,30 @@ html[data-theme="neon"] #quiz-toggle-hl.is-on {
   border-color: #FFD166;
 }
 
+/* 知识问答正文字号调节器 */
+.quiz-font-ctrl {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px;
+  border-radius: var(--chip-radius);
+  border: 1.5px solid var(--line-soft);
+  background: var(--surface-alt);
+}
+html[data-theme="pop"] .quiz-font-ctrl { border: 2px solid #231942; background: #FFF3D6; }
+.quiz-font-ctrl .quiz-font-btn {
+  padding: 4px 9px;
+  font-size: 13px;
+  min-width: 0;
+}
+.quiz-font-val {
+  min-width: 2.2em;
+  text-align: center;
+  font-weight: 900;
+  font-size: 13px;
+  color: var(--ink);
+}
+
 .answer-panel {
   display: flex;
   align-items: baseline;
@@ -3205,6 +3229,96 @@ html[data-mode="focus"] .site-footer { display: none; }
   .mini-score-val { font-size: 17px; }
   .pk-labels { font-size: 14px; }
   .pk-score-num { font-size: 19px; }
+}
+
+/* ============================================================
+   手机端精细适配（仅在窄屏生效，不影响桌面布局）
+   ============================================================ */
+@media (max-width: 560px) {
+  /* 顶部主视觉收紧 */
+  .site-header { padding: 6px 12px 14px; }
+  .header-bunting { height: 42px; margin-bottom: 2px; }
+  .header-lace { height: 26px; }
+  .hero-box { padding: 16px 14px 18px; margin-top: 8px; border-radius: 18px; }
+  .hero-title-row { gap: 8px; }
+  .site-header h1 { letter-spacing: 1px; font-size: clamp(28px, 8.4vw, 40px); }
+  .hero-top-row { margin-bottom: 6px; }
+  .subtitle { letter-spacing: 2px; font-size: 12px; margin-top: 6px; }
+  .hero-art { width: 46px; height: 46px; }
+
+  /* 派对中控条更紧凑 */
+  .party-bar-inner { padding: 7px 10px; gap: 6px; }
+  .bar-nav { gap: 5px; }
+  .nav-pill { padding: 5px 9px; font-size: 12px; gap: 5px; }
+  .nav-pill .pill-ico { width: 14px; height: 14px; }
+  .bar-controls { gap: 6px; }
+  .theme-switcher { padding: 2px; gap: 2px; }
+  .theme-btn { padding: 4px 7px; font-size: 11px; gap: 4px; }
+  .ctrl-btn { padding: 5px 9px; font-size: 11px; }
+
+  /* 卡片与通用控件 */
+  main { padding: 0 12px 64px; gap: 16px; }
+  .card { border-radius: 16px; }
+  .card-head { padding: 12px 14px; gap: 8px; }
+  .card-head h2 { font-size: 19px; }
+  .card-icon-badge { width: 32px; height: 32px; padding: 5px; border-radius: 10px; }
+  .card-body { padding: 14px; gap: 12px; }
+  .toolbar { gap: 7px; }
+  .counter { font-size: 13px; padding: 5px 9px; }
+  .field { font-size: 13px; }
+  .num-input { width: 58px; padding: 6px; font-size: 14px; }
+  .btn { padding: 9px 14px; font-size: 14px; }
+  .btn--sm { padding: 6px 11px; font-size: 13px; }
+  .hint { font-size: 12px; }
+
+  /* Logo 题板 */
+  .logo-prompt { font-size: 17px; padding: 4px 6px 0; }
+  .logo-options { gap: 8px; }
+  .logo-option { padding: 8px 6px; gap: 7px; }
+  .logo-tile { padding: 6px; }
+  .tile-letter { min-width: 28px; height: 24px; font-size: 14px; padding: 0 8px; }
+
+  /* 知识问答 */
+  .quote { padding: 20px 16px; }
+  .quote::before, .quote::after { font-size: 40px; }
+  .answer-panel { padding: 14px 16px; gap: 10px; }
+
+  /* 拼图 */
+  .tray--scattered { height: 172px; min-height: 172px; max-height: 172px; flex: 0 0 172px; }
+  .board { padding: 8px; }
+  .pt-controls-bar { gap: 6px; }
+
+  /* 画图速记 */
+  .stage { min-height: 150px; padding: 20px 14px 26px; }
+  .stage-word { font-size: clamp(30px, 9vw, 48px); letter-spacing: 2px; }
+  .word-grid { gap: 6px; }
+  .word-slot { min-height: 52px; padding: 14px 3px 12px; font-size: 13px; }
+
+  /* 排行榜领奖台 */
+  .podium { gap: 6px; padding: 14px 2px 4px; }
+  .podium-slot .avatar { width: 46px; height: 46px; font-size: 22px; }
+  .podium-slot.place-1 .avatar { width: 54px; height: 54px; font-size: 27px; }
+  .place-1 .podium-block { min-height: 96px; }
+  .place-2 .podium-block { min-height: 76px; }
+  .place-3 .podium-block { min-height: 62px; }
+  .podium-name { font-size: 14px; }
+  .podium-score { font-size: 14px; }
+  .podium-rank { font-size: 18px; }
+
+  /* 队伍计分 */
+  .pk-bar-card { padding: 12px 14px; }
+  .player { padding: 8px; gap: 8px; }
+  .avatar { width: 40px; height: 40px; font-size: 22px; }
+  .p-score { font-size: 18px; min-width: 30px; }
+  .round-btn { width: 30px; height: 30px; font-size: 17px; }
+
+  /* 弹窗与抽奖舞台 */
+  .party-modal-box { padding: 16px 16px 18px; border-radius: 18px; }
+  .party-modal-title { font-size: 18px; }
+  .party-modal-msg { font-size: 15px; }
+  .gacha-stage-card { padding: 20px 16px 22px; }
+  .gacha-stage-scene, .gacha-reveal-wrap { transform: scale(0.86); }
+  .logo-cfg-items { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
 }
 
 /* ============================================================

@@ -72,6 +72,9 @@
     els.author = document.getElementById('quiz-author');
     els.revealBtn = document.getElementById('quiz-reveal');
     els.hlBtn = document.getElementById('quiz-toggle-hl');
+    els.fontVal = document.getElementById('quiz-font-val');
+    els.fontMinus = document.getElementById('quiz-font-minus');
+    els.fontPlus = document.getElementById('quiz-font-plus');
 
     document.getElementById('quiz-prev').addEventListener('click', function () { go(-1); });
     document.getElementById('quiz-next').addEventListener('click', function () { go(1); });
@@ -87,7 +90,46 @@
         render();
       });
     }
+
+    /* 正文字号调节（持久化到 bday_quiz_font） */
+    if (els.fontMinus) {
+      els.fontMinus.addEventListener('click', function () { applyFont((curSize || 22) - FONT_STEP, true); playSfx('switch'); });
+    }
+    if (els.fontPlus) {
+      els.fontPlus.addEventListener('click', function () { applyFont((curSize || 22) + FONT_STEP, true); playSfx('switch'); });
+    }
+
     render();
+
+    /* 初始字号：优先用已保存值，否则读取当前渲染字号作为基准（不写死，自适配不同屏幕） */
+    var stored = parseInt(readFont(), 10);
+    if (!isNaN(stored)) {
+      applyFont(stored, false);
+    } else {
+      var cs = parseFloat(getComputedStyle(els.quote).fontSize) || 22;
+      curSize = Math.round(cs);
+      if (els.fontVal) els.fontVal.textContent = curSize;
+    }
+  }
+
+  var FONT_KEY = 'bday_quiz_font';
+  var FONT_STEP = 2;
+  var FONT_MIN = 14;
+  var FONT_MAX = 40;
+  var curSize = null;
+
+  function readFont() {
+    try { return localStorage.getItem(FONT_KEY); } catch (e) { return null; }
+  }
+
+  function applyFont(px, persist) {
+    px = Math.max(FONT_MIN, Math.min(FONT_MAX, Math.round(px)));
+    curSize = px;
+    if (els.quote) els.quote.style.fontSize = px + 'px';
+    if (els.fontVal) els.fontVal.textContent = px;
+    if (persist) {
+      try { localStorage.setItem(FONT_KEY, String(px)); } catch (e) { /* 忽略 */ }
+    }
   }
 
   function go(d) {
