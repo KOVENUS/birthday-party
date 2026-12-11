@@ -534,12 +534,15 @@
 
     if (mode === 'prompt') {
       inputEl.hidden = false;
+      inputEl.type = opts.password ? 'password' : 'text';
+      inputEl.setAttribute('autocomplete', 'off');
       inputEl.value = opts.defaultValue != null ? String(opts.defaultValue) : '';
       inputEl.placeholder = opts.placeholder || '';
       if (opts.maxLength) inputEl.setAttribute('maxlength', String(opts.maxLength));
       else inputEl.removeAttribute('maxlength');
     } else {
       inputEl.hidden = true;
+      inputEl.type = 'text';
     }
 
     overlay.hidden = false;
@@ -592,6 +595,7 @@
         defaultValue: defaultValue,
         placeholder: opts.placeholder || '',
         maxLength: opts.maxLength || 0,
+        password: !!opts.password,
         okText: opts.okText || '保存',
         cancelText: opts.cancelText || '取消',
         icon: opts.icon || 'speeddraw'

@@ -28,6 +28,8 @@
 
   /* 抽奖按钮固定文案 + 扭蛋图标（左右两队永远一致，使用 currentColor 随主题与禁用态自动变色） */
   var DRAW_LABEL = '扭蛋抽碎片';
+  /* 隐藏拼图后，重新「显示拼图」需要输入的密码 */
+  var SHOW_PASSWORD = 'yysyy';
   var DRAW_ICON = '<svg class="draw-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
     + 'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
     + '<circle cx="12" cy="12.6" r="8.1"/>'
@@ -1074,14 +1076,50 @@
   }
 
   /* ---------- 面板事件 ---------- */
+  /* 隐藏态下点「显示拼图」：需输入指定密码才可显示 */
+  function promptPasswordThenShow(ti, st) {
+    var modal = window.PartyUI && PartyUI.modal;
+    if (!modal) {
+      st.hidden = false;
+      save();
+      renderTeam(ti);
+      return;
+    }
+    modal.prompt('拼图已加密隐藏，请输入密码后才能显示：', '', {
+      title: '显示拼图 · 请输入密码',
+      password: true,
+      placeholder: '输入密码',
+      okText: '确认显示',
+      cancelText: '取消',
+      icon: 'puzzle'
+    }).then(function (pw) {
+      if (pw === null) return; /* 取消 */
+      if (String(pw) === SHOW_PASSWORD) {
+        st.hidden = false;
+        save();
+        playSfx('reveal');
+        renderTeam(ti);
+      } else {
+        playSfx('minus');
+        modal.alert('密码不正确，拼图继续保持隐藏。', { title: '密码错误', icon: 'puzzle' });
+      }
+    });
+  }
+
   function bindPanel(panel, ti) {
     var st = teams[ti];
 
     panel.querySelector('.js-hide').addEventListener('click', function () {
-      st.hidden = !st.hidden;
-      save();
-      playSfx('switch');
-      renderTeam(ti);
+      if (st.hidden) {
+        /* 当前是隐藏态：需输入密码才能显示，防止另一队私自查看 */
+        promptPasswordThenShow(ti, st);
+      } else {
+        /* 显示态 -> 隐藏：直接隐藏 */
+        st.hidden = true;
+        save();
+        playSfx('switch');
+        renderTeam(ti);
+      }
     });
     panel.querySelector('.js-chance-plus').addEventListener('click', function () {
       st.chances += 1;
