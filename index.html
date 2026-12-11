@@ -139,6 +139,11 @@
       <span class="card-icon-badge" data-theme-icon="logo" aria-hidden="true"></span>
       <h2>Logo 脑力挑战</h2>
       <span class="head-tip" id="logo-cat">常见品牌</span>
+      <div class="logo-mode-switch" role="group" aria-label="题库范围">
+        <button type="button" class="logo-mode-btn is-active" data-logo-mode="all">全部</button>
+        <button type="button" class="logo-mode-btn" data-logo-mode="custom">推荐</button>
+      </div>
+      <button type="button" class="btn btn--ghost btn--sm head-edit-btn" id="logo-config-btn" title="配置要展示的题目（按分类勾选）">⚙ 配置题库</button>
     </div>
     <div class="card-body">
       <div class="logo-progress-wrap" aria-hidden="true">
@@ -274,6 +279,14 @@
   </section>
 
 </main>
+
+<!-- 全览模式下左右可切换游戏模块的箭头（随主题换肤） -->
+<button type="button" class="nav-arrow nav-arrow--prev" id="nav-arrow-prev" aria-label="上一个游戏模块" title="上一个游戏">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 5 8 12 15 19"/></svg>
+</button>
+<button type="button" class="nav-arrow nav-arrow--next" id="nav-arrow-next" aria-label="下一个游戏模块" title="下一个游戏">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 5 16 12 9 19"/></svg>
+</button>
 
 <!-- 聚焦模式底部常驻迷你红蓝队伍总分条 -->
 <aside class="mini-scorebar" id="mini-scorebar" aria-label="实时队伍总分条">

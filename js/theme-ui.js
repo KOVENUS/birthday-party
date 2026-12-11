@@ -310,6 +310,27 @@
     }
   }
 
+  /* ---------- 全览模式左右箭头：按当前 DOM 顺序切换上一个 / 下一个游戏 ---------- */
+  function getModuleOrder() {
+    var secs = document.querySelectorAll('#main-sections > section.card');
+    var keys = [];
+    for (var i = 0; i < secs.length; i++) {
+      var k = secs[i].getAttribute('data-key');
+      if (k) keys.push(k);
+    }
+    return keys;
+  }
+
+  function goModuleBy(dir) {
+    var keys = getModuleOrder();
+    if (!keys.length) return;
+    var cur = keys.indexOf(activeModule);
+    if (cur === -1) cur = 0;
+    var next = (cur + dir + keys.length) % keys.length;
+    applyFocusModule(keys[next], true);
+    Sound.play('switch');
+  }
+
   function updateModeButton() {
     var btn = document.getElementById('ui-mode-toggle');
     if (!btn) return;
@@ -622,6 +643,12 @@
         Sound.play('switch');
       });
     }
+
+    /* 全览模式左右切换游戏箭头 */
+    var prevArrow = document.getElementById('nav-arrow-prev');
+    if (prevArrow) prevArrow.addEventListener('click', function () { goModuleBy(-1); });
+    var nextArrow = document.getElementById('nav-arrow-next');
+    if (nextArrow) nextArrow.addEventListener('click', function () { goModuleBy(1); });
 
     window.addEventListener('teams-changed', updateMiniScorebar);
     window.addEventListener('scores-changed', updateMiniScorebar);

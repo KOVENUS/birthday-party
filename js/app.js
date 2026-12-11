@@ -7,13 +7,13 @@
   var DEFAULT_ORDER_VER_KEY = 'bday_ui_order_ver';
   var CURRENT_ORDER_VER = '3';
   var main = document.getElementById('main-sections');
-  var draggingSec = null;
+  var reorderSec = null;
 
-  /* ---------- 拖动排序（全览模式下按住卡片左上角把手） ---------- */
+  /* ---------- 拖动排序（全览模式下按住卡片左上角把手，指针驱动） ---------- */
   function initSort() {
     var sections = Array.prototype.slice.call(main.querySelectorAll('section.sortable'));
 
-    /* 恢复上次保存的顺序；若上次保存的是旧版默认顺序，则平滑迁移到新版默认（队伍与计分在排行榜上方） */
+    /* 恢复上次保存的顺序；若上次保存的是旧版默认顺序，则平滑迁移到新版默认 */
     try {
       var saved = JSON.parse(localStorage.getItem(ORDER_KEY) || 'null');
       var orderVer = localStorage.getItem(DEFAULT_ORDER_VER_KEY);
@@ -39,39 +39,80 @@
     sections.forEach(function (sec) {
       var handle = sec.querySelector('.drag-handle');
       if (!handle) return;
-
-      handle.addEventListener('mousedown', function (e) {
+      handle.addEventListener('pointerdown', function (e) {
         if (window.PartyUI && PartyUI.getMode && PartyUI.getMode() === 'focus') return;
+        if (e.button !== undefined && e.button !== 0) return;
         e.preventDefault();
-        sec.setAttribute('draggable', 'true');
-      });
-      handle.addEventListener('mouseup', function () {
-        if (!draggingSec) sec.removeAttribute('draggable');
-      });
-      sec.addEventListener('dragstart', function (e) {
-        draggingSec = sec;
-        sec.classList.add('dragging');
-        e.dataTransfer.effectAllowed = 'move';
-        try { e.dataTransfer.setData('text/plain', sec.dataset.key); } catch (err) { /* IE 兼容 */ }
-      });
-      sec.addEventListener('dragend', function () {
-        sec.removeAttribute('draggable');
-        sec.classList.remove('dragging');
-        draggingSec = null;
-        saveOrder();
+        startReorder(sec, handle);
       });
     });
+  }
 
-    main.addEventListener('dragover', function (e) {
-      if (!draggingSec) return;
-      e.preventDefault();
-      var target = e.target.closest ? e.target.closest('section.sortable') : null;
-      if (!target || target === draggingSec) return;
-      var rect = target.getBoundingClientRect();
-      var after = (e.clientY - rect.top) > rect.height / 2;
-      main.insertBefore(draggingSec, after ? target.nextSibling : target);
-    });
-    main.addEventListener('drop', function (e) { e.preventDefault(); });
+  function getSortableSections() {
+    return Array.prototype.slice.call(main.querySelectorAll('section.sortable'));
+  }
+
+  /* 依据指针 Y 位置，把被拖卡片实时插入到正确顺序 */
+  function placeByPointer(sec, clientY) {
+    var siblings = getSortableSections().filter(function (s) { return s !== sec; });
+    var target = null;
+    for (var i = 0; i < siblings.length; i++) {
+      var r = siblings[i].getBoundingClientRect();
+      if (clientY < r.top + r.height / 2) { target = siblings[i]; break; }
+    }
+    if (target) {
+      if (target.previousElementSibling !== sec) main.insertBefore(sec, target);
+    } else {
+      if (main.lastElementChild !== sec) main.appendChild(sec);
+    }
+  }
+
+  function startReorder(sec, handle) {
+    reorderSec = sec;
+    document.body.classList.add('is-sorting');
+    sec.classList.add('reordering');
+    handle.classList.add('is-grabbing');
+
+    var lastY = null;
+    var rafPending = false;
+    var finished = false;
+
+    function onMove(ev) {
+      lastY = ev.clientY;
+      if (!rafPending) {
+        rafPending = true;
+        requestAnimationFrame(function () {
+          rafPending = false;
+          if (finished || lastY == null) return;
+          placeByPointer(sec, lastY);
+          autoScroll(lastY);
+        });
+      }
+    }
+
+    function autoScroll(y) {
+      var edge = 90;
+      var speed = 0;
+      if (y < edge) speed = -Math.round((edge - y) / 6);
+      else if (y > window.innerHeight - edge) speed = Math.round((y - (window.innerHeight - edge)) / 6);
+      if (speed) window.scrollBy(0, speed);
+    }
+
+    function finish() {
+      finished = true;
+      window.removeEventListener('pointermove', onMove, true);
+      window.removeEventListener('pointerup', finish, true);
+      window.removeEventListener('pointercancel', finish, true);
+      document.body.classList.remove('is-sorting');
+      sec.classList.remove('reordering');
+      handle.classList.remove('is-grabbing');
+      reorderSec = null;
+      saveOrder();
+    }
+
+    window.addEventListener('pointermove', onMove, true);
+    window.addEventListener('pointerup', finish, true);
+    window.addEventListener('pointercancel', finish, true);
   }
 
   function saveOrder() {

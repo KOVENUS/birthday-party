@@ -2693,6 +2693,222 @@ html[data-theme="bakery"] .gacha-stage-card {
   font-size: 13px;
 }
 
+/* ============================================================
+   Logo 题库范围切换（全部 / 推荐）+ 配置弹窗
+   ============================================================ */
+#sec-logo .card-head { flex-wrap: wrap; row-gap: 8px; }
+#sec-logo .head-tip { margin-left: 0; }
+.logo-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-left: auto;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--surface-alt);
+  border: 1.5px solid var(--line-soft);
+}
+html[data-theme="pop"] .logo-mode-switch { border: 2px solid #231942; background: #FFF3D6; }
+html[data-theme="neon"] .logo-mode-switch { background: rgba(255, 255, 255, 0.06); border-color: rgba(0, 229, 255, 0.32); }
+.logo-mode-btn {
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color .15s, color .15s, box-shadow .15s;
+}
+.logo-mode-btn:hover { color: var(--ink); }
+.logo-mode-btn.is-active {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+}
+html[data-theme="pop"] .logo-mode-btn.is-active { background: #FFD13B; color: #231942; box-shadow: 0 0 0 1.5px #231942; }
+html[data-theme="neon"] .logo-mode-btn.is-active { background: rgba(0, 229, 255, 0.18); color: #FFFFFF; box-shadow: 0 0 10px rgba(0, 229, 255, 0.4), inset 0 0 0 1px #00E5FF; }
+html[data-theme="bakery"] .logo-mode-btn.is-active { background: #FFFDF9; color: #B5445E; box-shadow: 0 2px 6px rgba(122, 85, 58, 0.14), inset 0 0 0 1px #E86F88; }
+
+.logo-cfg-box { width: min(620px, 100%); max-height: 90vh; overflow-y: auto; }
+.logo-cfg-summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.logo-cfg-summary b { color: var(--primary); }
+.logo-cfg-quick { display: inline-flex; gap: 8px; margin-left: auto; flex-wrap: wrap; }
+.logo-cfg-quick .btn { padding: 5px 12px; font-size: 12px; }
+.logo-cfg-cats { display: flex; flex-direction: column; gap: 12px; }
+.logo-cfg-cat {
+  border: 1.5px solid var(--line-soft);
+  border-radius: 14px;
+  overflow: hidden;
+  background: var(--surface-sub);
+}
+html[data-theme="pop"] .logo-cfg-cat { border: 2px solid #231942; background: #FFFFFF; }
+.logo-cfg-cat-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  background: var(--surface-alt);
+  border-bottom: 1.5px dashed var(--line-soft);
+}
+.logo-cfg-cat-name { font-size: 14px; font-weight: 900; color: var(--ink); }
+.logo-cfg-cat-count { font-size: 12px; font-weight: 800; color: var(--muted); }
+.logo-cfg-cat-tools { margin-left: auto; display: inline-flex; gap: 6px; }
+.logo-cfg-cat-tools button {
+  border: 1px solid var(--line-soft);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.logo-cfg-cat-tools button:hover { background: var(--primary); color: #FFF; border-color: var(--primary); }
+.logo-cfg-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(96px, 1fr));
+  gap: 7px;
+  padding: 11px 12px;
+}
+.logo-cfg-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1.5px solid var(--line-soft);
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color .14s, background-color .14s, color .14s;
+  min-width: 0;
+}
+.logo-cfg-item .logo-cfg-item-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.logo-cfg-item .logo-cfg-check {
+  width: 15px;
+  height: 15px;
+  flex: none;
+  border-radius: 4px;
+  border: 1.8px solid var(--line-soft);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: transparent;
+}
+.logo-cfg-item.is-on {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  color: var(--ink);
+}
+.logo-cfg-item.is-on .logo-cfg-check {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #FFFFFF;
+}
+html[data-theme="pop"] .logo-cfg-item.is-on { border-color: #231942; background: #FFF3D6; }
+html[data-theme="pop"] .logo-cfg-item.is-on .logo-cfg-check { background: #1EC9A8; border-color: #231942; }
+html[data-theme="neon"] .logo-cfg-item.is-on { border-color: #00E5FF; background: rgba(0, 229, 255, 0.12); }
+html[data-theme="neon"] .logo-cfg-item.is-on .logo-cfg-check { background: #00E5FF; border-color: #00E5FF; color: #141130; }
+
+.logo-empty-tip {
+  text-align: center;
+  color: var(--muted);
+  font-weight: 700;
+  padding: 30px 16px;
+  line-height: 1.8;
+}
+.logo-empty-tip b { color: var(--primary); }
+
+/* ============================================================
+   全览模式左右切换游戏箭头
+   ============================================================ */
+.nav-arrow {
+  position: fixed;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 860;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  background: var(--surface);
+  color: var(--primary);
+  border: var(--card-border-w) solid var(--card-border);
+  box-shadow: var(--card-shadow-sm);
+  transition: transform .16s ease, box-shadow .16s ease, background-color .16s, color .16s;
+}
+.nav-arrow svg { width: 24px; height: 24px; display: block; }
+.nav-arrow--prev { left: 16px; }
+.nav-arrow--next { right: 16px; }
+html[data-mode="all"] .nav-arrow { display: inline-flex; }
+html[data-mode="focus"] .nav-arrow { display: none; }
+
+.nav-arrow:hover {
+  background: var(--primary);
+  color: var(--primary-ink);
+  transform: translateY(-50%) scale(1.08);
+}
+html[data-theme="pop"] .nav-arrow { border: 2.5px solid #231942; box-shadow: 4px 4px 0 #231942; }
+html[data-theme="pop"] .nav-arrow:active { transform: translateY(-50%) translate(2px, 2px); box-shadow: none; }
+html[data-theme="neon"] .nav-arrow {
+  background: rgba(18, 15, 42, 0.92);
+  border: 1.5px solid #00E5FF;
+  color: #00E5FF;
+  box-shadow: 0 0 16px rgba(0, 229, 255, 0.35);
+}
+html[data-theme="neon"] .nav-arrow:hover { background: linear-gradient(135deg, #FF3D8B, #9D6BFF); color: #FFF; }
+html[data-theme="bakery"] .nav-arrow { border: 1.5px solid #E7D6C4; color: #E86F88; }
+
+@media (max-width: 1360px) {
+  .nav-arrow { width: 44px; height: 44px; }
+  .nav-arrow--prev { left: 8px; }
+  .nav-arrow--next { right: 8px; }
+}
+@media (max-width: 760px) {
+  .nav-arrow { display: none !important; }
+}
+
+/* ============================================================
+   卡片拖动排序 — 拾起/落位视觉反馈
+   ============================================================ */
+body.is-sorting { cursor: grabbing; user-select: none; }
+body.is-sorting .card:not(.reordering) { transition: transform .18s ease, box-shadow .18s ease; }
+.card.reordering {
+  position: relative;
+  z-index: 950;
+  cursor: grabbing;
+  outline: 3px dashed var(--accent);
+  outline-offset: 3px;
+  transform: scale(1.012);
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.28), 0 0 0 1px var(--primary);
+  opacity: 0.97;
+}
+.drag-handle.is-grabbing {
+  color: var(--primary);
+  background: var(--surface-alt);
+}
+html[data-mode="focus"] .card.reordering { transform: none; }
+
 /* 拼图配置弹窗专属样式 */
 .puzzle-cfg-box {
   width: min(560px, 100%);
