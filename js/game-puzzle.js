@@ -26,6 +26,15 @@
   var gachaTimers = [];
   var configOverlay = null;
 
+  /* 抽奖按钮固定文案 + 扭蛋图标（左右两队永远一致，使用 currentColor 随主题与禁用态自动变色） */
+  var DRAW_LABEL = '扭蛋抽碎片';
+  var DRAW_ICON = '<svg class="draw-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
+    + 'stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    + '<circle cx="12" cy="12.6" r="8.1"/>'
+    + '<path d="M3.9 12.6h16.2"/>'
+    + '<path d="M10 4.6V3.2h4v1.4"/>'
+    + '</svg>';
+
   function playSfx(kind) {
     if (window.PartyUI && PartyUI.sound) PartyUI.sound.play(kind);
   }
@@ -738,22 +747,27 @@
         + '<span class="secret-desc">当前队伍拼图已加密隐藏，点击右上角「显示拼图」即可恢复</span>'
         + '</div>';
     } else {
-      var drawLabel, drawDisabled = '';
+      /* 按钮文案固定为 DRAW_LABEL，左右两队完全一致；状态仅通过置灰与悬停提示表达 */
+      var canDraw = !(st.drawn >= TOTAL) && !busy[ti] && st.chances > 0;
+      var drawDisabled = canDraw ? '' : ' disabled';
+      var drawTitle;
       if (st.drawn >= TOTAL) {
-        drawLabel = '已全部抽出'; drawDisabled = ' disabled';
+        drawTitle = '本队拼图已全部抽出';
       } else if (busy[ti]) {
-        drawLabel = '扭蛋开启中…'; drawDisabled = ' disabled';
+        drawTitle = '扭蛋开启中，请稍候…';
       } else if (st.chances <= 0) {
-        drawLabel = '扭蛋抽拼图（需 + 机会）'; drawDisabled = ' disabled';
+        drawTitle = '抽奖机会不足，先点上方 + 争取机会';
       } else {
-        drawLabel = '扭蛋抽拼图（−1 机会）';
+        drawTitle = '消耗 1 次机会，抽一块拼图碎片';
       }
 
       var pendingCount = Math.max(0, st.drawn - st.placed.length - (busy[ti] ? 1 : 0));
 
       body = '<div class="pt-body">'
         + '<div class="pt-controls-bar">'
-        + '<button class="btn btn--lottery btn--sm js-draw"' + drawDisabled + '>' + drawLabel + '</button>'
+        + '<button class="btn btn--lottery btn--sm js-draw"' + drawDisabled + ' title="' + drawTitle + '">'
+        + DRAW_ICON + '<span>' + DRAW_LABEL + '</span>'
+        + '</button>'
         + '<span class="pt-progress-pill">已抽 <b>' + st.drawn + '</b>/' + TOTAL + ' · 已拼 <b>' + st.placed.length + '</b>/' + TOTAL + '</span>'
         + '<button class="btn btn--ghost btn--sm js-reset">重新开始</button>'
         + '</div>'

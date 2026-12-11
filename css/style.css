@@ -1172,6 +1172,12 @@ html[data-theme="pop"] .mini-round {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.pt-controls-bar .js-draw .draw-ico {
+  width: 17px;
+  height: 17px;
+  flex: none;
+  display: block;
+}
 .pt-controls-bar .js-reset {
   flex: none;
   padding: 7px 11px;
