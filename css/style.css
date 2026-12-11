@@ -2837,7 +2837,7 @@ html[data-theme="neon"] .logo-cfg-item.is-on .logo-cfg-check { background: #00E5
 .logo-empty-tip b { color: var(--primary); }
 
 /* ============================================================
-   全览模式左右切换游戏箭头
+   聚焦模式左右切换游戏箭头（仅聚焦大屏显示，全览模式隐藏）
    ============================================================ */
 .nav-arrow {
   position: fixed;
@@ -2860,8 +2860,8 @@ html[data-theme="neon"] .logo-cfg-item.is-on .logo-cfg-check { background: #00E5
 .nav-arrow svg { width: 24px; height: 24px; display: block; }
 .nav-arrow--prev { left: 16px; }
 .nav-arrow--next { right: 16px; }
-html[data-mode="all"] .nav-arrow { display: inline-flex; }
-html[data-mode="focus"] .nav-arrow { display: none; }
+html[data-mode="focus"] .nav-arrow { display: inline-flex; }
+html[data-mode="all"] .nav-arrow { display: none; }
 
 .nav-arrow:hover {
   background: var(--primary);
@@ -2883,6 +2883,10 @@ html[data-theme="bakery"] .nav-arrow { border: 1.5px solid #E7D6C4; color: #E86F
   .nav-arrow { width: 44px; height: 44px; }
   .nav-arrow--prev { left: 8px; }
   .nav-arrow--next { right: 8px; }
+}
+/* 中等宽度聚焦大屏时给两侧箭头预留空间，避免压住卡片内容 */
+@media (min-width: 761px) and (max-width: 1280px) {
+  html[data-mode="focus"] main { padding-left: 66px; padding-right: 66px; }
 }
 @media (max-width: 760px) {
   .nav-arrow { display: none !important; }
