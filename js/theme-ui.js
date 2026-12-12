@@ -11,9 +11,22 @@
   var SOUND_KEY = 'bday_ui_sound';
   var MODE_KEY = 'bday_ui_mode';
   var ACTIVE_KEY = 'bday_ui_active';
+  var HIDDEN_KEY = 'bday_ui_hidden';
 
   var VALID_THEMES = ['pop', 'neon', 'bakery'];
-  var MODULE_KEYS = ['logo', 'quiz', 'speeddraw', 'puzzle', 'players', 'leaderboard'];
+  var MODULE_KEYS = ['spy', 'logo', 'quiz', 'celeb', 'speeddraw', 'puzzle', 'players', 'leaderboard'];
+
+  /* 模块在「模块管理」里的中文名 */
+  var MODULE_LABELS = {
+    spy: '卧底管理',
+    logo: 'Logo 脑力挑战',
+    quiz: '知识问答',
+    celeb: '人物 QUIZ',
+    speeddraw: '画图速记',
+    puzzle: '拼图猜卧底',
+    players: '队伍与计分',
+    leaderboard: '排行榜'
+  };
 
   /* 各主题纸屑配色板 */
   var PALETTES = {
@@ -282,6 +295,7 @@
 
   function applyFocusModule(key, shouldScroll) {
     if (MODULE_KEYS.indexOf(key) === -1) key = 'logo';
+    if (isHidden(key)) { var vis = firstVisibleKey(); if (vis) key = vis; }
     activeModule = key;
     writeStorage(ACTIVE_KEY, key);
 
@@ -301,6 +315,130 @@
     }
   }
 
+  /* ---------- 模块显示 / 隐藏（添加与删除模块） ---------- */
+  var hiddenModules = readHidden();
+
+  function readHidden() {
+    try {
+      var v = JSON.parse(localStorage.getItem(HIDDEN_KEY) || '[]');
+      return Array.isArray(v) ? v.filter(function (k) { return MODULE_KEYS.indexOf(k) !== -1; }) : [];
+    } catch (e) { return []; }
+  }
+  function saveHidden() {
+    try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(hiddenModules)); } catch (e) { /* 忽略 */ }
+  }
+  function isHidden(k) { return hiddenModules.indexOf(k) !== -1; }
+  function firstVisibleKey() {
+    var secs = document.querySelectorAll('#main-sections > section.card');
+    for (var i = 0; i < secs.length; i++) {
+      var k = secs[i].getAttribute('data-key');
+      if (k && !isHidden(k)) return k;
+    }
+    return null;
+  }
+  function visibleCount() {
+    var secs = document.querySelectorAll('#main-sections > section.card');
+    var n = 0;
+    for (var i = 0; i < secs.length; i++) { var k = secs[i].getAttribute('data-key'); if (k && !isHidden(k)) n++; }
+    return n;
+  }
+  function applyHidden() {
+    var secs = document.querySelectorAll('#main-sections > section.card');
+    for (var i = 0; i < secs.length; i++) {
+      secs[i].classList.toggle('module-hidden', isHidden(secs[i].getAttribute('data-key')));
+    }
+    var pills = document.querySelectorAll('.nav-pill');
+    for (var j = 0; j < pills.length; j++) {
+      pills[j].classList.toggle('pill-hidden', isHidden(pills[j].getAttribute('data-target')));
+    }
+    if (isHidden(activeModule)) {
+      var vis = firstVisibleKey();
+      if (vis) applyFocusModule(vis, false);
+    }
+  }
+  function setModuleHidden(key, hide) {
+    var idx = hiddenModules.indexOf(key);
+    if (hide) {
+      if (visibleCount() <= 1 && idx === -1) return false; /* 至少保留一个模块 */
+      if (idx === -1) hiddenModules.push(key);
+    } else if (idx !== -1) {
+      hiddenModules.splice(idx, 1);
+    }
+    saveHidden();
+    applyHidden();
+    return true;
+  }
+
+  function openModuleManager() {
+    var existing = document.getElementById('module-manager-overlay');
+    if (existing) existing.remove();
+    var ov = document.createElement('div');
+    ov.id = 'module-manager-overlay';
+    ov.className = 'party-modal-overlay';
+    ov.hidden = true;
+    ov.innerHTML =
+      '<div class="party-modal-box module-mgr-box">'
+      + '<span class="party-modal-washi" aria-hidden="true"></span>'
+      + '<div class="party-modal-head">'
+      + '<span class="party-modal-ico" data-theme-icon="star" aria-hidden="true"></span>'
+      + '<h3 class="party-modal-title">模块管理</h3>'
+      + '<button type="button" class="party-modal-close js-mgr-close" aria-label="关闭">✕</button>'
+      + '</div>'
+      + '<div class="party-modal-body">'
+      + '<p class="module-mgr-tip">删除不玩的模块、需要时再加回来（不影响数据存档）。</p>'
+      + '<div class="module-mgr-list" id="module-mgr-list"></div>'
+      + '</div>'
+      + '<div class="party-modal-actions">'
+      + '<button type="button" class="btn js-mgr-done">完成</button>'
+      + '</div>'
+      + '</div>';
+    document.body.appendChild(ov);
+    if (window.PartyUI && PartyUI.refreshIcons) PartyUI.refreshIcons();
+
+    var listEl = ov.querySelector('#module-mgr-list');
+
+    function renderList() {
+      var secs = document.querySelectorAll('#main-sections > section.card');
+      var html = '';
+      for (var i = 0; i < secs.length; i++) {
+        var k = secs[i].getAttribute('data-key');
+        if (!k) continue;
+        var label = MODULE_LABELS[k] || k;
+        var hidden = isHidden(k);
+        html += '<div class="module-mgr-row' + (hidden ? ' is-off' : '') + '">'
+          + '<span class="module-mgr-name">' + label + '</span>'
+          + '<button type="button" class="module-mgr-toggle js-mgr-toggle" data-key="' + k + '">'
+          + (hidden ? '＋ 加回' : '🗑 删除') + '</button>'
+          + '</div>';
+      }
+      listEl.innerHTML = html;
+    }
+
+    listEl.addEventListener('click', function (e) {
+      var btn = e.target.closest('.js-mgr-toggle');
+      if (!btn) return;
+      var k = btn.getAttribute('data-key');
+      var hiding = !isHidden(k);
+      var ok = setModuleHidden(k, hiding);
+      if (!ok) { if (window.PartyUI && PartyUI.modal) PartyUI.modal.alert('至少需要保留一个模块。', { title: '无法删除' }); return; }
+      Sound.play('switch');
+      renderList();
+    });
+
+    function close() {
+      ov.classList.remove('is-open');
+      setTimeout(function () { ov.hidden = true; ov.remove(); }, 180);
+    }
+    ov.querySelector('.js-mgr-close').addEventListener('click', close);
+    ov.querySelector('.js-mgr-done').addEventListener('click', close);
+    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+
+    renderList();
+    ov.hidden = false;
+    void ov.offsetWidth;
+    ov.classList.add('is-open');
+  }
+
   function updateNavActive(key) {
     var pills = document.querySelectorAll('.nav-pill');
     for (var i = 0; i < pills.length; i++) {
@@ -316,7 +454,7 @@
     var keys = [];
     for (var i = 0; i < secs.length; i++) {
       var k = secs[i].getAttribute('data-key');
-      if (k) keys.push(k);
+      if (k && !isHidden(k)) keys.push(k);
     }
     return keys;
   }
@@ -648,6 +786,12 @@
       });
     }
 
+    /* 绑定模块管理 */
+    var mgrBtn = document.getElementById('ui-module-manager');
+    if (mgrBtn) {
+      mgrBtn.addEventListener('click', function () { Sound.play('switch'); openModuleManager(); });
+    }
+
     /* 全览模式左右切换游戏箭头 */
     var prevArrow = document.getElementById('nav-arrow-prev');
     if (prevArrow) prevArrow.addEventListener('click', function () { goModuleBy(-1); });
@@ -659,6 +803,7 @@
 
     /* 应用初始状态 */
     setTheme(currentTheme, true);
+    applyHidden();
     setMode(currentMode, true);
     updateSoundButton();
     updateMiniScorebar();

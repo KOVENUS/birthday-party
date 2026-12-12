@@ -1,17 +1,21 @@
 /* ============================================================
-   画图速记：词语轮播（每 X 秒闪一个词）→ 随机出题
+   画图速记：词语轮播（每 X 秒闪一个词）→ 随机出题（舞台展示）
+   - 可「隐藏题板」：投屏时只保留提词舞台，不暴露全部词语
+   - 随机出题 / 显示答案 都直接显示在舞台上（不再单独占一行）
+   - 随机出题在当前词库内不重复，抽完一轮后自动重置
    词库在 js/data.js 的 wordBank；支持改词（✎）与词库替换（⇄）
-   升级：综艺提词舞台 + 倒计时滴答音效 + 结束提示音
    ============================================================ */
 (function () {
   var bank = (window.PARTY_DATA && window.PARTY_DATA.wordBank) || [];
   var state = {
-    words: [],        // 当前一轮的词
-    prevWords: [],    // 上一轮用过的词（换一批时避开）
+    words: [],
+    prevWords: [],
     playing: false,
     idx: -1,
     timer: null,
-    question: null    // { pos, shown }
+    question: null,   // { pos, shown }
+    asked: {},        // 当前轮的出题记录，用于不重复
+    gridHidden: false
   };
   var els = {};
 
@@ -52,8 +56,8 @@
     els.resetBtn = document.getElementById('sd-reset');
     els.regen = document.getElementById('sd-regen');
     els.questionBtn = document.getElementById('sd-question');
-    els.questionBanner = document.getElementById('sd-question-banner');
     els.showAnswer = document.getElementById('sd-show-answer');
+    els.toggleGrid = document.getElementById('sd-toggle-grid');
 
     els.start.addEventListener('click', start);
     els.pauseBtn.addEventListener('click', pause);
@@ -62,6 +66,7 @@
     els.questionBtn.addEventListener('click', askQuestion);
     els.showAnswer.addEventListener('click', toggleAnswer);
     els.grid.addEventListener('click', onGridClick);
+    if (els.toggleGrid) els.toggleGrid.addEventListener('click', toggleGrid);
 
     fillGrid(false);
   }
@@ -94,6 +99,11 @@
   }
 
   /* ---------- 生成 / 清空 ---------- */
+  function clearQuestion() {
+    state.question = null;
+    if (els.showAnswer) els.showAnswer.hidden = true;
+  }
+
   function fillGrid(isRegen) {
     stopTimers();
     var exclude = isRegen ? state.prevWords.concat(state.words) : [];
@@ -102,9 +112,8 @@
     state.prevWords = old;
     state.playing = false;
     state.idx = -1;
-    state.question = null;
-    els.questionBanner.hidden = true;
-    els.showAnswer.hidden = true;
+    state.asked = {};
+    clearQuestion();
     els.start.textContent = '▶ 开始轮播';
     els.start.disabled = false;
     els.pauseBtn.disabled = true;
@@ -119,9 +128,8 @@
     state.words = [];
     state.playing = false;
     state.idx = -1;
-    state.question = null;
-    els.questionBanner.hidden = true;
-    els.showAnswer.hidden = true;
+    state.asked = {};
+    clearQuestion();
     els.start.textContent = '▶ 开始轮播';
     els.start.disabled = false;
     els.pauseBtn.disabled = true;
@@ -162,8 +170,17 @@
     els.stageWord.textContent = text;
     els.stageWord.classList.add('idle');
     els.stageWord.classList.remove('flash');
+    els.stageWord.classList.remove('question');
     els.bar.style.transition = 'none';
     els.bar.style.width = '0%';
+  }
+
+  /* ---------- 隐藏 / 显示题板（投屏防剧透） ---------- */
+  function toggleGrid() {
+    state.gridHidden = !state.gridHidden;
+    els.grid.classList.toggle('is-hidden', state.gridHidden);
+    if (els.toggleGrid) els.toggleGrid.textContent = state.gridHidden ? '显示题板' : '隐藏题板';
+    playSfx('switch');
   }
 
   /* ---------- 轮播 ---------- */
@@ -171,6 +188,7 @@
     if (state.playing) return;
     if (!state.words.length) fillGrid(false);
     if (state.idx >= state.words.length - 1) state.idx = -1;
+    clearQuestion();
     state.playing = true;
     els.start.disabled = true;
     els.pauseBtn.disabled = false;
@@ -190,6 +208,7 @@
     playSfx('tick');
     els.stageWord.textContent = state.words[state.idx];
     els.stageWord.classList.remove('idle');
+    els.stageWord.classList.remove('question');
     els.stageWord.classList.remove('flash');
     void els.stageWord.offsetWidth;
     els.stageWord.classList.add('flash');
@@ -224,17 +243,29 @@
     var slots = els.grid.querySelectorAll('.word-slot');
     for (var i = 0; i < slots.length; i++) slots[i].classList.remove('active');
     state.idx = -1;
-    els.stageWord.textContent = '轮播结束，开始提问！';
+    els.stageWord.textContent = '轮播结束，点「随机出题」开始提问';
     els.stageWord.classList.add('idle');
   }
 
-  /* ---------- 出题 ---------- */
+  /* ---------- 出题（舞台上展示，且当前词库内不重复） ---------- */
   function askQuestion() {
     if (!state.words.length) {
-      showAlert('当前格子还是空的，先点「换一批词」把词填满再出题吧！', { title: '先填充词语', icon: 'speeddraw' });
+      showAlert('当前题板还是空的，先点「换一批词」把词填满再出题吧！', { title: '先填充词语', icon: 'speeddraw' });
       return;
     }
-    state.question = { pos: Math.floor(Math.random() * state.words.length), shown: false };
+    if (state.playing) pause();
+
+    var remaining = [];
+    for (var i = 0; i < state.words.length; i++) {
+      if (!state.asked[i]) remaining.push(i);
+    }
+    if (!remaining.length) {
+      state.asked = {}; /* 一轮抽完，自动重置 */
+      for (var k = 0; k < state.words.length; k++) remaining.push(k);
+    }
+    var pos = remaining[Math.floor(Math.random() * remaining.length)];
+    state.asked[pos] = true;
+    state.question = { pos: pos, shown: false };
     playSfx('switch');
     renderQuestion();
   }
@@ -242,15 +273,23 @@
   function renderQuestion() {
     var q = state.question;
     if (!q) {
-      els.questionBanner.hidden = true;
       els.showAnswer.hidden = true;
       return;
     }
-    els.questionBanner.hidden = false;
+    els.stageWord.classList.remove('idle');
+    els.stageWord.classList.remove('flash');
+    els.stageWord.classList.add('question');
+    var head = '第 ' + (q.pos + 1) + ' 个是什么？';
+    if (q.shown) {
+      els.stageWord.innerHTML = '<span class="q-ask">' + esc(head) + '</span>'
+        + '<span class="q-answer">' + esc(state.words[q.pos]) + '</span>';
+    } else {
+      els.stageWord.innerHTML = '<span class="q-ask">' + esc(head) + '</span>';
+    }
     els.showAnswer.hidden = false;
-    els.questionBanner.textContent = '第 ' + (q.pos + 1) + ' 个是什么？'
-      + (q.shown ? '　→　' + state.words[q.pos] : '');
     els.showAnswer.textContent = q.shown ? '隐藏答案' : '显示答案';
+    els.bar.style.transition = 'none';
+    els.bar.style.width = '0%';
   }
 
   function toggleAnswer() {
@@ -284,6 +323,7 @@
           return;
         }
         state.words[i] = nw;
+        state.asked = {};
         renderGrid();
         renderActiveSlot();
       });
@@ -291,6 +331,7 @@
       var pool = bank.filter(function (w) { return state.words.indexOf(w) === -1; });
       if (!pool.length) return;
       state.words[i] = pool[Math.floor(Math.random() * pool.length)];
+      state.asked = {};
       playSfx('switch');
       renderGrid();
       renderActiveSlot();

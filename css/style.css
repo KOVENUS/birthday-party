@@ -1557,6 +1557,60 @@ html[data-theme="bakery"] .stage-word { text-shadow: none; }
   background: linear-gradient(90deg, var(--primary), var(--accent), var(--ok));
 }
 
+/* 舞台上的随机出题 / 显示答案按钮（不再单独占一行） */
+.stage-actions {
+  position: absolute;
+  right: 14px;
+  bottom: 18px;
+  z-index: 3;
+  display: flex;
+  gap: 8px;
+}
+.stage-actions .btn {
+  background: rgba(255, 255, 255, 0.14);
+  color: var(--stage-idle-ink);
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+}
+.stage-actions .btn:hover { background: var(--primary); color: #fff; border-color: var(--primary); }
+html[data-theme="bakery"] .stage-actions .btn {
+  background: #FFFDF9;
+  color: #6B503D;
+  border-color: #E7D6C4;
+}
+html[data-theme="bakery"] .stage-actions .btn:hover { background: #E86F88; color: #fff; border-color: #E86F88; }
+
+/* 舞台上的提问/答案排版 */
+.stage-word.question {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: center;
+  letter-spacing: 1px;
+}
+.stage-word.question .q-ask {
+  font-family: var(--font-display);
+  font-size: clamp(26px, 4.4vw, 46px);
+  line-height: 1.2;
+}
+.stage-word.question .q-answer {
+  font-family: var(--font-display);
+  font-size: clamp(34px, 6vw, 64px);
+  color: var(--accent);
+  text-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
+  animation: wordFlash .3s cubic-bezier(.2, 1.4, .4, 1);
+}
+
+/* 隐藏题板（投屏防剧透） */
+.word-grid.is-hidden { display: none; }
+
+/* 达到上限时禁用的机会按钮 */
+.mini-round:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+  background: var(--surface-alt);
+  color: var(--muted);
+}
+
 .word-grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -3533,6 +3587,113 @@ html[data-mode="focus"] .site-footer { display: none; }
   .gacha-stage-card { padding: 20px 16px 22px; }
   .gacha-stage-scene, .gacha-reveal-wrap { transform: scale(0.86); }
   .logo-cfg-items { grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); }
+}
+
+/* ============================================================
+   模块显示/隐藏 + 模块管理
+   ============================================================ */
+.module-hidden { display: none !important; }
+.nav-pill.pill-hidden { display: none !important; }
+
+.module-mgr-box { width: min(430px, 100%); }
+.module-mgr-tip { font-size: 13px; color: var(--muted); font-weight: 700; margin-bottom: 8px; }
+.module-mgr-list { display: flex; flex-direction: column; gap: 8px; }
+.module-mgr-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 9px 12px; border-radius: 12px; border: 1.5px solid var(--line-soft);
+  background: var(--surface-sub); font-weight: 800;
+}
+.module-mgr-row.is-off { opacity: 0.6; }
+.module-mgr-name { color: var(--ink); }
+.module-mgr-toggle {
+  border: 1.5px solid var(--line-soft); background: var(--surface); color: var(--ink);
+  font-family: inherit; font-weight: 800; font-size: 13px; padding: 5px 12px;
+  border-radius: 999px; cursor: pointer; white-space: nowrap;
+}
+.module-mgr-row.is-off .module-mgr-toggle { background: var(--ok-soft); color: var(--ok-ink); border-color: var(--ok); }
+.module-mgr-row:not(.is-off) .module-mgr-toggle:hover { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+
+/* ============================================================
+   人物 QUIZ
+   ============================================================ */
+.celeb-counter {
+  margin-left: 8px; font-weight: 900; font-size: 13px; color: var(--ink);
+  background: var(--surface-alt); border: 1.5px solid var(--line-soft);
+  border-radius: 999px; padding: 4px 10px;
+}
+html[data-theme="pop"] .celeb-counter { border: 2px solid #231942; }
+.celeb-stage { display: flex; justify-content: center; padding: 4px 0; }
+.celeb-frame {
+  display: flex; align-items: center; justify-content: center;
+  width: 100%; max-width: 520px; min-height: 220px;
+  background: var(--surface-alt); border: var(--card-border-w) solid var(--card-border);
+  border-radius: 18px; padding: 12px; overflow: hidden;
+}
+html[data-theme="pop"] .celeb-frame { border: 2.5px solid #231942; box-shadow: 4px 4px 0 #231942; background: #FFFDF9; }
+html[data-theme="neon"] .celeb-frame { border-color: rgba(0, 229, 255, 0.4); }
+.celeb-img { max-width: 100%; max-height: 460px; object-fit: contain; border-radius: 12px; display: block; }
+.celeb-empty { color: var(--muted); text-align: center; font-weight: 700; line-height: 2; padding: 26px; }
+.celeb-empty span { font-size: 12px; opacity: 0.9; }
+.celeb-answer {
+  text-align: center; font-family: var(--font-display); font-weight: 900;
+  font-size: clamp(26px, 4vw, 40px); color: var(--primary);
+  background: var(--accent-soft); border: 2px solid var(--accent);
+  border-radius: 14px; padding: 12px; animation: slideUp .3s ease;
+}
+html[data-theme="pop"] .celeb-answer { background: #FFD13B; color: #231942; border: 2.5px solid #231942; box-shadow: 4px 4px 0 #231942; }
+
+/* 人物 QUIZ 配置弹窗 */
+.celeb-cfg-box { width: min(560px, 100%); }
+.celeb-cfg-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 10px; font-weight: 800; color: var(--ink); }
+.celeb-cfg-list { display: flex; flex-direction: column; gap: 8px; max-height: 52vh; overflow-y: auto; }
+.celeb-cfg-row { display: flex; align-items: center; gap: 10px; padding: 8px; border-radius: 12px; border: 1.5px solid var(--line-soft); background: var(--surface-sub); }
+.celeb-cfg-row.is-off { opacity: 0.5; }
+.celeb-cfg-thumb { width: 52px; height: 52px; flex: none; border-radius: 8px; overflow: hidden; background: #fff; border: 1px solid var(--line-soft); }
+.celeb-cfg-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.celeb-cfg-meta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.celeb-cfg-ans {
+  text-align: left; border: none; background: transparent; color: var(--ink);
+  font-family: inherit; font-weight: 800; font-size: 14px; cursor: pointer; padding: 0;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.celeb-cfg-ans:hover { color: var(--primary); text-decoration: underline; }
+.celeb-cfg-idx { font-size: 11px; color: var(--muted); font-weight: 700; }
+.celeb-cfg-ops { display: flex; align-items: center; gap: 6px; flex: none; }
+.celeb-cfg-on { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.celeb-cfg-empty { text-align: center; color: var(--muted); font-weight: 700; padding: 24px; }
+
+/* ============================================================
+   卧底身份 · 管理台
+   ============================================================ */
+.spy-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.spy-team {
+  border: var(--card-border-w) solid var(--card-border); border-radius: 16px;
+  padding: 12px; background: var(--surface-sub);
+}
+.spy-team--a { border-top: 6px solid var(--team-a); }
+.spy-team--b { border-top: 6px solid var(--team-b); }
+html[data-theme="pop"] .spy-team { border: 2.5px solid #231942; box-shadow: 4px 4px 0 #231942; background: #FFFFFF; }
+html[data-theme="neon"] .spy-team { background: rgba(22, 18, 48, 0.9); border-color: rgba(157, 107, 255, 0.4); }
+.spy-team-head { display: flex; align-items: center; gap: 8px; font-weight: 900; font-size: 16px; color: var(--ink); margin-bottom: 10px; }
+.spy-dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.spy-team--a .spy-dot { background: var(--team-a); }
+.spy-team--b .spy-dot { background: var(--team-b); }
+.spy-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.spy-chip {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  border: 1.5px solid var(--line-soft); background: var(--surface);
+  border-radius: 999px; padding: 5px 10px; font-family: inherit;
+  font-size: 14px; font-weight: 800; color: var(--ink); transition: border-color .15s, box-shadow .15s;
+}
+.spy-chip:hover { border-color: var(--primary); }
+.spy-chip.is-spy { border-color: var(--danger); background: var(--danger-soft); box-shadow: 0 0 0 2px var(--danger-soft); }
+html[data-theme="pop"] .spy-chip { border: 2px solid #231942; }
+.spy-chip-avatar { width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 14px; overflow: hidden; flex: none; }
+.spy-chip-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.spy-badge { font-size: 11px; font-weight: 900; background: var(--danger); color: #fff; border-radius: 999px; padding: 1px 7px; }
+.spy-empty { color: var(--muted); font-size: 13px; font-weight: 700; padding: 8px 2px; }
+@media (max-width: 680px) {
+  .spy-teams { grid-template-columns: 1fr; }
 }
 
 /* ============================================================

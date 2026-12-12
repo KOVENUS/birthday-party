@@ -665,7 +665,7 @@
         TOTAL = SIZE * SIZE;
         teams = teams.map(function (t) {
           return {
-            chances: t.chances,
+            chances: Math.min(t.chances, TOTAL),
             order: makeOrder(TOTAL),
             cuts: genCuts(),
             drawn: 0,
@@ -734,11 +734,12 @@
     panel.className = 'puzzle-team' + (st.hidden ? ' is-hidden' : '');
     panel.dataset.ti = ti;
 
+    var atCap = st.chances >= TOTAL;
     var head = '<div class="pt-head">'
       + '<h3><span class="team-dot"></span><span class="pt-title-text">' + esc(names[ti]) + ' 拼图</span></h3>'
-      + '<span class="chance-chip" title="每赢一局给该队 +1 次抽奖机会">机会 ×<b>' + st.chances + '</b>'
+      + '<span class="chance-chip" title="每赢一局给该队 +1 次抽奖机会（上限 ' + TOTAL + ' 次，等于拼图块数）">机会 ×<b>' + st.chances + '</b>'
       + '<button class="mini-round js-chance-minus" title="−1 次机会">−</button>'
-      + '<button class="mini-round js-chance-plus" title="+1 次机会（赢一局点一次）">+</button></span>'
+      + '<button class="mini-round js-chance-plus"' + (atCap ? ' disabled title="已达机会上限（' + TOTAL + ' 次）"' : ' title="+1 次机会（赢一局点一次）"') + '>+</button></span>'
       + '<button class="btn btn--ghost btn--sm js-hide">' + (st.hidden ? '显示拼图' : '隐藏拼图') + '</button>'
       + '</div>';
 
@@ -1110,18 +1111,17 @@
     var st = teams[ti];
 
     panel.querySelector('.js-hide').addEventListener('click', function () {
-      if (st.hidden) {
-        /* 当前是隐藏态：需输入密码才能显示，防止另一队私自查看 */
-        promptPasswordThenShow(ti, st);
-      } else {
-        /* 显示态 -> 隐藏：直接隐藏 */
-        st.hidden = true;
-        save();
-        playSfx('switch');
-        renderTeam(ti);
-      }
+      /* 直接切换显示/隐藏（无需密码） */
+      st.hidden = !st.hidden;
+      save();
+      playSfx('switch');
+      renderTeam(ti);
     });
     panel.querySelector('.js-chance-plus').addEventListener('click', function () {
+      if (st.chances >= TOTAL) {
+        playSfx('minus');
+        return;
+      }
       st.chances += 1;
       save();
       playSfx('plus');

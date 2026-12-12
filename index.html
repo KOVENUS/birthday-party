@@ -37,11 +37,17 @@
 <nav class="party-bar" aria-label="派对中控条">
   <div class="party-bar-inner">
     <div class="bar-nav" role="tablist" aria-label="游戏模块导航">
+      <button type="button" class="nav-pill" data-target="spy">
+        <span class="pill-ico" data-theme-icon="players"></span><span>卧底管理</span>
+      </button>
       <button type="button" class="nav-pill is-active" data-target="logo">
         <span class="pill-ico" data-theme-icon="logo"></span><span>Logo 挑战</span>
       </button>
       <button type="button" class="nav-pill" data-target="quiz">
         <span class="pill-ico" data-theme-icon="quiz"></span><span>知识问答</span>
+      </button>
+      <button type="button" class="nav-pill" data-target="celeb">
+        <span class="pill-ico" data-theme-icon="star"></span><span>人物 QUIZ</span>
       </button>
       <button type="button" class="nav-pill" data-target="speeddraw">
         <span class="pill-ico" data-theme-icon="speeddraw"></span><span>画图速记</span>
@@ -69,6 +75,11 @@
           <span class="swatch swatch--bakery"></span>烘焙手账
         </button>
       </div>
+
+      <button type="button" class="ctrl-btn" id="ui-module-manager" title="模块管理：添加 / 删除游戏模块">
+        <span class="ui-ico" data-ui-icon="grid"></span>
+        <span class="ctrl-label">模块</span>
+      </button>
 
       <button type="button" class="ctrl-btn" id="ui-mode-toggle" aria-pressed="false" title="切换聚焦模式 / 全览模式">
         <span class="ui-ico" data-ui-icon="grid"></span>
@@ -130,6 +141,22 @@
 </header>
 
 <main id="main-sections">
+
+  <!-- ============ 卧底身份 · 管理台 ============ -->
+  <section class="card sortable" id="sec-spy" data-key="spy">
+    <span class="card-washi" aria-hidden="true"></span>
+    <div class="card-head">
+      <span class="drag-handle" title="按住拖动调整顺序" data-ui-icon="grip"></span>
+      <span class="card-icon-badge" data-theme-icon="players" aria-hidden="true"></span>
+      <h2>卧底身份 · 管理台</h2>
+      <span class="head-tip">设定每队间谍</span>
+      <button type="button" class="btn btn--ghost btn--sm head-edit-btn" id="spy-reveal-btn" title="在投屏上显示 / 隐藏卧底标记">隐藏卧底标记</button>
+    </div>
+    <div class="card-body">
+      <div class="spy-teams" id="spy-teams"></div>
+      <p class="hint">点选每队的玩家即可标记为「卧底」。可随时点右上角按钮在投屏上显示或隐藏标记（防止被看到）。设置会自动保存。</p>
+    </div>
+  </section>
 
   <!-- ============ 真假 Logo ============ -->
   <section class="card sortable focus-active" id="sec-logo" data-key="logo">
@@ -198,6 +225,33 @@
     </div>
   </section>
 
+  <!-- ============ 人物 QUIZ ============ -->
+  <section class="card sortable" id="sec-celeb" data-key="celeb">
+    <span class="card-washi" aria-hidden="true"></span>
+    <div class="card-head">
+      <span class="drag-handle" title="按住拖动调整顺序" data-ui-icon="grip"></span>
+      <span class="card-icon-badge" data-theme-icon="star" aria-hidden="true"></span>
+      <h2>人物 QUIZ</h2>
+      <span class="head-tip">看脸猜明星 · 抢答</span>
+      <span class="celeb-counter" id="celeb-counter">0 / 0</span>
+      <button type="button" class="btn btn--ghost btn--sm head-edit-btn" id="celeb-config-btn" title="配置题目：上传图片、填写答案、勾选保留与排序">⚙ 配置题目</button>
+    </div>
+    <div class="card-body">
+      <div class="toolbar">
+        <button class="btn btn--ghost btn--sm" id="celeb-prev">← 上一题</button>
+        <button class="btn btn--ghost btn--sm" id="celeb-random">🎲 随机</button>
+        <button class="btn btn--ghost btn--sm" id="celeb-next">下一题 →</button>
+        <span class="spacer"></span>
+        <button class="btn" id="celeb-reveal">揭晓名字</button>
+      </div>
+      <div class="celeb-stage">
+        <div class="celeb-frame" id="celeb-frame"></div>
+      </div>
+      <div class="celeb-answer" id="celeb-answer" hidden></div>
+      <p class="hint">两队比拼谁先喊出图片里的人物名字。建议放小时候的照片、侧脸或冷门角度，别用大家都秒认的正脸。点右上角「⚙ 配置题目」上传图片、填写答案、勾选保留与调整顺序。</p>
+    </div>
+  </section>
+
   <!-- ============ 画图速记 ============ -->
   <section class="card sortable" id="sec-speeddraw" data-key="speeddraw">
     <span class="card-washi" aria-hidden="true"></span>
@@ -219,20 +273,20 @@
         <button class="btn btn--ghost" id="sd-pause" disabled>⏸ 暂停</button>
         <button class="btn btn--ghost" id="sd-reset">重置</button>
         <button class="btn btn--ghost" id="sd-regen">换一批词</button>
+        <button class="btn btn--ghost btn--sm" id="sd-toggle-grid" title="投屏时隐藏题板，只保留提词舞台">隐藏题板</button>
       </div>
-      <div class="stage">
+      <div class="stage" id="sd-stage">
         <span class="stage-tag">ON AIR · 提词舞台</span>
         <span class="stage-word idle" id="sd-stage-word">点「开始轮播」逐词闪现</span>
+        <div class="stage-actions">
+          <button class="btn btn--ghost btn--sm" id="sd-question">🎲 随机出题</button>
+          <button class="btn btn--ghost btn--sm" id="sd-show-answer" hidden>显示答案</button>
+        </div>
         <div class="stage-bar-track" aria-hidden="true"></div>
         <div class="stage-bar" id="sd-bar"></div>
       </div>
       <div class="word-grid" id="sd-grid"></div>
-      <div class="toolbar">
-        <button class="btn btn--ghost" id="sd-question">随机出题</button>
-        <span class="quiz-banner" id="sd-question-banner" hidden></span>
-        <button class="btn btn--ghost btn--sm" id="sd-show-answer" hidden>显示答案</button>
-      </div>
-      <p class="hint">玩法：主持人念出闪动的词，玩家在纸上画；轮播结束后随机出题（第 N 个是什么？）。每个词可单独 ✎ 修改 或 ⇄ 从词库替换。</p>
+      <p class="hint">玩法：主持人念出闪动的词，玩家在纸上画；轮播结束后点舞台上的「随机出题」（第 N 个是什么？）直接在大屏提问、显示答案，且当前题库内不重复。投屏前可先「隐藏题板」避免词语提前暴露。</p>
     </div>
   </section>
 
@@ -319,6 +373,7 @@
 <script src="js/game-quiz.js"></script>
 <script src="js/game-puzzle.js"></script>
 <script src="js/game-speeddraw.js"></script>
+<script src="js/extras.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

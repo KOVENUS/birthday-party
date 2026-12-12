@@ -13,16 +13,14 @@
   function initSort() {
     var sections = Array.prototype.slice.call(main.querySelectorAll('section.sortable'));
 
-    /* 恢复上次保存的顺序；若上次保存的是旧版默认顺序，则平滑迁移到新版默认 */
+    /* 恢复上次保存的顺序；若与当前模块集合不一致（新增/删除了模块），则回退到默认顺序 */
     try {
       var saved = JSON.parse(localStorage.getItem(ORDER_KEY) || 'null');
       var orderVer = localStorage.getItem(DEFAULT_ORDER_VER_KEY);
-      var legacyDefaults = [
-        'logo,quiz,puzzle,speeddraw,players,leaderboard',
-        'logo,quiz,speeddraw,players,puzzle,leaderboard'
-      ];
+      var currentKeys = sections.map(function (s) { return s.dataset.key; });
       if (saved && saved.length) {
-        if (orderVer !== CURRENT_ORDER_VER && legacyDefaults.indexOf(saved.join(',')) !== -1) {
+        var sameSet = saved.length === currentKeys.length && currentKeys.every(function (k) { return saved.indexOf(k) !== -1; });
+        if (orderVer !== CURRENT_ORDER_VER || !sameSet) {
           localStorage.removeItem(ORDER_KEY);
           localStorage.setItem(DEFAULT_ORDER_VER_KEY, CURRENT_ORDER_VER);
         } else {
@@ -220,6 +218,8 @@
     QuizGame.init();
     PuzzleGame.init();
     SpeedDrawGame.init();
+    if (window.CelebrityGame && CelebrityGame.init) CelebrityGame.init();
+    if (window.SpyPanel && SpyPanel.init) SpyPanel.init();
     initSort();
     if (window.PartyUI && PartyUI.updateMiniScorebar) PartyUI.updateMiniScorebar();
   });
