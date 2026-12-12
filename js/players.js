@@ -47,13 +47,43 @@
       var raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         var s = JSON.parse(raw);
-        if (s && s.teams && s.teams.length === 2) return s;
+        if (s && s.teams && s.teams.length === 2) {
+          if (!Array.isArray(s.pending)) s.pending = [];
+          return s;
+        }
       }
     } catch (e) { /* 忽略损坏数据 */ }
-    return { teams: [{ name: '老哆队', players: [] }, { name: '老泥队', players: [] }] };
+    return { teams: [{ name: '老哆队', players: [] }, { name: '老泥队', players: [] }], pending: [] };
   }
   function save() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) { /* 配额满时静默 */ }
+  }
+
+  /* 一次性把待分队名单导入（仅首次，之后不覆盖；名字可再编辑） */
+  var PENDING_SEED_KEY = 'bday_pending_seed_v1';
+  var PENDING_NAMES = ['陈垚洁', '汪雨青', '陈玥', '杨芸', '宋金源', '王宗琴', '王羽航', '吕萧羽', '李宇彤', '何语馨'];
+  function seedPendingOnce() {
+    try {
+      if (localStorage.getItem(PENDING_SEED_KEY)) return;
+    } catch (e) { return; }
+    if (!Array.isArray(state.pending)) state.pending = [];
+    var existing = {};
+    state.pending.forEach(function (p) { existing[p.name] = true; });
+    state.teams.forEach(function (t) { t.players.forEach(function (p) { existing[p.name] = true; }); });
+    PENDING_NAMES.forEach(function (name) {
+      if (existing[name]) return;
+      var idx = (state.teams[0].players.length + state.teams[1].players.length + state.pending.length) % EMOJIS.length;
+      state.pending.push({
+        id: uid(),
+        name: name,
+        score: 0,
+        emoji: EMOJIS[idx],
+        bg: AVATAR_BGS[idx % AVATAR_BGS.length],
+        avatar: ''
+      });
+    });
+    try { localStorage.setItem(PENDING_SEED_KEY, '1'); } catch (e) { /* 忽略 */ }
+    save();
   }
 
   /* ---------- 工具 ---------- */
@@ -103,9 +133,61 @@
   function render() {
     renderPkBar();
     renderTeams();
+    renderPending();
     renderLeaderboard();
     save();
     window.dispatchEvent(new CustomEvent('scores-changed'));
+  }
+
+  /* 待分队玩家池（已录入、尚未加入 A/B 队；名字可编辑，可随时分队） */
+  function addPending(name) {
+    name = String(name || '').trim().slice(0, 10);
+    if (!name) {
+      showAlert('请先输入玩家名字，再点击添加～', { title: '忘记填名字啦', icon: 'players' });
+      return false;
+    }
+    if (!Array.isArray(state.pending)) state.pending = [];
+    var idx = (state.teams[0].players.length + state.teams[1].players.length + state.pending.length) % EMOJIS.length;
+    state.pending.push({
+      id: uid(), name: name, score: 0,
+      emoji: EMOJIS[idx], bg: AVATAR_BGS[idx % AVATAR_BGS.length], avatar: ''
+    });
+    return true;
+  }
+  function assignPending(pid, ti) {
+    if (!Array.isArray(state.pending)) return;
+    var i = state.pending.findIndex(function (p) { return p.id === pid; });
+    if (i === -1) return;
+    var p = state.pending.splice(i, 1)[0];
+    p.score = 0;
+    state.teams[ti].players.push(p);
+  }
+
+  function renderPending() {
+    var wrap = document.getElementById('pending-container');
+    if (!wrap) return;
+    var list = state.pending || [];
+    var addRow = '<div class="add-row"><input class="add-input js-pending-new" placeholder="输入待分队玩家名字，回车添加" maxlength="10"><button class="add-btn js-pending-add">添加</button></div>';
+    if (!list.length) {
+      wrap.innerHTML = '<div class="pending-head"><span class="pending-title">待分队玩家</span><span class="pending-count">0 人</span></div>'
+        + '<p class="pending-empty">暂无待分队玩家，可在下方输入名字先录入，之后再点 →A / →B 分队。</p>'
+        + addRow;
+      return;
+    }
+    var chips = list.map(function (p) {
+      var bg = p.avatar ? '#fff' : (p.bg || '#FFE3ED');
+      var inner = p.avatar ? '<img src="' + esc(p.avatar) + '" alt="">' : (p.emoji || '🙂');
+      return '<div class="pending-chip" data-pid="' + p.id + '">'
+        + '<span class="pc-emoji" style="background:' + bg + '">' + inner + '</span>'
+        + '<span class="pc-name" title="点击改名">' + esc(p.name) + '</span>'
+        + '<button class="pc-assign js-pc-a" title="分到 A 队">→A</button>'
+        + '<button class="pc-assign js-pc-b" title="分到 B 队">→B</button>'
+        + '<button class="pc-del js-pc-del" title="删除">✕</button>'
+        + '</div>';
+    }).join('');
+    wrap.innerHTML = '<div class="pending-head"><span class="pending-title">待分队玩家</span><span class="pending-count">' + list.length + ' 人</span><span class="pending-tip">点名字改名 · 点 →A / →B 分到队伍</span></div>'
+      + '<div class="pending-chips">' + chips + '</div>'
+      + addRow;
   }
 
   function avatarHtml(p, extraCls) {
@@ -444,11 +526,57 @@
       }
     });
 
+    /* 待分队玩家池事件 */
+    var pend = document.getElementById('pending-container');
+    if (pend) {
+      pend.addEventListener('click', function (e) {
+        var chip = e.target.closest('.pending-chip');
+        if (e.target.closest('.js-pending-add')) {
+          var pin = pend.querySelector('.js-pending-new');
+          if (addPending(pin.value)) { playSfx('switch'); render(); }
+          var npin = document.querySelector('#pending-container .js-pending-new');
+          if (npin) npin.focus();
+          return;
+        }
+        if (!chip) return;
+        var pid = chip.dataset.pid;
+        if (e.target.closest('.js-pc-a')) { assignPending(pid, 0); playSfx('plus'); render(); return; }
+        if (e.target.closest('.js-pc-b')) { assignPending(pid, 1); playSfx('plus'); render(); return; }
+        if (e.target.closest('.js-pc-del')) {
+          var pp = (state.pending || []).find(function (x) { return x.id === pid; });
+          showConfirm('确定删除待分队的「' + (pp ? pp.name : '') + '」吗？', { title: '删除待分队玩家', okText: '删除', danger: true, icon: 'players' }).then(function (ok) {
+            if (!ok) return;
+            state.pending = (state.pending || []).filter(function (x) { return x.id !== pid; });
+            playSfx('switch'); render();
+          });
+          return;
+        }
+        if (e.target.closest('.pc-name')) {
+          var cur = (state.pending || []).find(function (x) { return x.id === pid; });
+          if (!cur) return;
+          showPrompt('请输入新的玩家昵称（最多 10 字）：', cur.name, {
+            title: '修改玩家昵称', placeholder: '输入玩家名字', maxLength: 10, okText: '保存昵称', icon: 'players'
+          }).then(function (nn) {
+            if (nn && nn.trim()) { cur.name = nn.trim().slice(0, 10); render(); }
+          });
+        }
+      });
+      pend.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' && e.target.classList.contains('js-pending-new')) {
+          if (addPending(e.target.value)) { playSfx('switch'); render(); }
+          var npin = document.querySelector('#pending-container .js-pending-new');
+          if (npin) npin.focus();
+        }
+      });
+    }
+
+    seedPendingOnce();
     render();
   }
 
   window.Players = {
     init: init,
-    getTeams: function () { return state.teams; }
+    getTeams: function () { return state.teams; },
+    getPending: function () { return state.pending || []; }
   };
 })();
