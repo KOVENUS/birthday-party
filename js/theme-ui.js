@@ -398,12 +398,13 @@
     var listEl = ov.querySelector('#module-mgr-list');
 
     function renderList() {
+      var customMods = (window.SpyPanel && SpyPanel.getCustomTitles && SpyPanel.getCustomTitles().modules) || {};
       var secs = document.querySelectorAll('#main-sections > section.card');
       var html = '';
       for (var i = 0; i < secs.length; i++) {
         var k = secs[i].getAttribute('data-key');
         if (!k) continue;
-        var label = MODULE_LABELS[k] || k;
+        var label = customMods[k] || MODULE_LABELS[k] || k;
         var hidden = isHidden(k);
         html += '<div class="module-mgr-row' + (hidden ? ' is-off' : '') + '">'
           + '<span class="module-mgr-name">' + label + '</span>'

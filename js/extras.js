@@ -303,14 +303,90 @@
   };
 
   /* ============================================================
-     管理台：卧底身份（左侧浮标 → 密码弹窗 → 配置）
-     - 卧底人数不限，可任意点选多名玩家为卧底（再点取消）
-     - 数据：bday_spy = { sel: { 0:[pid...], 1:[pid...] } }
+     管理台：站点标题/模块名称自定义 + 卧底身份配置
+     - 独立悬浮在游戏模块左侧（留合理间距，不紧贴无缝、不占中央模块区）
+     - 进入需输入密码 yysyy，弹出页面中央管理台弹窗
+     - 第一块：修改页面主标题 & 各游戏模块名称（同步更新卡片标题、顶部导航、网页标题）
+     - 第二块：设定每队卧底身份与人数（可自由设定 0~N 人、手动点选/随机指派/清空）
      ============================================================ */
   var SPY_KEY = 'bday_spy';
+  var TITLES_KEY = 'bday_custom_titles';
   var SPY_PASSWORD = 'yysyy';
+
+  var DEFAULT_TITLES = {
+    siteTitle: '老哆老泥诞辰日',
+    siteSub: 'HAPPY BIRTHDAY · 团建派对游戏秀',
+    modules: {
+      logo: 'Logo 脑力挑战',
+      quiz: '知识问答',
+      celeb: '人物 QUIZ',
+      speeddraw: '画图速记',
+      puzzle: '拼图猜卧底',
+      players: '队伍与计分',
+      leaderboard: '排行榜'
+    }
+  };
+  var MODULE_ORDER_FOR_TITLES = ['logo', 'quiz', 'celeb', 'speeddraw', 'puzzle', 'players', 'leaderboard'];
+
   var spyState = loadSpy();
+  var customTitles = loadTitles();
   var spyOverlay = null;
+
+  function loadTitles() {
+    var def = {
+      siteTitle: DEFAULT_TITLES.siteTitle,
+      siteSub: DEFAULT_TITLES.siteSub,
+      modules: {}
+    };
+    MODULE_ORDER_FOR_TITLES.forEach(function (k) { def.modules[k] = DEFAULT_TITLES.modules[k]; });
+    try {
+      var raw = localStorage.getItem(TITLES_KEY);
+      if (raw) {
+        var t = JSON.parse(raw);
+        if (t && typeof t === 'object') {
+          if (typeof t.siteTitle === 'string' && t.siteTitle.trim()) def.siteTitle = t.siteTitle.trim();
+          if (typeof t.siteSub === 'string' && t.siteSub.trim()) def.siteSub = t.siteSub.trim();
+          if (t.modules && typeof t.modules === 'object') {
+            MODULE_ORDER_FOR_TITLES.forEach(function (k) {
+              if (typeof t.modules[k] === 'string' && t.modules[k].trim()) {
+                def.modules[k] = t.modules[k].trim();
+              }
+            });
+          }
+        }
+      }
+    } catch (e) { /* 忽略 */ }
+    return def;
+  }
+
+  function saveTitles() {
+    try { localStorage.setItem(TITLES_KEY, JSON.stringify(customTitles)); } catch (e) { /* 忽略 */ }
+  }
+
+  function applyTitlesToDom() {
+    var h1 = document.querySelector('.site-header h1');
+    if (h1) h1.textContent = customTitles.siteTitle;
+    var sub = document.querySelector('.site-header .subtitle');
+    if (sub) sub.textContent = customTitles.siteSub;
+    document.title = customTitles.siteTitle + ' · 团建派对游戏秀';
+
+    MODULE_ORDER_FOR_TITLES.forEach(function (k) {
+      var name = customTitles.modules[k] || DEFAULT_TITLES.modules[k];
+      var secH2 = document.querySelector('section.card[data-key="' + k + '"] .card-head h2');
+      if (secH2) secH2.textContent = name;
+      var pill = document.querySelector('.nav-pill[data-target="' + k + '"]');
+      if (pill) {
+        var spans = pill.querySelectorAll('span');
+        if (spans.length >= 2) spans[spans.length - 1].textContent = name;
+      }
+    });
+    window.dispatchEvent(new CustomEvent('titles-changed', { detail: customTitles }));
+  }
+
+  function parseCount(val, fallback) {
+    var n = parseInt(val, 10);
+    return isNaN(n) ? fallback : Math.max(0, Math.min(20, n));
+  }
 
   function loadSpy() {
     var def = { sel: { 0: [], 1: [] }, targetCount: { 0: 1, 1: 1 } };
@@ -328,8 +404,8 @@
             def.sel[1] = s.m[1] ? [String(s.m[1])] : [];
           }
           if (s.targetCount && typeof s.targetCount === 'object') {
-            def.targetCount[0] = Math.max(0, Math.min(10, parseInt(s.targetCount[0], 10) || 1));
-            def.targetCount[1] = Math.max(0, Math.min(10, parseInt(s.targetCount[1], 10) || 1));
+            def.targetCount[0] = parseCount(s.targetCount[0], 1);
+            def.targetCount[1] = parseCount(s.targetCount[1], 1);
           }
         }
       }
@@ -345,7 +421,6 @@
     var tab = document.getElementById('spy-manage-tab');
     var m = document.getElementById('main-sections');
     if (!tab || !m) return;
-    /* 优先紧贴当前第一张可见游戏卡片的左外缘与顶部区域，不再顶在彩旗/导航栏底下 */
     var cards = m.querySelectorAll('section.card:not(.module-hidden)');
     var anchor = null;
     for (var i = 0; i < cards.length; i++) {
@@ -355,40 +430,63 @@
     var refRect = anchor || m.getBoundingClientRect();
     var bar = document.querySelector('.party-bar');
     var barBottom = bar ? bar.getBoundingClientRect().bottom : 64;
-    var tabW = tab.offsetWidth || 44;
+    var tabW = tab.offsetWidth || 46;
 
-    /* 水平方向：紧贴游戏卡片左侧（留 2px 衔接缝，宽屏紧挨卡片左缘，窄屏回退贴视口左侧） */
-    var left = Math.round(refRect.left - tabW + 2);
-    if (left < 6) left = 6;
+    /* 独立悬浮在游戏模块左侧，留 14px 精致呼吸间距（不紧贴无缝，也不漂到最左边缘） */
+    var gap = 14;
+    var left = Math.round(refRect.left - tabW - gap);
+    if (left < 10) left = 10;
     tab.style.left = left + 'px';
 
-    /* 竖直方向：跟游戏卡片顶部对齐（卡片滚出上方时平滑吸附在吸顶中控条下方 18px，永不被中控条截断） */
-    var minTop = Math.round(barBottom + 18);
-    var desiredTop = Math.round(refRect.top + 28);
-    var maxTop = Math.max(minTop, window.innerHeight - 260);
+    /* 竖直方向随首张卡片顶部对齐，滚屏后柔和吸附在吸顶中控条下方 */
+    var minTop = Math.round(barBottom + 20);
+    var desiredTop = Math.round(refRect.top + 16);
+    var maxTop = Math.max(minTop, window.innerHeight - 280);
     var top = Math.max(minTop, Math.min(maxTop, desiredTop));
     tab.style.top = top + 'px';
     tab.classList.add('is-positioned');
   }
 
-  function buildSpyBody(container) {
+  function buildSpyTeamsHtml() {
     var teams = (window.Players && Players.getTeams && Players.getTeams()) || [];
-    if (!teams || teams.length < 2) { container.innerHTML = '<p class="spy-empty">还没有队伍</p>'; return; }
+    if (!teams || teams.length < 2) return '<p class="spy-empty">还没有队伍</p>';
+
+    var changed = false;
     var html = '<div class="spy-teams">';
     [0, 1].forEach(function (ti) {
       var team = teams[ti];
       var cls = ti === 0 ? 'a' : 'b';
-      var validIds = (team.players || []).map(function (p) { return p.id; });
-      spyState.sel[ti] = spyState.sel[ti].filter(function (id) { return validIds.indexOf(id) !== -1; });
+      var players = team.players || [];
+      var validIds = players.map(function (p) { return p.id; });
+      var cleaned = spyState.sel[ti].filter(function (id) { return validIds.indexOf(id) !== -1; });
+      if (cleaned.length !== spyState.sel[ti].length) {
+        spyState.sel[ti] = cleaned;
+        changed = true;
+      }
       var count = spyState.sel[ti].length;
-      var target = Math.max(0, parseInt((spyState.targetCount && spyState.targetCount[ti]), 10) || 1);
-      var maxTarget = Math.max(1, (team.players && team.players.length) || 5);
-      if (target > maxTarget && team.players && team.players.length) target = team.players.length;
+      var target = parseCount(spyState.targetCount && spyState.targetCount[ti], 1);
+      var maxTarget = players.length > 0 ? players.length : 10;
+      if (players.length > 0 && target > players.length) {
+        target = players.length;
+        spyState.targetCount[ti] = target;
+        changed = true;
+      }
+      if (spyState.sel[ti].length > target && target > 0) {
+        spyState.sel[ti] = spyState.sel[ti].slice(0, target);
+        count = spyState.sel[ti].length;
+        changed = true;
+      } else if (target === 0 && spyState.sel[ti].length > 0) {
+        spyState.sel[ti] = [];
+        count = 0;
+        changed = true;
+      }
+
+      var statusCls = (target > 0 && count === target) ? ' is-done' : '';
       html += '<div class="spy-team spy-team--' + cls + '">'
         + '<div class="spy-team-head">'
         + '<span class="spy-dot"></span>'
         + '<span class="spy-team-title">' + esc(team.name || (ti === 0 ? 'A 队' : 'B 队')) + '</span>'
-        + '<span class="spy-team-count">已选 ' + count + ' / ' + target + ' 人</span>'
+        + '<span class="spy-team-count' + statusCls + '">已选 ' + count + ' / ' + target + ' 人</span>'
         + '</div>'
         + '<div class="spy-cfg-row">'
         + '<label class="spy-cfg-label">卧底人数'
@@ -397,11 +495,11 @@
         + '<button type="button" class="btn btn--ghost btn--sm js-spy-rand" data-ti="' + ti + '" title="按设定人数随机抽取本队卧底">🎲 随机指派</button>'
         + '<button type="button" class="btn btn--ghost btn--sm js-spy-clear" data-ti="' + ti + '" title="清空本队已选卧底">清空</button>'
         + '</div>';
-      if (!team.players || !team.players.length) {
+      if (!players.length) {
         html += '<p class="spy-empty">该队还没有玩家，先去「队伍与计分」添加</p>';
       } else {
         html += '<div class="spy-chips">';
-        team.players.forEach(function (p) {
+        players.forEach(function (p) {
           var on = isSpy(ti, p.id);
           html += '<button type="button" class="spy-chip' + (on ? ' is-spy' : '') + '" data-ti="' + ti + '" data-pid="' + p.id + '">'
             + '<span class="spy-chip-avatar" style="background:' + (p.avatar ? '#fff' : (p.bg || '#FFE3ED')) + '">'
@@ -416,8 +514,37 @@
       html += '</div>';
     });
     html += '</div>'
-      + '<p class="hint">可为每队自由设定卧底人数，点选玩家即可设为/取消卧底，或点「随机指派」一键生成。卧底身份仅在本密码弹窗内可见，游戏画面不泄露。</p>';
-    container.innerHTML = html;
+      + '<p class="hint">可自由设定每队卧底人数（允许设为 0 表示无卧底）；点选玩家即可设为/取消卧底，或点「随机指派」一键抽取。所有卧底身份仅在本密码管理台内可见。</p>';
+    if (changed) saveSpy();
+    return html;
+  }
+
+  function buildTitlesSectionHtml() {
+    var modRows = MODULE_ORDER_FOR_TITLES.map(function (k) {
+      return '<label class="mgr-title-field">'
+        + '<span class="mgr-title-tag">' + esc(DEFAULT_TITLES.modules[k]) + '</span>'
+        + '<input type="text" class="mgr-title-input js-mod-title" data-key="' + k + '" maxlength="18" value="' + esc(customTitles.modules[k] || DEFAULT_TITLES.modules[k]) + '">'
+        + '</label>';
+    }).join('');
+
+    return '<div class="mgr-section">'
+      + '<div class="mgr-section-head">'
+      + '<span class="mgr-section-num">1</span>'
+      + '<h4 class="mgr-section-title">修改题目与模块名称</h4>'
+      + '<button type="button" class="btn btn--ghost btn--sm js-titles-reset">恢复默认名称</button>'
+      + '</div>'
+      + '<div class="mgr-site-row">'
+      + '<label class="mgr-title-field mgr-title-field--wide">'
+      + '<span class="mgr-title-tag">活动主标题</span>'
+      + '<input type="text" class="mgr-title-input js-site-title" maxlength="20" value="' + esc(customTitles.siteTitle) + '">'
+      + '</label>'
+      + '<label class="mgr-title-field mgr-title-field--wide">'
+      + '<span class="mgr-title-tag">副标题</span>'
+      + '<input type="text" class="mgr-title-input js-site-sub" maxlength="36" value="' + esc(customTitles.siteSub) + '">'
+      + '</label>'
+      + '</div>'
+      + '<div class="mgr-titles-grid">' + modRows + '</div>'
+      + '</div>';
   }
 
   function openSpyManager() {
@@ -435,24 +562,105 @@
       + '<h3 class="party-modal-title">管理台</h3>'
       + '<button type="button" class="party-modal-close js-spy-close" aria-label="关闭">✕</button>'
       + '</div>'
-      + '<div class="party-modal-body"><div id="spy-mgr-body"></div></div>'
+      + '<div class="party-modal-body">'
+      + buildTitlesSectionHtml()
+      + '<div class="mgr-section">'
+      + '  <div class="mgr-section-head">'
+      + '    <span class="mgr-section-num">2</span>'
+      + '    <h4 class="mgr-section-title">设定卧底身份</h4>'
+      + '    <span class="mgr-section-tip" id="spy-inline-tip" hidden></span>'
+      + '  </div>'
+      + '  <div id="spy-mgr-body"></div>'
+      + '</div>'
+      + '</div>'
       + '<div class="party-modal-actions"><button type="button" class="btn js-spy-done">保存并关闭</button></div>'
       + '</div>';
     document.body.appendChild(ov);
     spyOverlay = ov;
     if (window.PartyUI && PartyUI.refreshIcons) PartyUI.refreshIcons();
 
-    var body = ov.querySelector('#spy-mgr-body');
-    buildSpyBody(body);
+    var spyBody = ov.querySelector('#spy-mgr-body');
+    var tipEl = ov.querySelector('#spy-inline-tip');
+    var tipTimer = null;
 
-    body.addEventListener('click', function (e) {
+    function flashTip(text) {
+      if (!tipEl) return;
+      tipEl.textContent = text;
+      tipEl.hidden = false;
+      if (tipTimer) clearTimeout(tipTimer);
+      tipTimer = setTimeout(function () { tipEl.hidden = true; }, 2200);
+    }
+
+    function refreshSpyBody() {
+      spyBody.innerHTML = buildSpyTeamsHtml();
+    }
+    refreshSpyBody();
+
+    /* 实时保存修改的主标题与各模块名称 */
+    function readTitlesFromInputs() {
+      var stInput = ov.querySelector('.js-site-title');
+      var subInput = ov.querySelector('.js-site-sub');
+      if (stInput && stInput.value.trim()) customTitles.siteTitle = stInput.value.trim();
+      if (subInput && subInput.value.trim()) customTitles.siteSub = subInput.value.trim();
+      var modInputs = ov.querySelectorAll('.js-mod-title');
+      for (var i = 0; i < modInputs.length; i++) {
+        var k = modInputs[i].dataset.key;
+        var val = modInputs[i].value.trim();
+        if (k && val) customTitles.modules[k] = val;
+      }
+      saveTitles();
+      applyTitlesToDom();
+    }
+
+    ov.addEventListener('input', function (e) {
+      if (e.target.classList.contains('mgr-title-input')) {
+        readTitlesFromInputs();
+      }
+    });
+
+    var resetTitlesBtn = ov.querySelector('.js-titles-reset');
+    if (resetTitlesBtn) {
+      resetTitlesBtn.addEventListener('click', function () {
+        customTitles.siteTitle = DEFAULT_TITLES.siteTitle;
+        customTitles.siteSub = DEFAULT_TITLES.siteSub;
+        MODULE_ORDER_FOR_TITLES.forEach(function (k) { customTitles.modules[k] = DEFAULT_TITLES.modules[k]; });
+        saveTitles();
+        applyTitlesToDom();
+        var stInput = ov.querySelector('.js-site-title');
+        var subInput = ov.querySelector('.js-site-sub');
+        if (stInput) stInput.value = customTitles.siteTitle;
+        if (subInput) subInput.value = customTitles.siteSub;
+        var modInputs = ov.querySelectorAll('.js-mod-title');
+        for (var i = 0; i < modInputs.length; i++) {
+          var k = modInputs[i].dataset.key;
+          if (k) modInputs[i].value = customTitles.modules[k];
+        }
+        playSfx('switch');
+        flashTip('已恢复全部默认名称');
+      });
+    }
+
+    /* 卧底人数设定 + 随机指派 + 清空 + 点选玩家 */
+    spyBody.addEventListener('click', function (e) {
       var randBtn = e.target.closest('.js-spy-rand');
       if (randBtn) {
         var rti = Number(randBtn.dataset.ti);
         var teams = (window.Players && Players.getTeams && Players.getTeams()) || [];
         var list = (teams[rti] && teams[rti].players) ? teams[rti].players.slice() : [];
-        if (!list.length) { showAlert('该队还没有玩家，请先去「队伍与计分」添加玩家。', { title: '暂无玩家', icon: 'players' }); return; }
-        var n = Math.min(list.length, Math.max(0, parseInt((spyState.targetCount && spyState.targetCount[rti]), 10) || 1));
+        if (!list.length) {
+          playSfx('minus');
+          flashTip('该队还没有玩家，请先去「队伍与计分」添加');
+          return;
+        }
+        var n = Math.min(list.length, parseCount(spyState.targetCount && spyState.targetCount[rti], 1));
+        if (n === 0) {
+          spyState.sel[rti] = [];
+          saveSpy();
+          playSfx('switch');
+          refreshSpyBody();
+          flashTip('当前设定为 0 人，已清空该队卧底');
+          return;
+        }
         for (var k = list.length - 1; k > 0; k--) {
           var j = Math.floor(Math.random() * (k + 1));
           var tmp = list[k]; list[k] = list[j]; list[j] = tmp;
@@ -460,7 +668,8 @@
         spyState.sel[rti] = list.slice(0, n).map(function (p) { return p.id; });
         saveSpy();
         playSfx('reveal');
-        buildSpyBody(body);
+        refreshSpyBody();
+        flashTip('已随机指派 ' + n + ' 名卧底');
         return;
       }
 
@@ -470,7 +679,8 @@
         spyState.sel[cti] = [];
         saveSpy();
         playSfx('switch');
-        buildSpyBody(body);
+        refreshSpyBody();
+        flashTip('已清空该队卧底');
         return;
       }
 
@@ -480,32 +690,68 @@
       var pid = chip.dataset.pid;
       var arr = spyState.sel[ti];
       var idx = arr.indexOf(pid);
+      var target = parseCount(spyState.targetCount && spyState.targetCount[ti], 1);
+
       if (idx === -1) {
+        /* 若已达到设定人数上限，给出明确提示而非莫名其妙改掉用户设定的人数 */
+        if (target === 0) {
+          playSfx('minus');
+          flashTip('本队卧底人数为 0，请先把人数调为 1 以上');
+          return;
+        }
+        if (arr.length >= target) {
+          playSfx('minus');
+          flashTip('已选满 ' + target + ' 人（想多选请先调高「卧底人数」或取消已选）');
+          return;
+        }
         arr.push(pid);
-        if (!spyState.targetCount) spyState.targetCount = { 0: 1, 1: 1 };
-        if (arr.length > (spyState.targetCount[ti] || 0)) spyState.targetCount[ti] = arr.length;
       } else {
         arr.splice(idx, 1);
       }
       saveSpy();
       playSfx('switch');
-      buildSpyBody(body);
+      refreshSpyBody();
     });
 
-    body.addEventListener('change', function (e) {
+    /* 输入过程中即同步人数设定，避免「改完人数马上点玩家却仍用旧值」的时序 bug（不重建 DOM，保持输入焦点） */
+    spyBody.addEventListener('input', function (e) {
       if (!e.target.classList.contains('spy-count-input')) return;
       var ti = Number(e.target.dataset.ti);
-      var max = parseInt(e.target.max, 10) || 10;
-      var v = Math.max(0, Math.min(max, parseInt(e.target.value, 10) || 0));
+      var max = parseInt(e.target.max, 10);
+      if (isNaN(max)) max = 10;
+      var v = parseCount(e.target.value, 0);
+      if (v > max) v = max;
       if (!spyState.targetCount) spyState.targetCount = { 0: 1, 1: 1 };
       spyState.targetCount[ti] = v;
-      if (spyState.sel[ti].length > v) spyState.sel[ti] = spyState.sel[ti].slice(0, v);
       saveSpy();
-      playSfx('switch');
-      buildSpyBody(body);
     });
 
+    spyBody.addEventListener('change', function (e) {
+      if (!e.target.classList.contains('spy-count-input')) return;
+      var ti = Number(e.target.dataset.ti);
+      var max = parseInt(e.target.max, 10);
+      if (isNaN(max)) max = 10;
+      var v = parseCount(e.target.value, 0);
+      if (v > max) v = max;
+      if (!spyState.targetCount) spyState.targetCount = { 0: 1, 1: 1 };
+      spyState.targetCount[ti] = v;
+      if (spyState.sel[ti].length > v) {
+        spyState.sel[ti] = spyState.sel[ti].slice(0, v);
+      }
+      saveSpy();
+      playSfx('switch');
+      refreshSpyBody();
+    });
+
+    /* 玩家增减/改名时，若管理台开着则同步刷新，避免出现已删除玩家的幽灵卧底 */
+    function onTeamDataChange() { if (spyOverlay === ov) refreshSpyBody(); }
+    window.addEventListener('teams-changed', onTeamDataChange);
+    window.addEventListener('scores-changed', onTeamDataChange);
+
     function close() {
+      readTitlesFromInputs();
+      window.removeEventListener('teams-changed', onTeamDataChange);
+      window.removeEventListener('scores-changed', onTeamDataChange);
       ov.classList.remove('is-open');
       setTimeout(function () { ov.hidden = true; if (spyOverlay === ov) { ov.remove(); spyOverlay = null; } }, 180);
     }
@@ -534,6 +780,7 @@
 
   var SpyPanel = {
     init: function () {
+      applyTitlesToDom();
       var tab = document.getElementById('spy-manage-tab');
       if (tab && !tab.dataset.bound) {
         tab.dataset.bound = '1';
@@ -546,7 +793,8 @@
       window.addEventListener('theme-changed', function () { setTimeout(placeSpyTab, 30); });
       setTimeout(placeSpyTab, 80);
       setTimeout(placeSpyTab, 350);
-    }
+    },
+    getCustomTitles: function () { return customTitles; }
   };
 
   window.CelebrityGame = CelebrityGame;

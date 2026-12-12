@@ -3796,7 +3796,7 @@ html[data-theme="pop"] .celeb-answer { background: #FFD13B; color: #231942; bord
 .celeb-cfg-empty { text-align: center; color: var(--muted); font-weight: 700; padding: 24px; }
 
 /* ============================================================
-   左侧「管理台」贴边书签按钮（紧贴游戏模块左缘，点击输密码弹出配置窗）
+   左侧「管理台」独立悬浮牌（靠近游戏模块左侧、留精致间距，点击输密码弹出配置窗）
    ============================================================ */
 .spy-manage-tab {
   position: fixed;
@@ -3808,15 +3808,14 @@ html[data-theme="pop"] .celeb-answer { background: #FFD13B; color: #231942; bord
   align-items: center;
   justify-content: center;
   gap: 8px;
-  width: 44px;
+  width: 46px;
   padding: 14px 8px;
-  border-radius: 14px 0 0 14px;
+  border-radius: 16px;
   cursor: pointer;
   font-family: var(--font-display);
   color: var(--ink);
   background: var(--surface);
   border: var(--card-border-w) solid var(--card-border);
-  border-right: none;
   box-shadow: var(--card-shadow-sm);
   transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease, color .16s ease;
 }
@@ -3842,16 +3841,15 @@ html[data-theme="pop"] .celeb-answer { background: #FFD13B; color: #231942; bord
   line-height: 1;
 }
 .spy-manage-tab:hover {
-  transform: translateX(-3px);
+  transform: translateY(-2px);
 }
 
-/* pop 复古波普书签：芒果黄底 + 深可可粗描边 + 左偏移硬投影，与游戏卡片无缝衔接 */
+/* pop 复古波普独立悬浮牌：芒果黄底 + 四边完整深可可粗描边 + 偏移硬投影 */
 html[data-theme="pop"] .spy-manage-tab {
   background: #FFD13B;
   color: #231942;
   border: 2.5px solid #231942;
-  border-right: none;
-  box-shadow: -4px 4px 0 #231942;
+  box-shadow: 4px 4px 0 #231942;
 }
 html[data-theme="pop"] .spy-manage-tab:hover {
   background: #FF4D5A;
@@ -3862,28 +3860,26 @@ html[data-theme="pop"] .spy-manage-tab:active {
   box-shadow: none;
 }
 
-/* neon 暗夜霓虹书签：深紫半透明底 + 赛博青外发光边框 */
+/* neon 暗夜霓虹独立悬浮牌：深紫半透明底 + 四边赛博青外发光边框 */
 html[data-theme="neon"] .spy-manage-tab {
   background: rgba(24, 19, 54, 0.96);
   color: #00E5FF;
   border: 1.5px solid #00E5FF;
-  border-right: none;
-  box-shadow: -4px 0 18px rgba(0, 229, 255, 0.35);
+  box-shadow: 0 0 18px rgba(0, 229, 255, 0.35);
 }
 html[data-theme="neon"] .spy-manage-tab:hover {
   background: linear-gradient(160deg, #FF3D8B, #9D6BFF);
   color: #FFFFFF;
   border-color: #FFD166;
-  box-shadow: -4px 0 22px rgba(255, 61, 139, 0.55);
+  box-shadow: 0 0 22px rgba(255, 61, 139, 0.55);
 }
 
-/* bakery 法式烘焙手账书签：草莓奶油粉贴纸书签 */
+/* bakery 法式烘焙手账独立悬浮牌：草莓奶油粉贴纸悬浮牌 */
 html[data-theme="bakery"] .spy-manage-tab {
   background: #FDE7EC;
   color: #B5445E;
   border: 1.5px dashed #E86F88;
-  border-right: none;
-  box-shadow: -4px 4px 12px rgba(122, 85, 58, 0.14);
+  box-shadow: 0 6px 16px rgba(122, 85, 58, 0.14);
 }
 html[data-theme="bakery"] .spy-manage-tab:hover {
   background: #E86F88;
@@ -3891,15 +3887,6 @@ html[data-theme="bakery"] .spy-manage-tab:hover {
   border-style: solid;
 }
 
-@media (max-width: 1180px) {
-  .spy-manage-tab {
-    border-radius: 14px;
-    border-right: var(--card-border-w) solid var(--card-border);
-  }
-  html[data-theme="pop"] .spy-manage-tab { border-right: 2.5px solid #231942; box-shadow: 3px 3px 0 #231942; }
-  html[data-theme="neon"] .spy-manage-tab { border-right: 1.5px solid #00E5FF; }
-  html[data-theme="bakery"] .spy-manage-tab { border-right: 1.5px dashed #E86F88; }
-}
 @media (max-width: 760px) {
   .spy-manage-tab {
     width: auto;
@@ -3918,7 +3905,108 @@ html[data-theme="bakery"] .spy-manage-tab:hover {
   }
 }
 
-.spy-mgr-box { width: min(680px, 100%); max-height: 88vh; overflow-y: auto; }
+/* 管理台弹窗分区（1. 修改题目名称  2. 设定卧底身份） */
+.spy-mgr-box { width: min(720px, 100%); max-height: 88vh; overflow-y: auto; }
+.mgr-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 14px;
+  margin-bottom: 14px;
+  border-bottom: 1.5px dashed var(--line-soft);
+}
+.mgr-section:last-child {
+  padding-bottom: 0;
+  margin-bottom: 0;
+  border-bottom: none;
+}
+.mgr-section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.mgr-section-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--primary-ink);
+  font-size: 13px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.mgr-section-title {
+  font-size: 16px;
+  font-weight: 900;
+  color: var(--ink);
+}
+.mgr-section-head .js-titles-reset {
+  margin-left: auto;
+  padding: 4px 10px;
+  font-size: 12px;
+}
+.mgr-section-tip {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--danger);
+  background: var(--danger-soft);
+  padding: 3px 10px;
+  border-radius: 999px;
+  animation: slideUp .2s ease;
+}
+
+.mgr-site-row {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr;
+  gap: 10px;
+}
+.mgr-titles-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.mgr-title-field {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--surface-alt);
+  border: 1.5px solid var(--line-soft);
+  border-radius: 10px;
+  padding: 5px 8px;
+}
+html[data-theme="pop"] .mgr-title-field { border: 2px solid #231942; background: #FFFDF7; }
+.mgr-title-tag {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+  white-space: nowrap;
+  flex: none;
+}
+.mgr-title-input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  outline: none;
+  padding: 3px 4px;
+}
+.mgr-title-input:focus {
+  color: var(--primary);
+}
+@media (max-width: 640px) {
+  .mgr-site-row,
+  .mgr-titles-grid { grid-template-columns: 1fr; }
+}
+
 .spy-cfg-row {
   display: flex;
   align-items: center;
@@ -3958,7 +4046,12 @@ html[data-theme="bakery"] .spy-manage-tab:hover {
   padding: 2px 9px;
   white-space: nowrap;
 }
+.spy-team-count.is-done {
+  background: var(--ok-soft);
+  color: var(--ok-ink);
+}
 html[data-theme="pop"] .spy-team-count { background: #FFD13B; color: #231942; border: 1.5px solid #231942; }
+html[data-theme="pop"] .spy-team-count.is-done { background: #1EC9A8; color: #231942; }
 
 /* ============================================================
    卧底身份（弹窗内）
