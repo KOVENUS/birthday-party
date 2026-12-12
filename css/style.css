@@ -3663,7 +3663,60 @@ html[data-theme="pop"] .celeb-answer { background: #FFD13B; color: #231942; bord
 .celeb-cfg-empty { text-align: center; color: var(--muted); font-weight: 700; padding: 24px; }
 
 /* ============================================================
-   卧底身份 · 管理台
+   左侧「管理台」浮标（贴游戏模块左侧，点击需密码）
+   ============================================================ */
+.spy-manage-tab {
+  position: fixed;
+  left: 16px;
+  top: 96px;
+  z-index: 870;
+  padding: 14px 8px;
+  border: none;
+  border-radius: 14px;
+  cursor: pointer;
+  font-family: var(--font-display);
+  letter-spacing: 3px;
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  color: var(--primary-ink);
+  background: linear-gradient(160deg, var(--primary), var(--lottery));
+  border: var(--card-border-w) solid var(--card-border);
+  box-shadow: var(--card-shadow-sm);
+  transition: transform .16s ease, box-shadow .16s ease, filter .16s;
+}
+.spy-manage-tab-label { font-size: 15px; font-weight: 900; }
+.spy-manage-tab:hover { filter: brightness(1.06); transform: translateX(2px); }
+html[data-theme="pop"] .spy-manage-tab { border: 2.5px solid #231942; box-shadow: 4px 4px 0 #231942; }
+html[data-theme="pop"] .spy-manage-tab:active { transform: translate(2px, 2px); box-shadow: none; }
+html[data-theme="neon"] .spy-manage-tab {
+  background: linear-gradient(160deg, #FF3D8B, #9D6BFF);
+  border-color: #00E5FF;
+  box-shadow: 0 0 16px rgba(255, 61, 139, 0.5);
+  color: #fff;
+}
+html[data-theme="bakery"] .spy-manage-tab {
+  background: linear-gradient(160deg, #E86F88, #9B7EDE);
+  border-color: #E7D6C4;
+  color: #FFFDF9;
+}
+@media (max-width: 760px) {
+  .spy-manage-tab { display: none; }
+}
+
+.spy-mgr-box { width: min(560px, 100%); }
+.spy-team-count {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--muted);
+  background: var(--surface-alt);
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+html[data-theme="pop"] .spy-team-count { background: #FFD13B; color: #231942; }
+
+/* ============================================================
+   卧底身份（弹窗内）
    ============================================================ */
 .spy-teams { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .spy-team {

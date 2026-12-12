@@ -14,11 +14,10 @@
   var HIDDEN_KEY = 'bday_ui_hidden';
 
   var VALID_THEMES = ['pop', 'neon', 'bakery'];
-  var MODULE_KEYS = ['spy', 'logo', 'quiz', 'celeb', 'speeddraw', 'puzzle', 'players', 'leaderboard'];
+  var MODULE_KEYS = ['logo', 'quiz', 'celeb', 'speeddraw', 'puzzle', 'players', 'leaderboard'];
 
   /* 模块在「模块管理」里的中文名 */
   var MODULE_LABELS = {
-    spy: '卧底管理',
     logo: 'Logo 脑力挑战',
     quiz: '知识问答',
     celeb: '人物 QUIZ',
@@ -291,6 +290,7 @@
     updateModeButton();
     applyFocusModule(activeModule, false);
     if (!silent) Sound.play('switch');
+    window.dispatchEvent(new CustomEvent('mode-changed'));
   }
 
   function applyFocusModule(key, shouldScroll) {

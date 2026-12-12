@@ -303,21 +303,30 @@
   };
 
   /* ============================================================
-     卧底身份 · 管理台
+     管理台：卧底身份（左侧浮标 → 密码弹窗 → 配置）
+     - 卧底人数不限，可任意点选多名玩家为卧底（再点取消）
+     - 数据：bday_spy = { sel: { 0:[pid...], 1:[pid...] } }
      ============================================================ */
   var SPY_KEY = 'bday_spy';
-  var sEls = {};
+  var SPY_PASSWORD = 'yysyy';
   var spyState = loadSpy();
+  var spyOverlay = null;
 
   function loadSpy() {
-    var def = { m: { 0: '', 1: '' }, revealed: true };
+    var def = { sel: { 0: [], 1: [] } };
     try {
       var raw = localStorage.getItem(SPY_KEY);
       if (raw) {
         var s = JSON.parse(raw);
         if (s && typeof s === 'object') {
-          def.m = { 0: String((s.m && s.m[0]) || ''), 1: String((s.m && s.m[1]) || '') };
-          def.revealed = s.revealed !== false;
+          if (s.sel && typeof s.sel === 'object') {
+            def.sel[0] = Array.isArray(s.sel[0]) ? s.sel[0].map(String) : [];
+            def.sel[1] = Array.isArray(s.sel[1]) ? s.sel[1].map(String) : [];
+          } else if (s.m) {
+            /* 兼容旧版单卧底结构 */
+            def.sel[0] = s.m[0] ? [String(s.m[0])] : [];
+            def.sel[1] = s.m[1] ? [String(s.m[1])] : [];
+          }
         }
       }
     } catch (e) { /* 忽略 */ }
@@ -326,68 +335,129 @@
   function saveSpy() {
     try { localStorage.setItem(SPY_KEY, JSON.stringify(spyState)); } catch (e) { /* 忽略 */ }
   }
+  function isSpy(ti, pid) { return spyState.sel[ti].indexOf(pid) !== -1; }
 
-  function spyRender() {
-    if (!sEls.container) return;
+  function placeSpyTab() {
+    var tab = document.getElementById('spy-manage-tab');
+    var m = document.getElementById('main-sections');
+    if (!tab || !m) return;
+    var rect = m.getBoundingClientRect();
+    var tabW = tab.offsetWidth || 34;
+    var left = rect.left - tabW - 6;
+    if (left < 6) left = 6;
+    tab.style.left = left + 'px';
+  }
+
+  function buildSpyBody(container) {
     var teams = (window.Players && Players.getTeams && Players.getTeams()) || [];
-    if (!teams || teams.length < 2) { sEls.container.innerHTML = ''; return; }
-    var html = '';
+    if (!teams || teams.length < 2) { container.innerHTML = '<p class="spy-empty">还没有队伍</p>'; return; }
+    var html = '<div class="spy-teams">';
     [0, 1].forEach(function (ti) {
       var team = teams[ti];
       var cls = ti === 0 ? 'a' : 'b';
-      var spyId = spyState.m[ti];
+      var count = spyState.sel[ti].length;
       html += '<div class="spy-team spy-team--' + cls + '">'
-        + '<div class="spy-team-head"><span class="spy-dot"></span>' + esc(team.name || (ti === 0 ? 'A 队' : 'B 队')) + '</div>';
+        + '<div class="spy-team-head"><span class="spy-dot"></span>' + esc(team.name || (ti === 0 ? 'A 队' : 'B 队'))
+        + '<span class="spy-team-count">卧底 ' + count + ' 人</span></div>';
       if (!team.players || !team.players.length) {
         html += '<p class="spy-empty">该队还没有玩家，先去「队伍与计分」添加</p>';
       } else {
         html += '<div class="spy-chips">';
         team.players.forEach(function (p) {
-          var isSpy = spyId === p.id;
-          var showBadge = isSpy && spyState.revealed;
-          html += '<button type="button" class="spy-chip' + (isSpy ? ' is-spy' : '') + '" data-ti="' + ti + '" data-pid="' + p.id + '">'
+          var on = isSpy(ti, p.id);
+          html += '<button type="button" class="spy-chip' + (on ? ' is-spy' : '') + '" data-ti="' + ti + '" data-pid="' + p.id + '">'
             + '<span class="spy-chip-avatar" style="background:' + (p.avatar ? '#fff' : (p.bg || '#FFE3ED')) + '">'
             + (p.avatar ? '<img src="' + p.avatar + '" alt="">' : esc(p.emoji || '🙂'))
             + '</span>'
             + '<span class="spy-chip-name">' + esc(p.name) + '</span>'
-            + (showBadge ? '<span class="spy-badge">卧底</span>' : '')
+            + (on ? '<span class="spy-badge">卧底</span>' : '')
             + '</button>';
         });
         html += '</div>';
       }
       html += '</div>';
     });
-    sEls.container.innerHTML = html;
-    if (sEls.revealBtn) sEls.revealBtn.textContent = spyState.revealed ? '隐藏卧底标记' : '显示卧底标记';
+    html += '</div>'
+      + '<p class="hint">点选即为「卧底」，可多选、再点取消。卧底仅在此管理台可见，不会出现在游戏模块区。</p>';
+    container.innerHTML = html;
+  }
+
+  function openSpyManager() {
+    if (spyOverlay) { spyOverlay.remove(); spyOverlay = null; }
+    var ov = document.createElement('div');
+    ov.className = 'party-modal-overlay';
+    ov.hidden = true;
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-modal', 'true');
+    ov.innerHTML =
+      '<div class="party-modal-box spy-mgr-box">'
+      + '<span class="party-modal-washi" aria-hidden="true"></span>'
+      + '<div class="party-modal-head">'
+      + '<span class="party-modal-ico" data-theme-icon="players" aria-hidden="true"></span>'
+      + '<h3 class="party-modal-title">管理台 · 卧底身份</h3>'
+      + '<button type="button" class="party-modal-close js-spy-close" aria-label="关闭">✕</button>'
+      + '</div>'
+      + '<div class="party-modal-body"><div id="spy-mgr-body"></div></div>'
+      + '<div class="party-modal-actions"><button type="button" class="btn js-spy-done">完成</button></div>'
+      + '</div>';
+    document.body.appendChild(ov);
+    spyOverlay = ov;
+    if (window.PartyUI && PartyUI.refreshIcons) PartyUI.refreshIcons();
+
+    var body = ov.querySelector('#spy-mgr-body');
+    buildSpyBody(body);
+
+    body.addEventListener('click', function (e) {
+      var chip = e.target.closest('.spy-chip');
+      if (!chip) return;
+      var ti = Number(chip.dataset.ti);
+      var pid = chip.dataset.pid;
+      var arr = spyState.sel[ti];
+      var idx = arr.indexOf(pid);
+      if (idx === -1) arr.push(pid); else arr.splice(idx, 1);
+      saveSpy();
+      playSfx('switch');
+      buildSpyBody(body);
+    });
+
+    function close() {
+      ov.classList.remove('is-open');
+      setTimeout(function () { ov.hidden = true; if (spyOverlay === ov) { ov.remove(); spyOverlay = null; } }, 180);
+    }
+    ov.querySelector('.js-spy-close').addEventListener('click', close);
+    ov.querySelector('.js-spy-done').addEventListener('click', function () { playSfx('switch'); close(); });
+    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+
+    ov.hidden = false;
+    void ov.offsetWidth;
+    ov.classList.add('is-open');
+  }
+
+  function requestSpyManager() {
+    if (!window.PartyUI || !PartyUI.modal) { openSpyManager(); return; }
+    PartyUI.modal.prompt('请输入管理台密码：', '', {
+      title: '进入管理台', password: true, placeholder: '输入密码', okText: '进入', cancelText: '取消', icon: 'players'
+    }).then(function (pw) {
+      if (pw === null) return;
+      if (String(pw) === SPY_PASSWORD) {
+        openSpyManager();
+      } else {
+        PartyUI.modal.alert('密码不正确，无法进入管理台。', { title: '密码错误', icon: 'players' });
+      }
+    });
   }
 
   var SpyPanel = {
     init: function () {
-      sEls.container = document.getElementById('spy-teams');
-      sEls.revealBtn = document.getElementById('spy-reveal-btn');
-      if (!sEls.container) return;
-      sEls.container.addEventListener('click', function (e) {
-        var chip = e.target.closest('.spy-chip');
-        if (!chip) return;
-        var ti = Number(chip.dataset.ti);
-        var pid = chip.dataset.pid;
-        spyState.m[ti] = (spyState.m[ti] === pid) ? '' : pid; /* 再点一次取消 */
-        if (!spyState.revealed) spyState.revealed = true; /* 设置时自动显示以便确认 */
-        saveSpy();
-        playSfx('switch');
-        spyRender();
-      });
-      if (sEls.revealBtn) {
-        sEls.revealBtn.addEventListener('click', function () {
-          spyState.revealed = !spyState.revealed;
-          saveSpy();
-          playSfx('switch');
-          spyRender();
-        });
+      var tab = document.getElementById('spy-manage-tab');
+      if (tab) {
+        tab.addEventListener('click', function () { playSfx('switch'); requestSpyManager(); });
       }
-      window.addEventListener('teams-changed', spyRender);
-      window.addEventListener('scores-changed', spyRender);
-      spyRender();
+      placeSpyTab();
+      window.addEventListener('resize', placeSpyTab);
+      /* 卡片布局变化（切换模式/隐藏模块）后重新贴合 */
+      window.addEventListener('mode-changed', placeSpyTab);
+      setTimeout(placeSpyTab, 60);
     }
   };
 

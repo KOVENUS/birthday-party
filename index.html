@@ -37,9 +37,6 @@
 <nav class="party-bar" aria-label="派对中控条">
   <div class="party-bar-inner">
     <div class="bar-nav" role="tablist" aria-label="游戏模块导航">
-      <button type="button" class="nav-pill" data-target="spy">
-        <span class="pill-ico" data-theme-icon="players"></span><span>卧底管理</span>
-      </button>
       <button type="button" class="nav-pill is-active" data-target="logo">
         <span class="pill-ico" data-theme-icon="logo"></span><span>Logo 挑战</span>
       </button>
@@ -140,23 +137,12 @@
   </div>
 </header>
 
-<main id="main-sections">
+<!-- ============ 左侧「管理台」浮标（点击需密码，弹出卧底配置） ============ -->
+<button type="button" class="spy-manage-tab" id="spy-manage-tab" title="管理台（需密码）" aria-label="打开管理台">
+  <span class="spy-manage-tab-label">管 理 台</span>
+</button>
 
-  <!-- ============ 卧底身份 · 管理台 ============ -->
-  <section class="card sortable" id="sec-spy" data-key="spy">
-    <span class="card-washi" aria-hidden="true"></span>
-    <div class="card-head">
-      <span class="drag-handle" title="按住拖动调整顺序" data-ui-icon="grip"></span>
-      <span class="card-icon-badge" data-theme-icon="players" aria-hidden="true"></span>
-      <h2>卧底身份 · 管理台</h2>
-      <span class="head-tip">设定每队间谍</span>
-      <button type="button" class="btn btn--ghost btn--sm head-edit-btn" id="spy-reveal-btn" title="在投屏上显示 / 隐藏卧底标记">隐藏卧底标记</button>
-    </div>
-    <div class="card-body">
-      <div class="spy-teams" id="spy-teams"></div>
-      <p class="hint">点选每队的玩家即可标记为「卧底」。可随时点右上角按钮在投屏上显示或隐藏标记（防止被看到）。设置会自动保存。</p>
-    </div>
-  </section>
+<main id="main-sections">
 
   <!-- ============ 真假 Logo ============ -->
   <section class="card sortable focus-active" id="sec-logo" data-key="logo">
