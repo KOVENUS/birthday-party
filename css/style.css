@@ -1583,25 +1583,27 @@ html[data-theme="bakery"] .stage-actions .btn:hover { background: #E86F88; color
 .stage-word.question {
   display: inline-flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 8px;
   align-items: center;
-  letter-spacing: 1px;
+  letter-spacing: 2px;
 }
 .stage-word.question .q-ask {
   font-family: var(--font-display);
-  font-size: clamp(26px, 4.4vw, 46px);
-  line-height: 1.2;
+  font-size: clamp(28px, 4.6vw, 48px);
+  line-height: 1.25;
 }
 .stage-word.question .q-answer {
   font-family: var(--font-display);
-  font-size: clamp(34px, 6vw, 64px);
+  font-size: clamp(44px, 6.6vw, 72px);
+  letter-spacing: 6px;
   color: var(--accent);
   text-shadow: 0 4px 18px rgba(0, 0, 0, 0.25);
-  animation: wordFlash .3s cubic-bezier(.2, 1.4, .4, 1);
+  animation: wordFlash .32s cubic-bezier(.2, 1.4, .4, 1);
 }
-
-/* 隐藏题板（投屏防剧透） */
-.word-grid.is-hidden { display: none; }
+html[data-theme="bakery"] .stage-word.question .q-answer {
+  color: #E86F88;
+  text-shadow: none;
+}
 
 /* 达到上限时禁用的机会按钮 */
 .mini-round:disabled {
@@ -1630,8 +1632,139 @@ html[data-theme="bakery"] .stage-actions .btn:hover { background: #E86F88; color
   color: var(--ink);
   padding: 18px 8px 14px;
   text-align: center;
+  overflow: hidden;
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.06);
-  transition: border-color .16s, box-shadow .16s, transform .18s, background-color .16s;
+  transition: border-color .16s, box-shadow .16s, transform .22s, background-color .16s;
+}
+
+/* 隐藏题板时的主题风格卡背（保留题板网格，仅用背板盖住词语） */
+.slot-back {
+  display: none;
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  pointer-events: none;
+  user-select: none;
+}
+.word-slot.is-covered .w,
+.word-slot.is-covered .idx,
+.word-slot.is-covered .mini-actions {
+  opacity: 0;
+  pointer-events: none;
+}
+.word-slot.is-covered .slot-back {
+  display: flex;
+}
+.slot-back-num {
+  position: absolute;
+  top: 6px;
+  left: 9px;
+  font-size: 12px;
+  font-weight: 900;
+  opacity: 0.9;
+}
+.slot-back-mark {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 900;
+  line-height: 1;
+}
+
+/* pop 复古波普卡背：深紫斜纹波普桌游卡背 + 芒果黄问号 */
+html[data-theme="pop"] .word-slot.is-covered {
+  background: #231942;
+  border: 2px solid #231942;
+  box-shadow: 3px 3px 0 #FF4D5A;
+}
+html[data-theme="pop"] .word-slot.is-covered .slot-back {
+  background: repeating-linear-gradient(
+    -45deg,
+    #2B1F54, #2B1F54 8px,
+    #231942 8px, #231942 16px
+  );
+  color: #FFD13B;
+}
+html[data-theme="pop"] .word-slot.is-covered .slot-back-num {
+  color: #FFF8EC;
+}
+
+/* neon 暗夜霓虹卡背：深邃紫蓝网格 + 赛博青荧光问号 */
+html[data-theme="neon"] .word-slot.is-covered {
+  background: #141030;
+  border-color: rgba(0, 229, 255, 0.45);
+  box-shadow: inset 0 0 18px rgba(0, 229, 255, 0.14);
+}
+html[data-theme="neon"] .word-slot.is-covered .slot-back {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(157, 107, 255, 0.16), rgba(157, 107, 255, 0.16) 8px,
+    rgba(14, 11, 34, 0.92) 8px, rgba(14, 11, 34, 0.92) 16px
+  );
+  color: #00E5FF;
+  text-shadow: 0 0 10px rgba(0, 229, 255, 0.7);
+}
+html[data-theme="neon"] .word-slot.is-covered .slot-back-num {
+  color: #FFD166;
+  text-shadow: none;
+}
+
+/* bakery 法式烘焙手账卡背：草莓粉条纹手账贴纸背板 */
+html[data-theme="bakery"] .word-slot.is-covered {
+  background: #FDE7EC;
+  border: 1.5px dashed #E86F88;
+  box-shadow: 0 3px 8px rgba(122, 85, 58, 0.08);
+}
+html[data-theme="bakery"] .word-slot.is-covered .slot-back {
+  background: repeating-linear-gradient(
+    -45deg,
+    #FDE7EC, #FDE7EC 9px,
+    #FFF7EE 9px, #FFF7EE 18px
+  );
+  color: #D45873;
+}
+html[data-theme="bakery"] .word-slot.is-covered .slot-back-num {
+  color: #8C5E48;
+}
+
+/* 正在提问的卡背高亮提示（方便大家看到正在考哪一号格子） */
+.word-slot.is-covered.is-focus-q {
+  border-color: var(--accent) !important;
+  transform: scale(1.04);
+  box-shadow: 0 0 0 4px var(--accent-soft), var(--card-shadow-sm);
+  z-index: 2;
+}
+
+/* 已翻开揭晓的题目卡片（标记当前这道题答案已经出来） */
+.word-slot.is-revealed {
+  border-color: var(--ok) !important;
+  background: var(--ok-soft) !important;
+}
+html[data-theme="pop"] .word-slot.is-revealed {
+  background: #D6F8F0 !important;
+  border-color: #231942 !important;
+  box-shadow: 3px 3px 0 #1EC9A8 !important;
+}
+html[data-theme="neon"] .word-slot.is-revealed {
+  background: rgba(46, 229, 157, 0.16) !important;
+  border-color: #2EE59D !important;
+  box-shadow: 0 0 16px rgba(46, 229, 157, 0.35) !important;
+}
+html[data-theme="bakery"] .word-slot.is-revealed {
+  background: #E2F5EC !important;
+  border-color: #5BB98C !important;
+}
+
+/* 翻牌揭晓瞬间 3D 翻转动画 */
+.word-slot.just-flipped {
+  animation: slotFlipReveal .42s cubic-bezier(.22, 1.35, .36, 1);
+}
+@keyframes slotFlipReveal {
+  0% { transform: perspective(500px) rotateY(-85deg) scale(0.92); opacity: 0.5; }
+  65% { transform: perspective(500px) rotateY(8deg) scale(1.06); opacity: 1; }
+  100% { transform: perspective(500px) rotateY(0deg) scale(1); opacity: 1; }
 }
 html[data-theme="pop"] .word-slot {
   background: #FFFDF5;

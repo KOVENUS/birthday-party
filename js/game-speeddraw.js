@@ -1,8 +1,8 @@
 /* ============================================================
-   画图速记：词语轮播（每 X 秒闪一个词）→ 随机出题（舞台展示）
-   - 可「隐藏题板」：投屏时只保留提词舞台，不暴露全部词语
-   - 随机出题 / 显示答案 都直接显示在舞台上（不再单独占一行）
-   - 随机出题在当前词库内不重复，抽完一轮后自动重置
+   画图速记：词语轮播（每 X 秒闪一个词）→ 随机出题（舞台展示 + 卡牌翻面）
+   - 可「隐藏题板」：保留完整题板网格，每张词语卡翻面为符合主题风格的卡背（仅露出序号与神秘纹样）
+   - 随机出题：在当前词库内不重复；点「显示答案」时，提词舞台直接大字显示答案（不保留「第几个是什么」提纲），
+     同时题板上对应的那一张卡背自动翻转露出词语，直观标记该题已揭晓
    词库在 js/data.js 的 wordBank；支持改词（✎）与词库替换（⇄）
    ============================================================ */
 (function () {
@@ -13,9 +13,10 @@
     playing: false,
     idx: -1,
     timer: null,
-    question: null,   // { pos, shown }
-    asked: {},        // 当前轮的出题记录，用于不重复
-    gridHidden: false
+    question: null,    // { pos, shown }
+    asked: {},         // 当前轮已抽过的题目索引（保证不重复）
+    revealedSet: {},   // 当前轮已在题板上翻开揭晓的题目索引
+    gridHidden: false  // 是否盖住题板（翻至卡背）
   };
   var els = {};
 
@@ -113,6 +114,7 @@
     state.playing = false;
     state.idx = -1;
     state.asked = {};
+    state.revealedSet = {};
     clearQuestion();
     els.start.textContent = '▶ 开始轮播';
     els.start.disabled = false;
@@ -129,6 +131,7 @@
     state.playing = false;
     state.idx = -1;
     state.asked = {};
+    state.revealedSet = {};
     clearQuestion();
     els.start.textContent = '▶ 开始轮播';
     els.start.disabled = false;
@@ -137,24 +140,45 @@
     setStageIdle('格子已清空，点「换一批词」填充');
   }
 
-  /* ---------- 渲染 ---------- */
+  /* ---------- 渲染（支持卡背盖住 + 单卡翻开揭晓） ---------- */
   function renderGrid() {
     var n = state.words.length || getCount();
     els.grid.innerHTML = '';
     for (var i = 0; i < n; i++) {
       var word = state.words[i] || '';
+      var isCovered = !!(word && state.gridHidden && !state.revealedSet[i]);
+      var isRevealed = !!(word && state.revealedSet[i]);
+      var isCurrentQ = !!(state.question && state.question.pos === i);
+
+      var cls = 'word-slot'
+        + (i === state.idx ? ' active' : '')
+        + (word ? '' : ' empty')
+        + (isCovered ? ' is-covered' : '')
+        + (isRevealed ? ' is-revealed' : '')
+        + (isCurrentQ ? ' is-focus-q' : '');
+
       var slot = document.createElement('div');
-      slot.className = 'word-slot' + (i === state.idx ? ' active' : '') + (word ? '' : ' empty');
+      slot.className = cls;
       slot.dataset.i = i;
+
       var mini = word
         ? '<span class="mini-actions">'
           + '<button class="mini-btn js-edit" title="修改这个词">✎</button>'
           + '<button class="mini-btn js-replace" title="从词库随机替换">⇄</button>'
           + '</span>'
         : '';
+
+      var backHtml = word
+        ? '<span class="slot-back" aria-hidden="true">'
+          + '<span class="slot-back-num">#' + (i + 1) + '</span>'
+          + '<span class="slot-back-mark">?</span>'
+          + '</span>'
+        : '';
+
       slot.innerHTML = '<span class="idx">' + (i + 1) + '</span>'
         + '<span class="w">' + (word ? esc(word) : '') + '</span>'
-        + mini;
+        + mini
+        + backHtml;
       els.grid.appendChild(slot);
     }
   }
@@ -175,11 +199,18 @@
     els.bar.style.width = '0%';
   }
 
-  /* ---------- 隐藏 / 显示题板（投屏防剧透） ---------- */
+  /* ---------- 盖住 / 显示题板（卡背遮盖，不收起网格） ---------- */
   function toggleGrid() {
     state.gridHidden = !state.gridHidden;
-    els.grid.classList.toggle('is-hidden', state.gridHidden);
+    if (state.gridHidden) {
+      /* 重新盖住题板时，全部未翻开卡扣回背面；保留当前已展示的那道题可单独翻开 */
+      state.revealedSet = {};
+      if (state.question && state.question.shown) {
+        state.revealedSet[state.question.pos] = true;
+      }
+    }
     if (els.toggleGrid) els.toggleGrid.textContent = state.gridHidden ? '显示题板' : '隐藏题板';
+    renderGrid();
     playSfx('switch');
   }
 
@@ -193,6 +224,7 @@
     els.start.disabled = true;
     els.pauseBtn.disabled = false;
     els.pauseBtn.textContent = '⏸ 暂停';
+    renderGrid();
     nextStep();
   }
 
@@ -247,7 +279,7 @@
     els.stageWord.classList.add('idle');
   }
 
-  /* ---------- 出题（舞台上展示，且当前词库内不重复） ---------- */
+  /* ---------- 出题（舞台上展示，当前词库内不重复） ---------- */
   function askQuestion() {
     if (!state.words.length) {
       showAlert('当前题板还是空的，先点「换一批词」把词填满再出题吧！', { title: '先填充词语', icon: 'speeddraw' });
@@ -260,7 +292,8 @@
       if (!state.asked[i]) remaining.push(i);
     }
     if (!remaining.length) {
-      state.asked = {}; /* 一轮抽完，自动重置 */
+      state.asked = {};
+      state.revealedSet = {};
       for (var k = 0; k < state.words.length; k++) remaining.push(k);
     }
     var pos = remaining[Math.floor(Math.random() * remaining.length)];
@@ -268,6 +301,7 @@
     state.question = { pos: pos, shown: false };
     playSfx('switch');
     renderQuestion();
+    renderGrid();
   }
 
   function renderQuestion() {
@@ -279,12 +313,11 @@
     els.stageWord.classList.remove('idle');
     els.stageWord.classList.remove('flash');
     els.stageWord.classList.add('question');
-    var head = '第 ' + (q.pos + 1) + ' 个是什么？';
     if (q.shown) {
-      els.stageWord.innerHTML = '<span class="q-ask">' + esc(head) + '</span>'
-        + '<span class="q-answer">' + esc(state.words[q.pos]) + '</span>';
+      /* 展示答案时：直接大字展示答案本身，不再保留「第几个是什么」提纲 */
+      els.stageWord.innerHTML = '<span class="q-answer">' + esc(state.words[q.pos]) + '</span>';
     } else {
-      els.stageWord.innerHTML = '<span class="q-ask">' + esc(head) + '</span>';
+      els.stageWord.innerHTML = '<span class="q-ask">第 ' + (q.pos + 1) + ' 个是什么？</span>';
     }
     els.showAnswer.hidden = false;
     els.showAnswer.textContent = q.shown ? '隐藏答案' : '显示答案';
@@ -295,14 +328,30 @@
   function toggleAnswer() {
     if (!state.question) return;
     state.question.shown = !state.question.shown;
+    if (state.question.shown) {
+      /* 揭晓答案：把对应题目的背板翻开露出词语，标记已出答案 */
+      state.revealedSet[state.question.pos] = true;
+    } else {
+      delete state.revealedSet[state.question.pos];
+    }
     playSfx(state.question.shown ? 'reveal' : 'switch');
     renderQuestion();
+    renderGrid();
+    /* 给刚翻开的卡片触发一次翻牌动画 */
+    if (state.question.shown) {
+      var flipped = els.grid.querySelector('.word-slot[data-i="' + state.question.pos + '"]');
+      if (flipped) {
+        flipped.classList.add('just-flipped');
+        setTimeout(function () { flipped.classList.remove('just-flipped'); }, 450);
+      }
+    }
   }
 
   /* ---------- 改词 / 替换 ---------- */
   function onGridClick(e) {
     var slot = e.target.closest('.word-slot');
     if (!slot || !state.words.length) return;
+    if (slot.classList.contains('is-covered')) return; /* 盖住状态不允许误点编辑 */
     var i = Number(slot.dataset.i);
     if (isNaN(i) || i >= state.words.length) return;
 
@@ -324,6 +373,7 @@
         }
         state.words[i] = nw;
         state.asked = {};
+        state.revealedSet = {};
         renderGrid();
         renderActiveSlot();
       });
@@ -332,6 +382,7 @@
       if (!pool.length) return;
       state.words[i] = pool[Math.floor(Math.random() * pool.length)];
       state.asked = {};
+      state.revealedSet = {};
       playSfx('switch');
       renderGrid();
       renderActiveSlot();
