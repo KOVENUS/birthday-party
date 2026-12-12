@@ -18,7 +18,7 @@
 
   /* 模块在「模块管理」里的中文名 */
   var MODULE_LABELS = {
-    logo: 'Logo 脑力挑战',
+    logo: '真假Logo',
     quiz: '知识问答',
     celeb: '人物 QUIZ',
     speeddraw: '画图速记',

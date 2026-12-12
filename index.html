@@ -18,8 +18,8 @@
     } catch (e) {}
   })();
 </script>
-<link rel="stylesheet" href="css/themes.css?v=20261212e">
-<link rel="stylesheet" href="css/style.css?v=20261212e">
+<link rel="stylesheet" href="css/themes.css?v=20261212f">
+<link rel="stylesheet" href="css/style.css?v=20261212f">
 </head>
 <body>
 
@@ -38,7 +38,7 @@
   <div class="party-bar-inner">
     <div class="bar-nav" role="tablist" aria-label="游戏模块导航">
       <button type="button" class="nav-pill is-active" data-target="logo">
-        <span class="pill-ico" data-theme-icon="logo"></span><span>Logo 挑战</span>
+        <span class="pill-ico" data-theme-icon="logo"></span><span>真假Logo</span>
       </button>
       <button type="button" class="nav-pill" data-target="quiz">
         <span class="pill-ico" data-theme-icon="quiz"></span><span>知识问答</span>
@@ -149,6 +149,18 @@
   <span class="spy-manage-tab-label">管理台</span>
 </button>
 
+<!-- 抽卧底大转盘入口（默认隐藏，点击需密码才展示） -->
+<button type="button" class="spy-manage-tab spy-wheel-tab" id="spy-wheel-tab" title="抽卧底大转盘（需输入密码展示）" aria-label="打开抽卧底大转盘">
+  <span class="spy-manage-tab-ico" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="8.5"/>
+      <path d="M12 3.5v8.5M12 12l5.6 3.2M12 12L6.4 15.2M12 12l2.6 8"/>
+      <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>
+    </svg>
+  </span>
+  <span class="spy-manage-tab-label">抽卧底</span>
+</button>
+
 <main id="main-sections">
 
   <!-- ============ 真假 Logo ============ -->
@@ -157,7 +169,7 @@
     <div class="card-head">
       <span class="drag-handle" title="按住拖动调整顺序" data-ui-icon="grip"></span>
       <span class="card-icon-badge" data-theme-icon="logo" aria-hidden="true"></span>
-      <h2>Logo 脑力挑战</h2>
+      <h2>真假Logo</h2>
       <span class="head-tip" id="logo-cat">常见品牌</span>
       <div class="logo-mode-switch" role="group" aria-label="题库范围">
         <button type="button" class="logo-mode-btn is-active" data-logo-mode="all">全部</button>
@@ -361,13 +373,13 @@
 <script src="js/data-logos.js?v=20261212"></script>
 <script src="js/data.js?v=20261212"></script>
 <script src="js/data-celeb.js?v=20261212e"></script>
-<script src="js/theme-ui.js?v=20261212e"></script>
+<script src="js/theme-ui.js?v=20261212f"></script>
 <script src="js/players.js?v=20261212"></script>
 <script src="js/game-logo.js?v=20261212"></script>
 <script src="js/game-quiz.js?v=20261212"></script>
 <script src="js/game-puzzle.js?v=20261212"></script>
 <script src="js/game-speeddraw.js?v=20261212c"></script>
-<script src="js/extras.js?v=20261212e"></script>
+<script src="js/extras.js?v=20261212f"></script>
 <script src="js/app.js?v=20261212b"></script>
 </body>
 </html>

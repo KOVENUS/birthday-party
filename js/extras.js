@@ -357,7 +357,7 @@
     siteTitle: '老哆老泥诞辰日',
     siteSub: 'HAPPY BIRTHDAY · 团建派对游戏秀',
     modules: {
-      logo: 'Logo 脑力挑战',
+      logo: '真假Logo',
       quiz: '知识问答',
       celeb: '人物 QUIZ',
       speeddraw: '画图速记',
@@ -396,6 +396,8 @@
         }
       }
     } catch (e) { /* 忽略 */ }
+    /* 旧默认名迁移：把历史遗留的 "Logo 脑力挑战" 视为未改名，更新为 "真假Logo" */
+    if (def.modules.logo === 'Logo 脑力挑战' || def.modules.logo === 'Logo 挑战') def.modules.logo = '真假Logo';
     return def;
   }
 
@@ -429,7 +431,7 @@
   }
 
   function loadSpy() {
-    var def = { sel: { 0: [], 1: [] }, targetCount: { 0: 1, 1: 1 } };
+    var def = { sel: { 0: [], 1: [] }, targetCount: { 0: 1, 1: 1 }, rules: defaultRules() };
     try {
       var raw = localStorage.getItem(SPY_KEY);
       if (raw) {
@@ -447,10 +449,23 @@
             def.targetCount[0] = parseCount(s.targetCount[0], 1);
             def.targetCount[1] = parseCount(s.targetCount[1], 1);
           }
+          if (s.rules && typeof s.rules === 'object') {
+            def.rules.noRepeat = s.rules.noRepeat !== false;
+            def.rules.noDraw = Array.isArray(s.rules.noDraw) ? s.rules.noDraw.map(String) : [];
+            def.rules.drawn = Array.isArray(s.rules.drawn) ? s.rules.drawn.map(String) : [];
+            if (Array.isArray(s.rules.pairs)) {
+              def.rules.pairs = s.rules.pairs
+                .filter(function (p) { return Array.isArray(p) && p.length === 2 && p[0] && p[1] && String(p[0]) !== String(p[1]); })
+                .map(function (p) { return [String(p[0]), String(p[1])]; });
+            }
+          }
         }
       }
     } catch (e) { /* 忽略 */ }
     return def;
+  }
+  function defaultRules() {
+    return { noRepeat: true, noDraw: [], drawn: [], pairs: [] };
   }
   function saveSpy() {
     try { localStorage.setItem(SPY_KEY, JSON.stringify(spyState)); } catch (e) { /* 忽略 */ }
@@ -485,6 +500,14 @@
     var top = Math.max(minTop, Math.min(maxTop, desiredTop));
     tab.style.top = top + 'px';
     tab.classList.add('is-positioned');
+
+    /* 抽卧底转盘入口跟随管理台浮标正下方 */
+    var wtab = document.getElementById('spy-wheel-tab');
+    if (wtab) {
+      wtab.style.left = tab.style.left;
+      var baseTop = parseFloat(tab.style.top) || top;
+      wtab.style.top = (baseTop + (tab.offsetHeight || 64) + 10) + 'px';
+    }
   }
 
   function buildSpyTeamsHtml() {
@@ -559,6 +582,68 @@
     return html;
   }
 
+  /* ---------- 抽卧底规则（仅管理台可见） ---------- */
+  function allPlayersFlat() {
+    var teams = (window.Players && Players.getTeams && Players.getTeams()) || [];
+    var out = [];
+    [0, 1].forEach(function (ti) {
+      var team = teams[ti] || {};
+      (team.players || []).forEach(function (p) {
+        out.push({ id: p.id, name: p.name, team: ti, teamName: team.name });
+      });
+    });
+    return out;
+  }
+  function playerNameById(id) {
+    var flat = allPlayersFlat();
+    for (var i = 0; i < flat.length; i++) if (flat[i].id === id) return flat[i].name;
+    return '(已删除)';
+  }
+  function buildWheelRulesHtml() {
+    var rules = spyState.rules || defaultRules();
+    var flat = allPlayersFlat();
+    if (!flat.length) return '<p class="spy-empty">还没有玩家，先去「队伍与计分」添加</p>';
+
+    var chipHtml = flat.map(function (p) {
+      var off = rules.noDraw.indexOf(p.id) !== -1;
+      return '<button type="button" class="wr-chip' + (off ? ' is-off' : '') + '" data-id="' + p.id + '">'
+        + esc(p.name) + (off ? ' 🚫' : '') + '</button>';
+    }).join('');
+
+    var optA = '<option value="">选择 A</option>' + flat.map(function (p) {
+      return '<option value="' + p.id + '">' + esc((p.team === 0 ? 'A·' : 'B·') + p.name) + '</option>';
+    }).join('');
+    var optB = '<option value="">选择 B</option>' + flat.map(function (p) {
+      return '<option value="' + p.id + '">' + esc((p.team === 0 ? 'A·' : 'B·') + p.name) + '</option>';
+    }).join('');
+
+    var pairsHtml = (rules.pairs || []).length
+      ? (rules.pairs || []).map(function (pair, i) {
+          return '<span class="wr-pair">' + esc(playerNameById(pair[0])) + ' ⇎ ' + esc(playerNameById(pair[1]))
+            + '<button type="button" class="wr-pair-del js-wr-delpair" data-i="' + i + '" title="删除">✕</button></span>';
+        }).join('')
+      : '<span class="wr-empty">还没有互斥关系</span>';
+
+    return ''
+      + '<label class="wr-toggle"><input type="checkbox" class="js-wr-norepeat"' + (rules.noRepeat ? ' checked' : '') + '> 不重复抽取（同一个人本轮只被抽中一次）</label>'
+      + '<div class="wr-block">'
+      + '  <div class="wr-block-title">禁抽名单 <span>（点选后此人不会被抽为卧底）</span></div>'
+      + '  <div class="wr-chips">' + chipHtml + '</div>'
+      + '</div>'
+      + '<div class="wr-block">'
+      + '  <div class="wr-block-title">互斥关系 <span>（抽中其一，则另一个本轮不可再被抽中）</span></div>'
+      + '  <div class="wr-pair-add">'
+      + '    <select class="js-wr-a num-input">' + optA + '</select>'
+      + '    <span class="wr-x">互斥</span>'
+      + '    <select class="js-wr-b num-input">' + optB + '</select>'
+      + '    <button type="button" class="btn btn--ghost btn--sm js-wr-addpair">＋ 添加</button>'
+      + '  </div>'
+      + '  <div class="wr-pairs">' + pairsHtml + '</div>'
+      + '</div>'
+      + '<div class="wr-drawn">已抽记录：<b>' + (rules.drawn || []).length + '</b> 人'
+      + '  <button type="button" class="btn btn--ghost btn--sm js-wr-reset">重置已抽</button></div>';
+  }
+
   function buildTitlesSectionHtml() {
     var modRows = MODULE_ORDER_FOR_TITLES.map(function (k) {
       return '<label class="mgr-title-field">'
@@ -612,6 +697,14 @@
       + '  </div>'
       + '  <div id="spy-mgr-body"></div>'
       + '</div>'
+      + '<div class="mgr-section">'
+      + '  <div class="mgr-section-head">'
+      + '    <span class="mgr-section-num">3</span>'
+      + '    <h4 class="mgr-section-title">抽卧底规则</h4>'
+      + '    <span class="mgr-section-sub">仅本密码管理台可见 · 玩家无感知</span>'
+      + '  </div>'
+      + '  <div id="spy-rules-body"></div>'
+      + '</div>'
       + '</div>'
       + '<div class="party-modal-actions"><button type="button" class="btn js-spy-done">保存并关闭</button></div>'
       + '</div>';
@@ -635,6 +728,61 @@
       spyBody.innerHTML = buildSpyTeamsHtml();
     }
     refreshSpyBody();
+
+    /* 抽卧底规则渲染 + 绑定 */
+    var rulesBody = ov.querySelector('#spy-rules-body');
+    function refreshRulesBody() {
+      if (!rulesBody) return;
+      rulesBody.innerHTML = buildWheelRulesHtml();
+    }
+    refreshRulesBody();
+    if (rulesBody) {
+      rulesBody.addEventListener('change', function (e) {
+        if (!e.target.classList.contains('js-wr-norepeat')) return;
+        if (!spyState.rules) spyState.rules = defaultRules();
+        spyState.rules.noRepeat = e.target.checked;
+        saveSpy();
+        playSfx('switch');
+      });
+      rulesBody.addEventListener('click', function (e) {
+        if (!spyState.rules) spyState.rules = defaultRules();
+        var chip = e.target.closest('.wr-chip');
+        if (chip) {
+          var id = chip.dataset.id;
+          var arr = spyState.rules.noDraw;
+          var idx = arr.indexOf(id);
+          if (idx === -1) arr.push(id); else arr.splice(idx, 1);
+          saveSpy(); playSfx('switch'); refreshRulesBody();
+          return;
+        }
+        if (e.target.closest('.js-wr-addpair')) {
+          var selA = rulesBody.querySelector('.js-wr-a');
+          var selB = rulesBody.querySelector('.js-wr-b');
+          var a = selA && selA.value, b = selB && selB.value;
+          if (!a || !b) { flashTip('请先选择两个玩家'); return; }
+          if (a === b) { flashTip('不能选择同一个人'); return; }
+          var dup = spyState.rules.pairs.some(function (p) {
+            return (p[0] === a && p[1] === b) || (p[0] === b && p[1] === a);
+          });
+          if (dup) { flashTip('这对互斥关系已存在'); return; }
+          spyState.rules.pairs.push([a, b]);
+          saveSpy(); playSfx('switch'); refreshRulesBody();
+          return;
+        }
+        var delBtn = e.target.closest('.js-wr-delpair');
+        if (delBtn) {
+          var pi = Number(delBtn.dataset.i);
+          spyState.rules.pairs.splice(pi, 1);
+          saveSpy(); playSfx('switch'); refreshRulesBody();
+          return;
+        }
+        if (e.target.closest('.js-wr-reset')) {
+          spyState.rules.drawn = [];
+          saveSpy(); playSfx('switch'); refreshRulesBody(); flashTip('已重置抽卧底记录');
+          return;
+        }
+      });
+    }
 
     /* 实时保存修改的主标题与各模块名称 */
     function readTitlesFromInputs() {
@@ -818,6 +966,182 @@
     });
   }
 
+  /* ============================================================
+     抽卧底大转盘（默认隐藏，展示需密码；遵循管理台规则）
+     ============================================================ */
+  var wheelOverlay = null;
+  var wheelRotation = 0;
+  var wheelBusy = false;
+
+  function partnersOf(id) {
+    var out = [];
+    (spyState.rules && spyState.rules.pairs || []).forEach(function (p) {
+      if (p[0] === id) out.push(p[1]);
+      else if (p[1] === id) out.push(p[0]);
+    });
+    return out;
+  }
+  function wheelEligible() {
+    var rules = spyState.rules || defaultRules();
+    var drawn = rules.drawn || [];
+    return allPlayersFlat().filter(function (p) {
+      if (rules.noDraw.indexOf(p.id) !== -1) return false;
+      if (rules.noRepeat && drawn.indexOf(p.id) !== -1) return false;
+      var partners = partnersOf(p.id);
+      for (var i = 0; i < partners.length; i++) {
+        if (drawn.indexOf(partners[i]) !== -1) return false;
+      }
+      return true;
+    });
+  }
+
+  var WHEEL_COLORS = ['#FF4D5A', '#FFD13B', '#2D8CFF', '#1EC9A8', '#8B5CF6', '#FF9F1C', '#00C2D1', '#F04E98'];
+
+  function SpyWheelIsOpen() { return !!wheelOverlay && !wheelOverlay.hidden; }
+
+  function SpyWheelClose() {
+    if (!wheelOverlay) return;
+    var ov = wheelOverlay;
+    ov.classList.remove('is-open');
+    setTimeout(function () { ov.hidden = true; if (wheelOverlay === ov) { ov.remove(); wheelOverlay = null; } }, 180);
+  }
+
+  function SpyWheelOpen() {
+    if (wheelOverlay) { wheelOverlay.remove(); wheelOverlay = null; }
+    wheelRotation = 0; wheelBusy = false;
+
+    var ov = document.createElement('div');
+    ov.className = 'wheel-overlay';
+    ov.hidden = true;
+    ov.innerHTML =
+      '<div class="wheel-card">'
+      + '<button type="button" class="wheel-close js-wheel-close" aria-label="隐藏转盘">✕ 隐藏</button>'
+      + '<h3 class="wheel-title">🎯 抽卧底大转盘</h3>'
+      + '<div class="wheel-stage">'
+      + '  <div class="wheel-pointer" aria-hidden="true"></div>'
+      + '  <div class="wheel-disc" id="wheel-disc"></div>'
+      + '  <div class="wheel-hub" aria-hidden="true">GO</div>'
+      + '</div>'
+      + '<div class="wheel-result" id="wheel-result"></div>'
+      + '<div class="wheel-controls">'
+      + '  <button type="button" class="btn btn--lottery wheel-spin" id="wheel-spin">开始抽取</button>'
+      + '</div>'
+      + '<p class="wheel-note">本转盘已按管理台规则（禁抽 / 互斥 / 不重复）过滤，玩家看不到具体规则。</p>'
+      + '</div>';
+    document.body.appendChild(ov);
+    wheelOverlay = ov;
+
+    var disc = ov.querySelector('#wheel-disc');
+    var resultEl = ov.querySelector('#wheel-result');
+    var spinBtn = ov.querySelector('#wheel-spin');
+
+    function paintWheel(eligible) {
+      var n = eligible.length;
+      if (!n) {
+        disc.innerHTML = '<div class="wheel-empty">暂无可抽取的候选人<br><span>请检查禁抽名单 / 已抽记录，或去管理台重置</span></div>';
+        disc.style.background = 'var(--surface-alt)';
+        spinBtn.disabled = true;
+        return;
+      }
+      spinBtn.disabled = false;
+      var seg = 360 / n;
+      var stops = [];
+      for (var i = 0; i < n; i++) {
+        var c = WHEEL_COLORS[i % WHEEL_COLORS.length];
+        stops.push(c + ' ' + (i * seg) + 'deg ' + ((i + 1) * seg) + 'deg');
+      }
+      disc.style.background = 'conic-gradient(from 0deg, ' + stops.join(', ') + ')';
+      /* 标签：按转盘尺寸算半径，把名字摆到对应扇区 */
+      var labelsHtml = '';
+      var radiusPx = Math.max(70, Math.round((disc.offsetWidth || 360) * 0.33));
+      eligible.forEach(function (p, i) {
+        var angle = i * seg + seg / 2;
+        labelsHtml += '<span class="wheel-label" style="transform:translate(-50%,-50%) rotate(' + angle + 'deg) translateY(-' + radiusPx + 'px) rotate(' + (-angle) + 'deg)">'
+          + '<b>' + esc(p.name) + '</b><i>' + (p.team === 0 ? 'A队' : 'B队') + '</i></span>';
+      });
+      var labelWrap = document.createElement('div');
+      labelWrap.className = 'wheel-labels';
+      labelWrap.innerHTML = labelsHtml;
+      /* 保留 disc 背景，把旧 labels 清掉再放新 */
+      var oldL = disc.querySelector('.wheel-labels');
+      if (oldL) oldL.remove();
+      disc.appendChild(labelWrap);
+      return { seg: seg, n: n };
+    }
+
+    function doSpin() {
+      if (wheelBusy) return;
+      var eligible = wheelEligible();
+      var meta = paintWheel(eligible);
+      if (!meta || !meta.n) return;
+      wheelBusy = true;
+      spinBtn.disabled = true;
+      resultEl.textContent = '';
+      resultEl.className = 'wheel-result';
+
+      var winnerIdx = Math.floor(Math.random() * meta.n);
+      var winner = eligible[winnerIdx];
+      var seg = meta.seg;
+      var center = winnerIdx * seg + seg / 2;
+      var jitter = (Math.random() - 0.5) * seg * 0.6;
+      var targetMod = (360 - center + jitter) % 360;
+      if (targetMod < 0) targetMod += 360;
+      var base = wheelRotation;
+      var turns = 6;
+      var finalRot = base - (base % 360) + turns * 360 + targetMod;
+      wheelRotation = finalRot;
+      disc.style.transition = 'transform 4.2s cubic-bezier(.16,.72,.14,1)';
+      disc.style.transform = 'rotate(' + finalRot + 'deg)';
+      playSfx('tick');
+
+      setTimeout(function () {
+        wheelBusy = false;
+        spinBtn.disabled = false;
+        /* 记录 & 标记卧底 */
+        if (!spyState.rules) spyState.rules = defaultRules();
+        if (spyState.rules.noRepeat && spyState.rules.drawn.indexOf(winner.id) === -1) {
+          spyState.rules.drawn.push(winner.id);
+        }
+        if (spyState.sel[winner.team].indexOf(winner.id) === -1) {
+          spyState.sel[winner.team].push(winner.id);
+        }
+        saveSpy();
+        resultEl.className = 'wheel-result is-win';
+        resultEl.innerHTML = '<span class="wr-win-label">本回合卧底</span>'
+          + '<span class="wr-win-name">' + esc(winner.name) + '</span>'
+          + '<span class="wr-win-team">' + (winner.team === 0 ? '老哆队 / A 队' : '老泥队 / B 队') + '</span>';
+        playSfx('reveal');
+        if (window.App && App.confetti) { try { App.confetti(); } catch (e) {} }
+      }, 4300);
+    }
+
+    var init = paintWheel(wheelEligible());
+
+    spinBtn.addEventListener('click', doSpin);
+    ov.querySelector('.js-wheel-close').addEventListener('click', function () { playSfx('switch'); SpyWheelClose(); });
+    ov.addEventListener('click', function (e) { if (e.target === ov) SpyWheelClose(); });
+
+    ov.hidden = false;
+    void ov.offsetWidth;
+    ov.classList.add('is-open');
+  }
+
+  /* 展示/隐藏转盘：展示需密码，隐藏直接收起；默认隐藏 */
+  function toggleSpyWheel() {
+    if (SpyWheelIsOpen()) { SpyWheelClose(); return; }
+    if (!window.PartyUI || !PartyUI.modal) { SpyWheelOpen(); return; }
+    PartyUI.modal.prompt('展示抽卧底转盘需要密码：', '', {
+      title: '抽卧底 · 身份验证', password: true, placeholder: '输入密码', okText: '展示', cancelText: '取消', icon: 'players'
+    }).then(function (pw) {
+      if (pw === null) return;
+      if (String(pw).trim() === SPY_PASSWORD) {
+        SpyWheelOpen();
+      } else {
+        PartyUI.modal.alert('密码不正确，无法展示转盘。', { title: '密码错误', icon: 'players' });
+      }
+    });
+  }
+
   var SpyPanel = {
     init: function () {
       applyTitlesToDom();
@@ -825,6 +1149,11 @@
       if (tab && !tab.dataset.bound) {
         tab.dataset.bound = '1';
         tab.addEventListener('click', function () { playSfx('switch'); requestSpyManager(); });
+      }
+      var wtab = document.getElementById('spy-wheel-tab');
+      if (wtab && !wtab.dataset.bound) {
+        wtab.dataset.bound = '1';
+        wtab.addEventListener('click', function () { playSfx('switch'); toggleSpyWheel(); });
       }
       placeSpyTab();
       window.addEventListener('resize', placeSpyTab);
