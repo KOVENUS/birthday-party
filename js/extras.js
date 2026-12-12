@@ -72,6 +72,7 @@
               id: String(it.id || ('c' + Math.random().toString(36).slice(2, 8))),
               img: String(it.img || ''),
               answer: String(it.answer || ''),
+              hint: String(it.hint || ''),
               on: it.on !== false
             };
           });
@@ -84,8 +85,26 @@
     try { localStorage.setItem(CELEB_KEY, JSON.stringify(cItems)); return true; }
     catch (e) { return false; }
   }
+  /* 首次进入（从未保存过题库）时，用内置种子题目填充 */
+  function seedCelebIfNeeded() {
+    var seed = window.CELEB_SEED;
+    if (!Array.isArray(seed) || !seed.length) return;
+    var exists = false;
+    try { exists = localStorage.getItem(CELEB_KEY) != null; } catch (e) { exists = false; }
+    if (exists) return;
+    cItems = seed.map(function (s, i) {
+      return {
+        id: 'seed' + i,
+        img: '',
+        answer: String(s.answer || ''),
+        hint: String(s.hint || ''),
+        on: true
+      };
+    });
+    saveCeleb();
+  }
   function activeCeleb() {
-    return cItems.filter(function (it) { return it.on && it.img && it.answer; });
+    return cItems.filter(function (it) { return it.on && it.answer && (it.img || it.hint); });
   }
 
   function celebRender() {
@@ -101,7 +120,15 @@
     if (cIdx >= act.length) cIdx = 0;
     if (cIdx < 0) cIdx = act.length - 1;
     var it = act[cIdx];
-    cEls.frame.innerHTML = '<img class="celeb-img" src="' + it.img + '" alt="猜猜TA是谁">';
+    if (it.img) {
+      cEls.frame.innerHTML = '<img class="celeb-img" src="' + it.img + '" alt="猜猜TA是谁">';
+    } else {
+      /* 无图片的题目：显示「猜猜 TA 是谁」线索卡（内置题库默认用此形态） */
+      cEls.frame.innerHTML = '<div class="celeb-clue">'
+        + '<span class="celeb-clue-q" aria-hidden="true">?</span>'
+        + '<span class="celeb-clue-hint">' + esc(it.hint || '根据提示猜出这位明星') + '</span>'
+        + '</div>';
+    }
     if (cEls.counter) cEls.counter.textContent = (cIdx + 1) + ' / ' + act.length;
     if (cRevealed) {
       cEls.answer.hidden = false;
@@ -198,11 +225,15 @@
         return;
       }
       listEl.innerHTML = cItems.map(function (it, i) {
+        var thumb = it.img
+          ? '<img src="' + it.img + '" alt="">'
+          : '<span class="celeb-cfg-thumb-q" aria-hidden="true">?</span>';
         return '<div class="celeb-cfg-row' + (it.on ? '' : ' is-off') + '" data-i="' + i + '">'
-          + '<div class="celeb-cfg-thumb"><img src="' + it.img + '" alt=""></div>'
+          + '<div class="celeb-cfg-thumb">' + thumb + '</div>'
           + '<div class="celeb-cfg-meta">'
           + '  <button type="button" class="celeb-cfg-ans js-ce-ans" title="点击修改答案">' + (esc(it.answer) || '（未填写答案）') + '</button>'
-          + '  <span class="celeb-cfg-idx">第 ' + (i + 1) + ' 题</span>'
+          + '  <button type="button" class="celeb-cfg-hint js-ce-hint" title="点击修改提示线索">' + (it.hint ? ('提示：' + esc(it.hint)) : '＋ 添加提示线索') + '</button>'
+          + '  <span class="celeb-cfg-idx">第 ' + (i + 1) + ' 题' + (it.img ? '' : ' · 线索卡') + '</span>'
           + '</div>'
           + '<div class="celeb-cfg-ops">'
           + '  <label class="celeb-cfg-on"><input type="checkbox" class="js-ce-on"' + (it.on ? ' checked' : '') + '> 保留</label>'
@@ -220,10 +251,18 @@
       var i = Number(row.dataset.i);
       if (e.target.closest('.js-ce-ans')) {
         showPrompt('填写/修改这道题的答案：', cItems[i].answer, {
-          title: '人物答案', placeholder: '例如：周杰伦（可写提示）', maxLength: 30, okText: '保存', icon: 'star'
+          title: '人物答案', placeholder: '例如：周杰伦', maxLength: 30, okText: '保存', icon: 'star'
         }).then(function (v) {
           if (v == null) return;
           cItems[i].answer = String(v).trim();
+          saveCeleb(); renderList(); celebRender();
+        });
+      } else if (e.target.closest('.js-ce-hint')) {
+        showPrompt('填写/修改这道题的提示线索：', cItems[i].hint || '', {
+          title: '提示线索', placeholder: '例如：华语天王，爱喝奶茶', maxLength: 40, okText: '保存', icon: 'star'
+        }).then(function (v) {
+          if (v == null) return;
+          cItems[i].hint = String(v).trim();
           saveCeleb(); renderList(); celebRender();
         });
       } else if (e.target.closest('.js-ce-up')) {
@@ -257,7 +296,7 @@
             icon: 'star'
           }).then(function (ans) {
             if (ans == null || !String(ans).trim()) return;
-            cItems.push({ id: 'c' + Date.now().toString(36), img: dataUrl, answer: String(ans).trim(), on: true });
+            cItems.push({ id: 'c' + Date.now().toString(36), img: dataUrl, answer: String(ans).trim(), hint: '', on: true });
             var ok = saveCeleb();
             renderList(); celebRender();
             if (!ok) showAlert('本地存储空间不足，图片可能无法保存，建议减少题目数量或换更小的图片。', { title: '存储空间不足' });
@@ -288,6 +327,7 @@
       cEls.reveal = document.getElementById('celeb-reveal');
       if (!cEls.frame) return;
       cItems = loadCeleb();
+      seedCelebIfNeeded();
       cIdx = 0; cRevealed = false;
       cEls.prev = document.getElementById('celeb-prev');
       cEls.next = document.getElementById('celeb-next');

@@ -446,6 +446,28 @@
       var isCur = pills[i].getAttribute('data-target') === key;
       pills[i].classList.toggle('is-active', isCur);
       pills[i].setAttribute('aria-current', isCur ? 'true' : 'false');
+      if (isCur) scrollPillIntoView(pills[i]);
+    }
+  }
+
+  /* 导航超宽时切换渐隐提示类 */
+  function updateNavOverflow() {
+    var nav = document.querySelector('.bar-nav');
+    if (!nav) return;
+    nav.classList.toggle('is-overflow', nav.scrollWidth > nav.clientWidth + 1);
+  }
+
+  /* 单行可滚动导航：把当前激活胶囊滚动到可视范围内 */
+  function scrollPillIntoView(pill) {
+    var nav = pill.parentNode;
+    if (!nav || nav.scrollWidth <= nav.clientWidth + 1) return;
+    var pl = pill.offsetLeft;
+    var pr = pl + pill.offsetWidth;
+    var pad = 12;
+    if (pl - pad < nav.scrollLeft) {
+      nav.scrollLeft = Math.max(0, pl - pad);
+    } else if (pr + pad > nav.scrollLeft + nav.clientWidth) {
+      nav.scrollLeft = pr + pad - nav.clientWidth;
     }
   }
 
@@ -761,6 +783,20 @@
         Sound.play('switch');
       });
     }
+
+    /* 导航区横向滚动：鼠标滚轮转为左右滚动（模块变多时不换行也能找到） */
+    var barNav = document.querySelector('.bar-nav');
+    if (barNav && !barNav.dataset.wheelBound) {
+      barNav.dataset.wheelBound = '1';
+      barNav.addEventListener('wheel', function (e) {
+        if (barNav.scrollWidth <= barNav.clientWidth + 1) return;
+        if (Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+        barNav.scrollLeft += e.deltaY;
+        e.preventDefault();
+      }, { passive: false });
+    }
+    updateNavOverflow();
+    window.addEventListener('resize', updateNavOverflow);
 
     /* 绑定聚焦/全览开关 */
     var modeBtn = document.getElementById('ui-mode-toggle');
