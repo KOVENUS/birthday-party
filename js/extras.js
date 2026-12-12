@@ -453,6 +453,11 @@
             def.rules.noRepeat = s.rules.noRepeat !== false;
             def.rules.noDraw = Array.isArray(s.rules.noDraw) ? s.rules.noDraw.map(String) : [];
             def.rules.drawn = Array.isArray(s.rules.drawn) ? s.rules.drawn.map(String) : [];
+            if (s.rules.numbers && typeof s.rules.numbers === 'object') {
+              var nm = {};
+              Object.keys(s.rules.numbers).forEach(function (k) { nm[String(k)] = parseInt(s.rules.numbers[k], 10) || 0; });
+              def.rules.numbers = nm;
+            }
             if (Array.isArray(s.rules.pairs)) {
               def.rules.pairs = s.rules.pairs
                 .filter(function (p) { return Array.isArray(p) && p.length === 2 && p[0] && p[1] && String(p[0]) !== String(p[1]); })
@@ -465,7 +470,7 @@
     return def;
   }
   function defaultRules() {
-    return { noRepeat: true, noDraw: [], drawn: [], pairs: [] };
+    return { noRepeat: true, noDraw: [], drawn: [], pairs: [], numbers: {} };
   }
   function saveSpy() {
     try { localStorage.setItem(SPY_KEY, JSON.stringify(spyState)); } catch (e) { /* 忽略 */ }
@@ -624,13 +629,22 @@
         }).join('')
       : '<span class="wr-empty">还没有互斥关系</span>';
 
+    var byId = {};
+    var numbers = ensureNumberMap(flat);
+    flat.forEach(function (p) { byId[p.id] = { name: p.name, num: numbers[p.id] || 0 }; });
+    var mapItems = flat.map(function (p) { return { n: numbers[p.id] || 0, name: p.name }; })
+      .sort(function (a, b) { return a.n - b.n; })
+      .map(function (it) { return '<span class="wr-num-item"><b>' + it.n + '</b>' + esc(it.name) + '</span>'; }).join('');
+    var drawnValid = (rules.drawn || []).filter(function (id) { return byId[id]; });
+    var drawnHtml = drawnValid.map(function (id) {
+      return '<span class="wr-drawn-item">第 ' + byId[id].num + ' 号 · ' + esc(byId[id].name) + '</span>';
+    }).join('');
+
     return ''
       + '<label class="wr-toggle"><input type="checkbox" class="js-wr-norepeat"' + (rules.noRepeat ? ' checked' : '') + '> 不重复抽取（同一个人本轮只被抽中一次）</label>'
       + '<div class="wr-block">'
-      + '  <div class="wr-block-title">匿名号码对照 <span>（转盘只显示号码；此对照仅管理台可见，务必保密）</span></div>'
-      + '  <div class="wr-num-map">' + flat.map(function (p, i) {
-          return '<span class="wr-num-item"><b>' + (i + 1) + '</b>' + esc(p.name) + '</span>';
-        }).join('') + '</div>'
+      + '  <div class="wr-block-title">匿名号码对照 <span>（号码与玩家随机打乱对应；转盘只显示号码，此对照仅管理台可见，务必保密）</span></div>'
+      + '  <div class="wr-num-map">' + mapItems + '</div>'
       + '</div>'
       + '<div class="wr-block">'
       + '  <div class="wr-block-title">禁抽名单 <span>（点选后此人不会被抽为卧底）</span></div>'
@@ -646,8 +660,9 @@
       + '  </div>'
       + '  <div class="wr-pairs">' + pairsHtml + '</div>'
       + '</div>'
-      + '<div class="wr-drawn">已抽记录：<b>' + (rules.drawn || []).length + '</b> 人'
-      + '  <button type="button" class="btn btn--ghost btn--sm js-wr-reset">重置已抽</button></div>';
+      + '<div class="wr-drawn">已抽卧底：<b>' + drawnValid.length + '</b> 人'
+      + '  <button type="button" class="btn btn--ghost btn--sm js-wr-reset">重置已抽</button></div>'
+      + (drawnHtml ? '<div class="wr-drawn-list">' + drawnHtml + '</div>' : '<div class="wr-empty">还没有抽出卧底</div>');
   }
 
   function buildTitlesSectionHtml() {
@@ -995,8 +1010,34 @@
     });
   }
 
-  /* 神秘诡谲配色（深紫/墨蓝/暗红交替，金色描边分隔，贴合暗夜氛围） */
-  var WHEEL_COLORS = ['#2A1B54', '#16304A', '#3A1638', '#143240', '#2E2158', '#3A2318', '#243043', '#331B45', '#172A44', '#3A1E2A', '#241E44', '#172F2E'];
+  /* 号码↔玩家：完全随机打乱并持久化，转盘与后台共用同一套映射 */
+  function ensureNumberMap(all) {
+    if (!spyState.rules) spyState.rules = defaultRules();
+    var r = spyState.rules;
+    if (!r.numbers || typeof r.numbers !== 'object') r.numbers = {};
+    var ids = all.map(function (p) { return p.id; });
+    var keys = Object.keys(r.numbers);
+    var ok = (keys.length === ids.length) && ids.every(function (id) { return r.numbers[id] >= 1; });
+    /* 校验：号码必须恰好是 1..N 的一个排列 */
+    if (ok) {
+      var seen = {}, dup = false, maxN = ids.length;
+      ids.forEach(function (id) { var v = r.numbers[id]; if (v < 1 || v > maxN || seen[v]) dup = true; seen[v] = true; });
+      if (dup) ok = false;
+    }
+    if (!ok) {
+      var nums = [];
+      for (var i = 1; i <= ids.length; i++) nums.push(i);
+      for (var k = nums.length - 1; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)); var t = nums[k]; nums[k] = nums[j]; nums[j] = t; }
+      var obj = {};
+      ids.forEach(function (id, idx) { obj[id] = nums[idx]; });
+      r.numbers = obj;
+      saveSpy();
+    }
+    return r.numbers;
+  }
+
+  /* 明快彩虹配色（初始扇区颜色恢复原样） */
+  var WHEEL_COLORS = ['#FF4D5A', '#FF9F1C', '#FFD13B', '#7BD389', '#1EC9A8', '#00C2D1', '#2D8CFF', '#8B5CF6', '#F04E98', '#C86BFF', '#4DD2FF', '#FF7A59'];
 
   /* 神秘卧底剪影（兜帽 + 幽光眼），替代 emoji logo */
   var SPY_HOOD_SVG = '<svg class="spy-hood" viewBox="0 0 64 64" aria-hidden="true">'
@@ -1037,7 +1078,7 @@
       + '<div class="wheel-controls">'
       + '  <button type="button" class="btn btn--lottery wheel-spin" id="wheel-spin">🎲 转动命运之轮</button>'
       + '</div>'
-      + '<p class="wheel-note">全员匿名编号，无人知晓号码归属 —— 只有被命运选中的那位，心知肚明……</p>'
+      + '<p class="wheel-note">全员匿名编号，没人知道号码归属……</p>'
       + '</div>';
     document.body.appendChild(ov);
     wheelOverlay = ov;
@@ -1049,7 +1090,7 @@
 
     var SPY_COLOR = '#0B0716';
 
-    /* 转盘：所有人匿名编号 1..N，每人一块；已抽中为卧底的那块变神秘剪影 */
+    /* 转盘：所有人匿名，显示「打乱后的号码」1..N；已抽中那块变幽光兜帽剪影 */
     function paintWheel() {
       var all = allPlayersFlat();
       var rules = spyState.rules || defaultRules();
@@ -1061,19 +1102,15 @@
         spinBtn.disabled = true;
         return null;
       }
+      var numbers = ensureNumberMap(all);
       var eligible = wheelEligible();
       spinBtn.disabled = eligible.length === 0;
       var seg = 360 / n;
       var stops = [];
-      var divider = 0.7;
       for (var i = 0; i < n; i++) {
         var isSpy = drawn.indexOf(all[i].id) !== -1;
         var c = isSpy ? SPY_COLOR : WHEEL_COLORS[i % WHEEL_COLORS.length];
-        var s0 = i * seg;
-        var s1 = (i + 1) * seg;
-        stops.push(c + ' ' + s0 + 'deg ' + s1 + 'deg');
-        /* 金色细分隔条，让每块清晰分明 */
-        stops.push('rgba(230,200,120,0.55) ' + s1 + 'deg ' + (s1 + divider) + 'deg');
+        stops.push(c + ' ' + (i * seg) + 'deg ' + ((i + 1) * seg) + 'deg');
       }
       disc.style.background = 'conic-gradient(from 0deg, ' + stops.join(', ') + ')';
 
@@ -1082,7 +1119,7 @@
       all.forEach(function (p, i) {
         var isSpy = drawn.indexOf(p.id) !== -1;
         var angle = i * seg + seg / 2;
-        var num = i + 1;
+        var num = numbers[p.id] || (i + 1);
         var inner = isSpy
           ? '<span class="wl-hood">' + SPY_HOOD_SVG + '</span><b class="wl-num">' + num + '</b>'
           : '<b class="wl-num">' + num + '</b><i class="wl-dot">号</i>';
@@ -1095,7 +1132,7 @@
       var oldL = disc.querySelector('.wheel-labels');
       if (oldL) oldL.remove();
       disc.appendChild(labelWrap);
-      return { seg: seg, n: n, all: all };
+      return { seg: seg, n: n, all: all, numbers: numbers };
     }
 
     function doSpin() {
@@ -1111,7 +1148,7 @@
       if (!meta) return;
       var winnerIdx = meta.all.findIndex(function (p) { return p.id === winner.id; });
       if (winnerIdx < 0) winnerIdx = 0;
-      var winnerNum = winnerIdx + 1;
+      var winnerNum = (meta.numbers && meta.numbers[winner.id]) || (winnerIdx + 1);
       wheelBusy = true;
       spinBtn.disabled = true;
       resultEl.textContent = '';
@@ -1130,7 +1167,6 @@
       disc.style.transition = 'transform 5.4s cubic-bezier(.1,.62,.08,1)';
       disc.style.transform = 'rotate(' + finalRot + 'deg)';
       playSfx('tick');
-      /* 悬念音效：多次滴答 */
       var tk = 0;
       var tickTimer = setInterval(function () { tk++; if (tk % 3 === 0) playSfx('tick'); }, 260);
 
@@ -1138,20 +1174,19 @@
         clearInterval(tickTimer);
         stage.classList.remove('is-spinning');
         wheelBusy = false;
-        /* 记录卧底 + 变成神秘剪影（不摘除） */
         if (!spyState.rules) spyState.rules = defaultRules();
         if (spyState.rules.drawn.indexOf(winner.id) === -1) spyState.rules.drawn.push(winner.id);
         if (spyState.sel[winner.team] && spyState.sel[winner.team].indexOf(winner.id) === -1) {
           spyState.sel[winner.team].push(winner.id);
         }
         saveSpy();
-        paintWheel(); /* 让中奖那一块翻成神秘剪影 */
+        paintWheel();
         spinBtn.disabled = wheelEligible().length === 0;
         resultEl.className = 'wheel-result is-win is-mystic';
         resultEl.innerHTML =
           '<span class="wr-win-label">命运已选定 ——</span>'
           + '<span class="wr-win-secret"><b>第 ' + winnerNum + ' 号</b> 成为本回合卧底</span>'
-          + '<span class="wr-win-tip">请悄悄记住你的号码，尽量隐藏任务，配合默契，直到最后再揭晓……</span>';
+          + '<span class="wr-win-tip">请悄悄记住你的号码，隐藏任务，直到最后再揭晓</span>';
         playSfx('reveal');
         if (window.App && App.confetti) { try { App.confetti(); } catch (e) {} }
       }, 5600);
