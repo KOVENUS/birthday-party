@@ -3663,47 +3663,158 @@ html[data-theme="pop"] .celeb-answer { background: #FFD13B; color: #231942; bord
 .celeb-cfg-empty { text-align: center; color: var(--muted); font-weight: 700; padding: 24px; }
 
 /* ============================================================
-   左侧「管理台」浮标（贴游戏模块左侧，点击需密码）
+   左侧「管理台」贴边书签按钮（紧贴游戏模块左缘，点击输密码弹出配置窗）
    ============================================================ */
 .spy-manage-tab {
   position: fixed;
-  left: 16px;
-  top: 96px;
-  z-index: 870;
+  left: 14px;
+  top: 260px;
+  z-index: 880;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 44px;
   padding: 14px 8px;
-  border: none;
-  border-radius: 14px;
+  border-radius: 14px 0 0 14px;
   cursor: pointer;
   font-family: var(--font-display);
-  letter-spacing: 3px;
+  color: var(--ink);
+  background: var(--surface);
+  border: var(--card-border-w) solid var(--card-border);
+  border-right: none;
+  box-shadow: var(--card-shadow-sm);
+  transition: transform .16s ease, box-shadow .16s ease, background-color .16s ease, color .16s ease;
+}
+.spy-manage-tab-ico {
+  width: 18px;
+  height: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+}
+.spy-manage-tab-ico svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.spy-manage-tab-label {
   writing-mode: vertical-rl;
   text-orientation: upright;
-  color: var(--primary-ink);
-  background: linear-gradient(160deg, var(--primary), var(--lottery));
-  border: var(--card-border-w) solid var(--card-border);
-  box-shadow: var(--card-shadow-sm);
-  transition: transform .16s ease, box-shadow .16s ease, filter .16s;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 3px;
+  line-height: 1;
 }
-.spy-manage-tab-label { font-size: 15px; font-weight: 900; }
-.spy-manage-tab:hover { filter: brightness(1.06); transform: translateX(2px); }
-html[data-theme="pop"] .spy-manage-tab { border: 2.5px solid #231942; box-shadow: 4px 4px 0 #231942; }
-html[data-theme="pop"] .spy-manage-tab:active { transform: translate(2px, 2px); box-shadow: none; }
-html[data-theme="neon"] .spy-manage-tab {
-  background: linear-gradient(160deg, #FF3D8B, #9D6BFF);
-  border-color: #00E5FF;
-  box-shadow: 0 0 16px rgba(255, 61, 139, 0.5);
-  color: #fff;
-}
-html[data-theme="bakery"] .spy-manage-tab {
-  background: linear-gradient(160deg, #E86F88, #9B7EDE);
-  border-color: #E7D6C4;
-  color: #FFFDF9;
-}
-@media (max-width: 760px) {
-  .spy-manage-tab { display: none; }
+.spy-manage-tab:hover {
+  transform: translateX(-3px);
 }
 
-.spy-mgr-box { width: min(560px, 100%); }
+/* pop 复古波普书签：芒果黄底 + 深可可粗描边 + 左偏移硬投影，与游戏卡片无缝衔接 */
+html[data-theme="pop"] .spy-manage-tab {
+  background: #FFD13B;
+  color: #231942;
+  border: 2.5px solid #231942;
+  border-right: none;
+  box-shadow: -4px 4px 0 #231942;
+}
+html[data-theme="pop"] .spy-manage-tab:hover {
+  background: #FF4D5A;
+  color: #FFFFFF;
+}
+html[data-theme="pop"] .spy-manage-tab:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+
+/* neon 暗夜霓虹书签：深紫半透明底 + 赛博青外发光边框 */
+html[data-theme="neon"] .spy-manage-tab {
+  background: rgba(24, 19, 54, 0.96);
+  color: #00E5FF;
+  border: 1.5px solid #00E5FF;
+  border-right: none;
+  box-shadow: -4px 0 18px rgba(0, 229, 255, 0.35);
+}
+html[data-theme="neon"] .spy-manage-tab:hover {
+  background: linear-gradient(160deg, #FF3D8B, #9D6BFF);
+  color: #FFFFFF;
+  border-color: #FFD166;
+  box-shadow: -4px 0 22px rgba(255, 61, 139, 0.55);
+}
+
+/* bakery 法式烘焙手账书签：草莓奶油粉贴纸书签 */
+html[data-theme="bakery"] .spy-manage-tab {
+  background: #FDE7EC;
+  color: #B5445E;
+  border: 1.5px dashed #E86F88;
+  border-right: none;
+  box-shadow: -4px 4px 12px rgba(122, 85, 58, 0.14);
+}
+html[data-theme="bakery"] .spy-manage-tab:hover {
+  background: #E86F88;
+  color: #FFFDF9;
+  border-style: solid;
+}
+
+@media (max-width: 1180px) {
+  .spy-manage-tab {
+    border-radius: 14px;
+    border-right: var(--card-border-w) solid var(--card-border);
+  }
+  html[data-theme="pop"] .spy-manage-tab { border-right: 2.5px solid #231942; box-shadow: 3px 3px 0 #231942; }
+  html[data-theme="neon"] .spy-manage-tab { border-right: 1.5px solid #00E5FF; }
+  html[data-theme="bakery"] .spy-manage-tab { border-right: 1.5px dashed #E86F88; }
+}
+@media (max-width: 760px) {
+  .spy-manage-tab {
+    width: auto;
+    flex-direction: row;
+    gap: 5px;
+    padding: 8px 12px;
+    left: 10px !important;
+    top: auto !important;
+    bottom: 64px;
+    border-radius: 999px;
+  }
+  .spy-manage-tab-label {
+    writing-mode: horizontal-tb;
+    letter-spacing: 1px;
+    font-size: 13px;
+  }
+}
+
+.spy-mgr-box { width: min(680px, 100%); max-height: 88vh; overflow-y: auto; }
+.spy-cfg-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  margin-bottom: 10px;
+  padding-bottom: 10px;
+  border-bottom: 1.5px dashed var(--line-soft);
+}
+.spy-cfg-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.spy-count-input {
+  width: 48px;
+  padding: 4px 5px;
+  font-size: 14px;
+}
+.spy-cfg-row .btn {
+  padding: 5px 9px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.spy-cfg-row .js-spy-rand { margin-left: auto; }
 .spy-team-count {
   margin-left: auto;
   font-size: 12px;
@@ -3712,8 +3823,9 @@ html[data-theme="bakery"] .spy-manage-tab {
   background: var(--surface-alt);
   border-radius: 999px;
   padding: 2px 9px;
+  white-space: nowrap;
 }
-html[data-theme="pop"] .spy-team-count { background: #FFD13B; color: #231942; }
+html[data-theme="pop"] .spy-team-count { background: #FFD13B; color: #231942; border: 1.5px solid #231942; }
 
 /* ============================================================
    卧底身份（弹窗内）
