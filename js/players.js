@@ -176,10 +176,45 @@
     lastBump = null;
   }
 
+  /* 前三名专属加冕皇冠（金/银/铜三档区分，造型贴合派对粗描边/霓虹/手账风格） */
+  function podiumCrownSvg(place) {
+    if (place === 1) {
+      /* 冠军：华丽五尖帝王金冠 + 红蓝宝石 */
+      return '<svg class="crown-svg crown-svg--1" viewBox="0 0 80 56" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+        + '<path class="cr-body" d="M10 44 L6 16 L24 28 L40 8 L56 28 L74 16 L70 44 Z" stroke-linejoin="round"/>'
+        + '<rect class="cr-band" x="10" y="42" width="60" height="9" rx="4"/>'
+        + '<circle class="cr-tip" cx="6" cy="14" r="4"/>'
+        + '<circle class="cr-tip" cx="40" cy="6" r="5"/>'
+        + '<circle class="cr-tip" cx="74" cy="14" r="4"/>'
+        + '<polygon class="cr-gem-main" points="40,22 46,30 40,38 34,30"/>'
+        + '<circle class="cr-gem-side" cx="23" cy="34" r="3.4"/>'
+        + '<circle class="cr-gem-side" cx="57" cy="34" r="3.4"/>'
+        + '</svg>';
+    }
+    if (place === 2) {
+      /* 亚军：优雅三尖星银冠 + 浅蓝星饰 */
+      return '<svg class="crown-svg crown-svg--2" viewBox="0 0 72 52" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+        + '<path class="cr-body" d="M11 40 L9 18 L25 27 L36 10 L47 27 L63 18 L61 40 Z" stroke-linejoin="round"/>'
+        + '<rect class="cr-band" x="11" y="38" width="50" height="8" rx="4"/>'
+        + '<circle class="cr-tip" cx="9" cy="16" r="3.4"/>'
+        + '<circle class="cr-tip" cx="36" cy="8" r="4.2"/>'
+        + '<circle class="cr-tip" cx="63" cy="16" r="3.4"/>'
+        + '<circle class="cr-gem-main" cx="36" cy="29" r="4.2"/>'
+        + '</svg>';
+    }
+    /* 季军：灵巧月桂铜冠 / 派对小皇冠 */
+    return '<svg class="crown-svg crown-svg--3" viewBox="0 0 68 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+      + '<path class="cr-body" d="M12 37 L13 18 L26 26 L34 12 L42 26 L55 18 L56 37 Z" stroke-linejoin="round"/>'
+      + '<rect class="cr-band" x="12" y="35" width="44" height="8" rx="4"/>'
+      + '<circle class="cr-tip" cx="34" cy="10" r="3.8"/>'
+      + '<circle class="cr-gem-main" cx="34" cy="27" r="3.5"/>'
+      + '</svg>';
+  }
+
   function podiumSlotHtml(item, place) {
-    var crown = place === 1
-      ? '<span class="podium-crown" data-theme-icon="crown" aria-hidden="true"></span>'
-      : '';
+    var crown = '<span class="podium-crown podium-crown--' + place + '" aria-hidden="true">'
+      + podiumCrownSvg(place)
+      + '</span>';
     var label = place === 1 ? 'NO.1' : (place === 2 ? 'NO.2' : 'NO.3');
     return '<div class="podium-slot place-' + place + '">'
       + crown

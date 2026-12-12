@@ -1988,18 +1988,107 @@ html[data-theme="neon"] .add-input { border-color: rgba(0, 229, 255, 0.38); }
   text-align: center;
 }
 .podium-crown {
-  width: 38px;
-  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   margin-bottom: 4px;
-  color: var(--accent);
-  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.2));
   animation: crownFloat 2.4s ease-in-out infinite alternate;
+}
+.podium-crown--1 {
+  width: 66px;
+  height: 48px;
+  filter: drop-shadow(0 4px 8px rgba(35, 25, 66, 0.22));
+}
+.podium-crown--2 {
+  width: 54px;
+  height: 40px;
+  animation-delay: -0.7s;
+  filter: drop-shadow(0 3px 6px rgba(35, 25, 66, 0.18));
+}
+.podium-crown--3 {
+  width: 48px;
+  height: 36px;
+  animation-delay: -1.4s;
+  filter: drop-shadow(0 3px 6px rgba(35, 25, 66, 0.18));
 }
 .podium-crown img, .podium-crown svg { width: 100%; height: 100%; display: block; }
 @keyframes crownFloat {
   from { transform: translateY(0) rotate(-3deg); }
   to { transform: translateY(-5px) rotate(3deg); }
 }
+
+/* 加冕皇冠三档配色（默认/波普：深可可粗描边 + 明快高饱和撞色） */
+.crown-svg .cr-body,
+.crown-svg .cr-band,
+.crown-svg .cr-tip,
+.crown-svg .cr-gem-main,
+.crown-svg .cr-gem-side {
+  stroke: #231942;
+  stroke-width: 3;
+}
+/* NO.1 冠军金冠 */
+.crown-svg--1 .cr-body { fill: #FFD13B; }
+.crown-svg--1 .cr-band { fill: #FF9F1C; }
+.crown-svg--1 .cr-tip { fill: #FFD13B; }
+.crown-svg--1 .cr-gem-main { fill: #FF4D5A; }
+.crown-svg--1 .cr-gem-side { fill: #2D8CFF; }
+/* NO.2 亚军银蓝冠 */
+.crown-svg--2 .cr-body { fill: #E2F1FF; }
+.crown-svg--2 .cr-band { fill: #2D8CFF; }
+.crown-svg--2 .cr-tip { fill: #FFFFFF; }
+.crown-svg--2 .cr-gem-main { fill: #FFD13B; }
+/* NO.3 季军薄荷/青铜派对冠 */
+.crown-svg--3 .cr-body { fill: #9DF0DD; }
+.crown-svg--3 .cr-band { fill: #1EC9A8; }
+.crown-svg--3 .cr-tip { fill: #FFFFFF; }
+.crown-svg--3 .cr-gem-main { fill: #FF4D5A; }
+
+/* neon 主题下的发光霓虹皇冠 */
+html[data-theme="neon"] .crown-svg .cr-body,
+html[data-theme="neon"] .crown-svg .cr-band,
+html[data-theme="neon"] .crown-svg .cr-tip,
+html[data-theme="neon"] .crown-svg .cr-gem-main,
+html[data-theme="neon"] .crown-svg .cr-gem-side {
+  stroke-width: 2.6;
+}
+html[data-theme="neon"] .podium-crown--1 { filter: drop-shadow(0 0 12px rgba(255, 209, 102, 0.7)); }
+html[data-theme="neon"] .crown-svg--1 .cr-body { fill: rgba(255, 209, 102, 0.34); stroke: #FFD166; }
+html[data-theme="neon"] .crown-svg--1 .cr-band { fill: rgba(255, 209, 102, 0.65); stroke: #FFD166; }
+html[data-theme="neon"] .crown-svg--1 .cr-tip { fill: #FFD166; stroke: #FFD166; }
+html[data-theme="neon"] .crown-svg--1 .cr-gem-main { fill: #FF3D8B; stroke: #FFF; }
+html[data-theme="neon"] .crown-svg--1 .cr-gem-side { fill: #00E5FF; stroke: #FFF; }
+
+html[data-theme="neon"] .podium-crown--2 { filter: drop-shadow(0 0 10px rgba(0, 229, 255, 0.65)); }
+html[data-theme="neon"] .crown-svg--2 .cr-body { fill: rgba(0, 229, 255, 0.25); stroke: #00E5FF; }
+html[data-theme="neon"] .crown-svg--2 .cr-band { fill: rgba(0, 229, 255, 0.52); stroke: #00E5FF; }
+html[data-theme="neon"] .crown-svg--2 .cr-tip { fill: #7DF2FF; stroke: #00E5FF; }
+html[data-theme="neon"] .crown-svg--2 .cr-gem-main { fill: #FFD166; stroke: #FFF; }
+
+html[data-theme="neon"] .podium-crown--3 { filter: drop-shadow(0 0 10px rgba(255, 61, 139, 0.65)); }
+html[data-theme="neon"] .crown-svg--3 .cr-body { fill: rgba(255, 61, 139, 0.26); stroke: #FF3D8B; }
+html[data-theme="neon"] .crown-svg--3 .cr-band { fill: rgba(255, 61, 139, 0.52); stroke: #FF3D8B; }
+html[data-theme="neon"] .crown-svg--3 .cr-tip { fill: #FF94C2; stroke: #FF3D8B; }
+html[data-theme="neon"] .crown-svg--3 .cr-gem-main { fill: #2EE59D; stroke: #FFF; }
+
+/* bakery 主题下的温柔烘焙手账皇冠 */
+html[data-theme="bakery"] .crown-svg .cr-body,
+html[data-theme="bakery"] .crown-svg .cr-band,
+html[data-theme="bakery"] .crown-svg .cr-tip,
+html[data-theme="bakery"] .crown-svg .cr-gem-main,
+html[data-theme="bakery"] .crown-svg .cr-gem-side {
+  stroke: #5A3E2B;
+  stroke-width: 2.5;
+}
+html[data-theme="bakery"] .crown-svg--1 .cr-body { fill: #FDE073; }
+html[data-theme="bakery"] .crown-svg--1 .cr-band { fill: #EAB308; }
+html[data-theme="bakery"] .crown-svg--1 .cr-gem-main { fill: #E86F88; }
+html[data-theme="bakery"] .crown-svg--1 .cr-gem-side { fill: #5B9BD5; }
+html[data-theme="bakery"] .crown-svg--2 .cr-body { fill: #DCEBF8; }
+html[data-theme="bakery"] .crown-svg--2 .cr-band { fill: #5B9BD5; }
+html[data-theme="bakery"] .crown-svg--2 .cr-gem-main { fill: #FDE073; }
+html[data-theme="bakery"] .crown-svg--3 .cr-body { fill: #F8D5BD; }
+html[data-theme="bakery"] .crown-svg--3 .cr-band { fill: #D98A4E; }
+html[data-theme="bakery"] .crown-svg--3 .cr-gem-main { fill: #5BB98C; }
 
 .podium-slot .avatar {
   width: 62px;
@@ -2050,19 +2139,90 @@ html[data-theme="neon"] .add-input { border-color: rgba(0, 229, 255, 0.38); }
   box-shadow: var(--card-shadow-sm);
 }
 .place-1 .podium-block {
-  min-height: 118px;
+  min-height: 122px;
   background: linear-gradient(180deg, #FFE27A 0%, #F5B700 100%);
   color: #3A2500;
 }
 .place-2 .podium-block {
-  min-height: 92px;
+  min-height: 96px;
   background: linear-gradient(180deg, #E8EEF7 0%, #B8C5D8 100%);
   color: #243044;
 }
 .place-3 .podium-block {
-  min-height: 74px;
+  min-height: 78px;
   background: linear-gradient(180deg, #F6C89F 0%, #D98A4E 100%);
   color: #462308;
+}
+
+/* pop 复古波普桌游专属领奖台：拒绝闷灰金属渐变，改为明快纯色波点 + 深可可粗描边硬阴影 */
+html[data-theme="pop"] .podium-block {
+  border: 2.5px solid #231942;
+  box-shadow: 4px 4px 0 #231942;
+  position: relative;
+  overflow: hidden;
+}
+html[data-theme="pop"] .place-1 .podium-block {
+  background-color: #FFD13B;
+  background-image: radial-gradient(rgba(35, 25, 66, 0.10) 1.5px, transparent 1.5px);
+  background-size: 12px 12px;
+  color: #231942;
+}
+html[data-theme="pop"] .place-2 .podium-block {
+  background-color: #D7ECFF;
+  background-image: radial-gradient(rgba(45, 140, 255, 0.18) 1.5px, transparent 1.5px);
+  background-size: 12px 12px;
+  color: #134185;
+}
+html[data-theme="pop"] .place-3 .podium-block {
+  background-color: #CBF5EA;
+  background-image: radial-gradient(rgba(30, 201, 168, 0.22) 1.5px, transparent 1.5px);
+  background-size: 12px 12px;
+  color: #0B5E4E;
+}
+html[data-theme="pop"] .place-1 .podium-rank {
+  background: #FF4D5A;
+  color: #FFFFFF;
+  border: 2px solid #231942;
+  padding: 2px 12px;
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 #231942;
+}
+html[data-theme="pop"] .place-2 .podium-rank {
+  background: #2D8CFF;
+  color: #FFFFFF;
+  border: 2px solid #231942;
+  padding: 2px 12px;
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 #231942;
+}
+html[data-theme="pop"] .place-3 .podium-rank {
+  background: #1EC9A8;
+  color: #231942;
+  border: 2px solid #231942;
+  padding: 2px 12px;
+  border-radius: 999px;
+  box-shadow: 2px 2px 0 #231942;
+}
+html[data-theme="pop"] .podium-score {
+  margin-top: 4px;
+  color: #231942;
+}
+
+/* bakery 烘焙手账专属领奖台：奶油黄油 / 海盐蓝 / 焦糖杏色柔和马卡龙色 */
+html[data-theme="bakery"] .place-1 .podium-block {
+  background: #FEF1BA;
+  border: 2px dashed #D8A935;
+  color: #6B4B10;
+}
+html[data-theme="bakery"] .place-2 .podium-block {
+  background: #E2EFFB;
+  border: 2px dashed #82B3DF;
+  color: #275A8C;
+}
+html[data-theme="bakery"] .place-3 .podium-block {
+  background: #FBE4D2;
+  border: 2px dashed #D99B6C;
+  color: #7A4722;
 }
 html[data-theme="neon"] .place-1 .podium-block {
   background: linear-gradient(180deg, rgba(255, 209, 102, 0.34), rgba(255, 209, 102, 0.14));
@@ -2159,67 +2319,95 @@ html[data-theme="neon"] .rank-item { background: rgba(255, 255, 255, 0.04); bord
 }
 
 /* ============================================================
-   聚焦模式底部常驻「迷你红蓝总分条」
+   聚焦模式左侧常驻「纵向红蓝迷你总分牌」（不遮挡中央题目与箭头）
    ============================================================ */
 .mini-scorebar {
   position: fixed;
-  left: 16px;
-  bottom: 16px;
+  left: 14px;
+  bottom: 20px;
   transform: none;
   z-index: 880;
   display: none;
-  align-items: center;
-  gap: 12px;
-  padding: 9px 16px;
-  border-radius: 999px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  width: 108px;
+  padding: 12px 10px;
+  border-radius: 20px;
   background: var(--bar-bg);
   border: var(--bar-border);
   box-shadow: var(--card-shadow);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  max-width: calc(100vw - 24px);
+  text-align: center;
 }
 html[data-mode="focus"] .mini-scorebar {
   display: flex;
 }
 .mini-team {
-  display: inline-flex;
+  display: flex;
+  flex-direction: column;
   align-items: center;
-  gap: 7px;
+  gap: 3px;
+  padding: 6px 6px 5px;
+  border-radius: 12px;
   font-weight: 900;
-  font-size: 15px;
+  font-size: 13px;
+  line-height: 1.25;
+}
+.mini-team--a {
+  background: var(--team-a-soft);
+  color: var(--team-a-ink);
+}
+.mini-team--b {
+  background: var(--team-b-soft);
+  color: var(--team-b-ink);
+}
+.mini-team span:nth-child(2) {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-.mini-team--a { color: var(--team-a-ink); }
-.mini-team--b { color: var(--team-b-ink); }
 .mini-dot {
-  width: 10px;
-  height: 10px;
+  width: 8px;
+  height: 8px;
   border-radius: 50%;
   display: inline-block;
+  flex: none;
 }
 .mini-team--a .mini-dot { background: var(--team-a); }
 .mini-team--b .mini-dot { background: var(--team-b); }
 .mini-score-val {
   font-family: var(--font-display);
-  font-size: 20px;
+  font-size: 24px;
+  line-height: 1.05;
 }
 .mini-vs {
-  font-size: 12px;
+  font-family: var(--font-display);
+  font-size: 11px;
   font-weight: 900;
+  letter-spacing: 1px;
   color: var(--muted);
+  line-height: 1;
 }
 .mini-quick-btn {
+  width: 100%;
   border: 1.5px solid var(--line-soft);
   background: var(--surface-alt);
   color: var(--ink);
   font-family: inherit;
   font-size: 12px;
   font-weight: 800;
-  padding: 5px 10px;
+  padding: 6px 8px;
   border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
+}
+html[data-theme="pop"] .mini-quick-btn {
+  border: 2px solid #231942;
+  background: #FFD13B;
+  color: #231942;
 }
 .mini-quick-btn:hover { background: var(--primary); color: #FFFFFF; border-color: var(--primary); }
 
@@ -2905,15 +3093,41 @@ html[data-theme="bakery"] .nav-arrow { border: 1.5px solid #E7D6C4; color: #E86F
 
 @media (max-width: 1360px) {
   .nav-arrow { width: 44px; height: 44px; }
-  .nav-arrow--prev { left: 8px; }
-  .nav-arrow--next { right: 8px; }
+  .nav-arrow--prev { left: 10px; }
+  .nav-arrow--next { right: 10px; }
 }
-/* 中等宽度聚焦大屏时给两侧箭头预留空间，避免压住卡片内容 */
-@media (min-width: 761px) and (max-width: 1280px) {
-  html[data-mode="focus"] main { padding-left: 66px; padding-right: 66px; }
+/* 桌面聚焦模式：左侧为纵向总分牌预留空间，避免遮挡中央题目卡片 */
+@media (min-width: 761px) and (max-width: 1360px) {
+  html[data-mode="focus"] main { padding-left: 132px; padding-right: 66px; }
+}
+/* 聚焦模式下左侧切换箭头偏上排布，避开左下纵向总分牌 */
+@media (min-width: 761px) {
+  html[data-mode="focus"] .nav-arrow--prev { top: 38%; }
+  html[data-mode="focus"] .nav-arrow--next { top: 38%; }
 }
 @media (max-width: 760px) {
   .nav-arrow { display: none !important; }
+  /* 手机端窄屏恢复为底部横向紧凑总分条，避免左侧纵向条挤占手机正文 */
+  .mini-scorebar {
+    left: 50%;
+    bottom: 10px;
+    transform: translateX(-50%);
+    flex-direction: row;
+    align-items: center;
+    width: auto;
+    max-width: calc(100vw - 16px);
+    padding: 7px 12px;
+    gap: 8px;
+    border-radius: 999px;
+  }
+  .mini-team {
+    flex-direction: row;
+    gap: 5px;
+    padding: 2px 6px;
+    font-size: 13px;
+  }
+  .mini-score-val { font-size: 17px; }
+  .mini-quick-btn { width: auto; padding: 4px 9px; }
 }
 
 /* ============================================================
@@ -3224,9 +3438,6 @@ html[data-mode="focus"] .site-footer { display: none; }
   .toolbar { gap: 8px; }
   .btn { padding: 9px 14px; font-size: 14px; }
   .btn--sm { padding: 6px 11px; font-size: 13px; }
-  .mini-scorebar { gap: 8px; padding: 8px 12px; left: 8px; bottom: 10px; }
-  .mini-team { font-size: 13px; }
-  .mini-score-val { font-size: 17px; }
   .pk-labels { font-size: 14px; }
   .pk-score-num { font-size: 19px; }
 }
@@ -3296,6 +3507,9 @@ html[data-mode="focus"] .site-footer { display: none; }
 
   /* 排行榜领奖台 */
   .podium { gap: 6px; padding: 14px 2px 4px; }
+  .podium-crown--1 { width: 52px; height: 38px; }
+  .podium-crown--2 { width: 44px; height: 32px; }
+  .podium-crown--3 { width: 38px; height: 28px; }
   .podium-slot .avatar { width: 46px; height: 46px; font-size: 22px; }
   .podium-slot.place-1 .avatar { width: 54px; height: 54px; font-size: 27px; }
   .place-1 .podium-block { min-height: 96px; }
@@ -3303,7 +3517,7 @@ html[data-mode="focus"] .site-footer { display: none; }
   .place-3 .podium-block { min-height: 62px; }
   .podium-name { font-size: 14px; }
   .podium-score { font-size: 14px; }
-  .podium-rank { font-size: 18px; }
+  .podium-rank { font-size: 16px; }
 
   /* 队伍计分 */
   .pk-bar-card { padding: 12px 14px; }
