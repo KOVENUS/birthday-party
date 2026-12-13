@@ -5256,3 +5256,19 @@ html[data-theme="bakery"] .kr-key { background: #FFFBF0; border-color: #EBD9C3; 
 /* 左侧浮标：定位完成前隐藏，避免刷新时闪在左上角/互相重叠 */
 .spy-manage-tab { opacity: 0; }
 .spy-manage-tab.is-positioned { opacity: 1; transition: opacity .15s ease; }
+
+/* 韩语：当前句子所含的音——高亮对应按键 */
+.kr-key.is-active {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary-soft), 0 6px 14px rgba(0, 0, 0, 0.12);
+  transform: translateY(-1px);
+}
+.kr-key.is-active b { color: var(--primary); }
+.kr-key.is-active em { color: var(--ink); opacity: 0.9; }
+html[data-theme="pop"] .kr-key.is-active { background: #FFD13B; border-color: #231942; box-shadow: 2px 2px 0 #231942; }
+html[data-theme="pop"] .kr-key.is-active b { color: #231942; }
+html[data-theme="neon"] .kr-key.is-active { background: rgba(0, 229, 255, 0.18); border-color: #00E5FF; box-shadow: 0 0 16px rgba(0, 229, 255, 0.5); }
+html[data-theme="neon"] .kr-key.is-active b { color: #7DF2FF; }
+html[data-theme="bakery"] .kr-key.is-active { background: #FDE7EC; border-color: #E86F88; }
+html[data-theme="bakery"] .kr-key.is-active b { color: #C0304A; }

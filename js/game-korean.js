@@ -31,6 +31,16 @@
     ["ㅞ", "웨", "we"], ["ㅟ", "위", "wi"], ["ㅠ", "유", "yu"], ["ㅡ", "으", "eu"], ["ㅢ", "의", "ui"], ["ㅣ", "이", "i"]
   ];
 
+  /* 音节拆解用：初声/中声顺序与上面数组一致；终声 -> 组成的基础辅音 */
+  var CONS_GLYPH = {}, VOW_GLYPH = {};
+  JAMO_CONS.forEach(function (x) { CONS_GLYPH[x[0]] = true; });
+  JAMO_VOW.forEach(function (x) { VOW_GLYPH[x[0]] = true; });
+  var FINAL_BASIC = [
+    [], ["ㄱ"], ["ㄲ"], ["ㄱ", "ㅅ"], ["ㄴ"], ["ㄴ", "ㅈ"], ["ㄴ", "ㅎ"], ["ㄷ"],
+    ["ㄹ"], ["ㄹ", "ㄱ"], ["ㄹ", "ㅁ"], ["ㄹ", "ㅂ"], ["ㄹ", "ㅅ"], ["ㄹ", "ㅌ"], ["ㄹ", "ㅍ"], ["ㄹ", "ㅎ"],
+    ["ㅁ"], ["ㅂ"], ["ㅂ", "ㅅ"], ["ㅅ"], ["ㅆ"], ["ㅇ"], ["ㅈ"], ["ㅊ"], ["ㅋ"], ["ㅌ"], ["ㅍ"], ["ㅎ"]
+  ];
+
   var els = {};
   var bank = [];
   var idx = 0;
@@ -95,6 +105,43 @@
     if (els.ro) els.ro.textContent = cur.ro || "";
     if (els.zh) els.zh.textContent = cur.zh || "";
     if (els.counter) els.counter.textContent = custom ? "临时" : ((bank.length ? (idx + 1) : 0) + " / " + bank.length);
+    applyHighlight(cur.ko);
+  }
+
+  /* 分析句子里出现了哪些辅音/元音（拆解韩文音节：初声/中声/终声） */
+  function analyzeJamo(text) {
+    var c = {}, v = {};
+    var s = String(text || "");
+    for (var i = 0; i < s.length; i++) {
+      var code = s.charCodeAt(i);
+      if (code >= 0xAC00 && code <= 0xD7A3) {
+        var S = code - 0xAC00;
+        var L = Math.floor(S / 588);
+        var V = Math.floor((S % 588) / 28);
+        var T = S % 28;
+        c[JAMO_CONS[L][0]] = true;
+        v[JAMO_VOW[V][0]] = true;
+        (FINAL_BASIC[T] || []).forEach(function (g) { c[g] = true; });
+      } else if (code >= 0x3131 && code <= 0x3163) {
+        var ch = s.charAt(i);
+        if (CONS_GLYPH[ch]) c[ch] = true;
+        else if (VOW_GLYPH[ch]) v[ch] = true;
+      }
+    }
+    return { c: c, v: v };
+  }
+  function markKeys(box, map) {
+    if (!box) return;
+    var keys = box.querySelectorAll(".kr-key");
+    for (var i = 0; i < keys.length; i++) {
+      var g = keys[i].getAttribute("data-jamo");
+      keys[i].classList.toggle("is-active", !!map[g]);
+    }
+  }
+  function applyHighlight(text) {
+    var set = analyzeJamo(text);
+    markKeys(els.cons, set.c);
+    markKeys(els.vow, set.v);
   }
   function go(d) {
     if (!bank.length) return;
@@ -112,14 +159,14 @@
   }
 
   /* ---------- 40 音 ---------- */
-  function jamoKey(item) {
-    return '<button type="button" class="kr-key" data-say="' + esc(item[1]) + '">'
+  function jamoKey(item, kind) {
+    return '<button type="button" class="kr-key kr-key--' + kind + '" data-say="' + esc(item[1]) + '" data-jamo="' + esc(item[0]) + '">'
       + '<b>' + esc(item[0]) + '</b><i>' + esc(item[1]) + '</i><em>' + esc(item[2]) + '</em>'
       + '</button>';
   }
   function renderJamo() {
-    if (els.cons) els.cons.innerHTML = JAMO_CONS.map(jamoKey).join("");
-    if (els.vow) els.vow.innerHTML = JAMO_VOW.map(jamoKey).join("");
+    if (els.cons) els.cons.innerHTML = JAMO_CONS.map(function (x) { return jamoKey(x, "c"); }).join("");
+    if (els.vow) els.vow.innerHTML = JAMO_VOW.map(function (x) { return jamoKey(x, "v"); }).join("");
   }
   function onJamoClick(e) {
     var btn = e.target.closest(".kr-key");
