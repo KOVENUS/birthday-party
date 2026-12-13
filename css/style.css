@@ -5484,3 +5484,11 @@ html[data-theme="pop"] .sd-pop { -webkit-text-stroke: 1px #231942; }
 .score-team-total { font-size: 13px; color: var(--muted); font-weight: 700; }
 .score-team-ctrl { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
 @media (max-width: 600px) { .score-cols { flex-direction: column; } }
+
+/* 模块右侧字体 +/- 控件（整体缩放模块内容） */
+.card { position: relative; }
+.card-fontctrl { position: absolute; right: 8px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 6px; z-index: 6; }
+.card-font-btn { width: 38px; padding: 6px 0; border-radius: 10px; border: 1.5px solid var(--line-soft); background: var(--surface); color: var(--ink); font-weight: 900; font-size: 13px; cursor: pointer; font-family: inherit; box-shadow: 0 3px 8px rgba(0,0,0,0.1); }
+.card-font-btn:hover { border-color: var(--primary); }
+html[data-theme="pop"] .card-font-btn { border: 2px solid #231942; box-shadow: 2px 2px 0 #231942; }
+@media (max-width: 600px) { .card-fontctrl { right: 4px; gap: 4px; } .card-font-btn { width: 32px; font-size: 12px; } }
