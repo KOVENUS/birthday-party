@@ -330,10 +330,12 @@
   function pyCard(item, rank) {
     var p = item.p;
     var champ = rank === 1;
+    var crown = rank <= 3
+      ? '<span class="py-crown py-crown--' + rank + '" aria-hidden="true">' + podiumCrownSvg(rank) + '</span>'
+      : '';
     return '<div class="py-card t' + item.ti + (champ ? ' is-champ' : '') + '">'
-      + (champ ? '<span class="py-crown" aria-hidden="true">' + podiumCrownSvg(1) + '</span>' : '')
       + '<span class="py-rank">' + rank + '</span>'
-      + avatarHtml(p, 'py-avatar')
+      + '<div class="py-ava-wrap">' + crown + avatarHtml(p, 'py-avatar') + '</div>'
       + '<div class="py-name" title="' + esc(p.name) + '">' + esc(p.name) + '</div>'
       + '<div class="py-score">' + p.score + '</div>'
       + '</div>';
@@ -372,10 +374,14 @@
     });
 
     list.innerHTML = '<div class="leaderboard-stage">'
+      + '<span class="py-spark s1" aria-hidden="true"></span>'
+      + '<span class="py-spark s2" aria-hidden="true"></span>'
+      + '<span class="py-spark s3" aria-hidden="true"></span>'
+      + '<span class="py-spark s4" aria-hidden="true"></span>'
       + '<div class="pyramid-head">出道位 · 排名公布 <span class="pyramid-time">更新于 ' + nowHM() + '</span></div>'
       + '<svg class="pyramid-frame" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'
       + '  <polygon points="50,3 97,97 3,97" />'
-      + '  <polygon points="50,15 87,97 13,97" opacity="0.55" />'
+      + '  <polygon points="50,15 87,97 13,97" opacity="0.5" />'
       + '</svg>'
       + '<div class="pyramid">' + rowsHtml + '</div>'
       + '<div class="pyramid-foot">数据实时更新 · 共 ' + n + ' 位选手 · 名次按总积分排序</div>'
