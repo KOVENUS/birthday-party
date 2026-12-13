@@ -508,10 +508,19 @@
 
     /* 抽卧底转盘入口跟随管理台浮标正下方 */
     var wtab = document.getElementById('spy-wheel-tab');
+    var baseTop = parseFloat(tab.style.top) || top;
+    var gap = 10;
+    var nextTop = baseTop + (tab.offsetHeight || 64) + gap;
     if (wtab) {
       wtab.style.left = tab.style.left;
-      var baseTop = parseFloat(tab.style.top) || top;
-      wtab.style.top = (baseTop + (tab.offsetHeight || 64) + 10) + 'px';
+      wtab.style.top = nextTop + 'px';
+      nextTop += (wtab.offsetHeight || 64) + gap;
+    }
+    /* 流程单入口再往下 */
+    var ftab = document.getElementById('party-flow-tab');
+    if (ftab) {
+      ftab.style.left = tab.style.left;
+      ftab.style.top = nextTop + 'px';
     }
   }
 
@@ -1234,6 +1243,42 @@
     SpyWheelOpen();
   }
 
+  /* ============================================================
+     聚会流程单 · 首页弹窗（内嵌 party-flow.html，可切换风格/配置）
+     ============================================================ */
+  var flowOverlay = null;
+  function flowEscClose(e) { if (e.key === 'Escape') flowSheetClose(); }
+  function flowSheetOpen() {
+    if (flowOverlay) return;
+    var ov = document.createElement('div');
+    ov.className = 'flow-sheet-overlay';
+    ov.hidden = true;
+    ov.innerHTML =
+      '<div class="flow-sheet-card">'
+      + '<button type="button" class="flow-sheet-close js-flow-close" aria-label="关闭流程单">✕ 关闭</button>'
+      + '<iframe class="flow-sheet-frame" src="party-flow.html" title="聚会流程单"></iframe>'
+      + '</div>';
+    document.body.appendChild(ov);
+    flowOverlay = ov;
+    ov.querySelector('.js-flow-close').addEventListener('click', flowSheetClose);
+    ov.addEventListener('click', function (e) { if (e.target === ov) flowSheetClose(); });
+    document.addEventListener('keydown', flowEscClose);
+    ov.hidden = false;
+    void ov.offsetWidth;
+    ov.classList.add('is-open');
+  }
+  function flowSheetClose() {
+    if (!flowOverlay) return;
+    var ov = flowOverlay;
+    flowOverlay = null;
+    document.removeEventListener('keydown', flowEscClose);
+    ov.classList.remove('is-open');
+    setTimeout(function () { ov.remove(); }, 200);
+  }
+  function flowSheetToggle() {
+    if (flowOverlay) flowSheetClose(); else flowSheetOpen();
+  }
+
   var SpyPanel = {
     init: function () {
       applyTitlesToDom();
@@ -1246,6 +1291,11 @@
       if (wtab && !wtab.dataset.bound) {
         wtab.dataset.bound = '1';
         wtab.addEventListener('click', function () { playSfx('switch'); toggleSpyWheel(); });
+      }
+      var ftab = document.getElementById('party-flow-tab');
+      if (ftab && !ftab.dataset.bound) {
+        ftab.dataset.bound = '1';
+        ftab.addEventListener('click', function () { playSfx('switch'); flowSheetToggle(); });
       }
       placeSpyTab();
       window.addEventListener('resize', placeSpyTab);
