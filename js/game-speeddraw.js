@@ -60,6 +60,20 @@
     els.showAnswer = document.getElementById('sd-show-answer');
     els.toggleGrid = document.getElementById('sd-toggle-grid');
 
+    /* 计分控件 */
+    els.scorePlayer = document.getElementById('sd-score-player');
+    els.scoreAdd = document.getElementById('sd-score-add');
+    els.scoreSub = document.getElementById('sd-score-sub');
+    els.teamAddA = document.getElementById('sd-team-add-a');
+    els.teamAddB = document.getElementById('sd-team-add-b');
+    if (els.scoreAdd) els.scoreAdd.addEventListener('click', function () { scoreSelected(1); });
+    if (els.scoreSub) els.scoreSub.addEventListener('click', function () { scoreSelected(-1); });
+    if (els.teamAddA) els.teamAddA.addEventListener('click', function () { scoreTeam(0, 1); });
+    if (els.teamAddB) els.teamAddB.addEventListener('click', function () { scoreTeam(1, 1); });
+    if (els.scorePlayer) els.scorePlayer.addEventListener('focus', fillScoreSelect);
+    fillScoreSelect();
+    setTimeout(fillScoreSelect, 600);
+
     els.start.addEventListener('click', start);
     els.pauseBtn.addEventListener('click', pause);
     els.resetBtn.addEventListener('click', resetAll);
@@ -387,6 +401,38 @@
       renderGrid();
       renderActiveSlot();
     }
+  }
+
+  /* ---------- 计分：给单人 ±1 / 给整队全体 +1 ---------- */
+  function fillScoreSelect() {
+    if (!els.scorePlayer) return;
+    var teams = (window.Players && Players.getTeams && Players.getTeams()) || [];
+    var prev = els.scorePlayer.value;
+    var html = '';
+    teams.forEach(function (t, ti) {
+      (t.players || []).forEach(function (p) {
+        html += '<option value="' + esc(p.id) + '">' + (ti === 0 ? '左·' : '右·') + esc(p.name) + '</option>';
+      });
+    });
+    els.scorePlayer.innerHTML = html || '<option value="">（暂无玩家）</option>';
+    if (prev) { try { els.scorePlayer.value = prev; } catch (e) { } }
+    if (els.teamAddA) els.teamAddA.textContent = (teams[0] && teams[0].name ? teams[0].name : '左队') + '全体 +1';
+    if (els.teamAddB) els.teamAddB.textContent = (teams[1] && teams[1].name ? teams[1].name : '右队') + '全体 +1';
+  }
+  function scoreSelected(delta) {
+    var pid = els.scorePlayer && els.scorePlayer.value;
+    if (!pid) { showAlert('还没有可计分的玩家，请先在「队伍与计分」里添加。', { title: '暂无玩家', icon: 'speeddraw' }); return; }
+    if (window.Players && Players.addScore) {
+      Players.addScore(pid, delta);
+      playSfx(delta >= 0 ? 'plus' : 'minus');
+    }
+  }
+  function scoreTeam(ti, delta) {
+    var teams = (window.Players && Players.getTeams && Players.getTeams()) || [];
+    var t = teams[ti];
+    if (!t || !t.players || !t.players.length) { showAlert('该队伍还没有玩家。', { title: '空队伍', icon: 'speeddraw' }); return; }
+    t.players.forEach(function (p) { if (window.Players && Players.addScore) Players.addScore(p.id, delta); });
+    playSfx('plus');
   }
 
   window.SpeedDrawGame = { init: init };

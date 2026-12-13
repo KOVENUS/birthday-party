@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    扩展模块：人物 QUIZ（看脸猜明星）+ 卧底身份管理台
    - 人物 QUIZ：题目（图片 + 答案）存本地，可上传、编辑答案、勾选保留、排序
    - 卧底管理：从「队伍与计分」的玩家中点选每队卧底，可在大屏显示/隐藏标记
@@ -678,7 +678,7 @@
       + '<div class="wr-block">'
       + '  <div class="wr-block-head">'
       + '    <div class="wr-block-title">匿名号码对照 <span>（号码与玩家随机打乱对应；转盘只显示号码，此对照仅管理台可见，务必保密）</span></div>'
-      + '    <button type="button" class="btn btn--ghost btn--sm js-wr-reshuffle" title="重新随机打乱号码，并清空已抽卧底记录">🔄 重新打乱并重置</button>'
+      + '    <button type="button" class="btn btn--ghost btn--sm js-wr-reshuffle" title="重新随机打乱号码，并清空已抽卧底记录">重置</button>'
       + '  </div>'
       + '  <div class="wr-num-map">' + mapItems + '</div>'
       + '</div>'
@@ -762,12 +762,10 @@
       + '  <div class="mgr-section-head">'
       + '    <span class="mgr-section-num">3</span>'
       + '    <h4 class="mgr-section-title">卧底任务卡片</h4>'
-      + '    <span class="mgr-section-sub">复制链接发给对应卧底（手机打开只看到自己的任务）</span>'
+      + '    <span class="mgr-section-sub">点一次复制全部卧底卡片链接（每条一行，分别发给对应卧底）</span>'
       + '  </div>'
       + '  <div class="mgr-card-btns">'
-      + '    <button type="button" class="btn btn--ghost btn--sm js-mgr-card" data-slot="0">卧底A 卡片链接</button>'
-      + '    <button type="button" class="btn btn--ghost btn--sm js-mgr-card" data-slot="1">卧底B 卡片链接</button>'
-      + '    <button type="button" class="btn btn--ghost btn--sm js-mgr-card" data-slot="2">卧底C 卡片链接</button>'
+      + '    <button type="button" class="btn btn--ghost btn--sm js-mgr-cards-all">复制全部卧底卡片链接</button>'
       + '  </div>'
       + '</div>'
       + '</div>'
@@ -1039,18 +1037,20 @@
     ov.querySelector('.js-spy-close').addEventListener('click', close);
     ov.querySelector('.js-spy-done').addEventListener('click', function () { playSfx('switch'); close(); });
 
-    /* 卧底任务卡片：复制对应卧底链接 */
-    var mgrCardBtns = ov.querySelectorAll('.js-mgr-card');
-    for (var mc = 0; mc < mgrCardBtns.length; mc++) {
-      (function (btn) {
-        btn.addEventListener('click', function () {
-          var slot = Number(btn.getAttribute('data-slot'));
-          var url = buildSpyCardUrl(slot);
-          copyText(url);
-          playSfx('switch');
-          if (window.PartyUI && PartyUI.modal) PartyUI.modal.alert('已复制「卧底' + ['A', 'B', 'C'][slot] + '」的任务卡片链接。发给对应卧底，手机打开即可看到（只显示 TA 自己的任务）。', { title: '已复制链接', icon: 'players' });
-        });
-      })(mgrCardBtns[mc]);
+    /* 卧底任务卡片：一键复制全部卧底链接（每条一行） */
+    var allCardsBtn = ov.querySelector('.js-mgr-cards-all');
+    if (allCardsBtn) {
+      allCardsBtn.addEventListener('click', function () {
+        var need = clampSpyCount((spyState.rules || {}).spyCount);
+        var lines = [];
+        for (var s = 0; s < need; s++) {
+          var nm = slotPlayerName(s);
+          lines.push('卧底' + ['A', 'B', 'C'][s] + (nm ? '（' + nm + '）' : '') + '：' + buildSpyCardUrl(s));
+        }
+        copyText(lines.join('\n'));
+        playSfx('switch');
+        if (window.PartyUI && PartyUI.modal) PartyUI.modal.alert('已复制 ' + need + ' 条卡片链接（每条一行，含卧底标签）。分别发给对应卧底即可，手机打开只看到自己的任务。', { title: '已复制全部链接', icon: 'players' });
+      });
     }
     ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
 
@@ -1506,8 +1506,9 @@
       + '</div>'
       + '<div class="party-modal-body">'
       + '  <div class="sm-sec">'
-      + '    <div class="sm-sec-title">① 卧底身份 <span>（抽卧底后自动填入：A=第1个抽中，B=第2个，C=第3个）</span></div>'
-      + '    <div class="sm-slots" id="sm-slots"></div>'
+      + '    <div class="sm-sec-title">① 卧底身份</div>'
+      + '    <div class="sm-reveal" id="sm-id-gate"><button type="button" class="btn btn--ghost btn--sm js-reveal-id">显示卧底身份</button></div>'
+      + '    <div class="sm-slots" id="sm-slots" hidden></div>'
       + '  </div>'
       + '  <div class="sm-sec">'
       + '    <div class="sm-sec-title">② 任务清单 <span>（勾选完成即给该任务指派的卧底加分，实时同步到积分/排行榜）</span></div>'
@@ -1515,10 +1516,10 @@
       + '    <button type="button" class="btn btn--ghost btn--sm js-sm-add">＋ 新增任务</button>'
       + '  </div>'
       + '  <div class="sm-sec">'
-      + '    <div class="sm-sec-title">③ 分发卧底卡片 <span>（生成链接发给对应卧底，手机上打开只看到自己的任务）</span></div>'
-      + '    <label class="sm-intro-label">卡片顶部说明（每张卡片都会显示，可修改）</label>'
+      + '    <div class="sm-sec-title">③ 卡片顶部说明</div>'
+      + '    <label class="sm-intro-label">每张卧底卡片都会显示这段说明，可修改</label>'
       + '    <textarea class="sm-desc js-sm-intro" rows="2" placeholder="卡片顶部说明">' + esc(missionState.intro || DEFAULT_INTRO) + '</textarea>'
-      + '    <div class="sm-cards" id="sm-cards"></div>'
+      + '    <p class="sm-empty" style="text-align:left;padding:6px 0 0;">卧底卡片链接请在「管理台 → 卧底任务卡片」一键复制。</p>'
       + '  </div>'
       + '</div>'
       + '<div class="party-modal-actions"><button type="button" class="btn js-sm-done">完成</button></div>'
@@ -1529,7 +1530,6 @@
 
     var slotsEl = ov.querySelector('#sm-slots');
     var listEl = ov.querySelector('#sm-list');
-    var cardsEl = ov.querySelector('#sm-cards');
 
     /* 文本域随内容自适应高度（去掉手动拖动把手） */
     function autoGrow(el) {
@@ -1552,16 +1552,6 @@
           + '<b>卧底' + ['A', 'B', 'C'][s] + '</b>'
           + (p ? esc(p.name) : '未抽取')
           + '</span>';
-      }).join('');
-    }
-    function renderCards() {
-      cardsEl.innerHTML = slotIdx().map(function (s) {
-        var nm = slotPlayerName(s);
-        return '<div class="sm-card-item">'
-          + '<span class="sm-card-label">卧底' + ['A', 'B', 'C'][s] + (nm ? ' · ' + esc(nm) : '') + '</span>'
-          + '<button type="button" class="btn btn--ghost btn--sm js-sm-copy" data-slot="' + s + '">复制链接</button>'
-          + '<button type="button" class="btn btn--ghost btn--sm js-sm-open" data-slot="' + s + '">预览</button>'
-          + '</div>';
       }).join('');
     }
     function spiesChecks(m) {
@@ -1671,16 +1661,17 @@
       missionState.missions.push({ id: 'm' + Date.now().toString(36), title: '新任务', desc: '', points: 1, spies: [], done: false, scored: false });
       saveMission(); renderList(); playSfx('switch');
     });
-    cardsEl.addEventListener('click', function (e) {
-      var copyBtn = e.target.closest('.js-sm-copy');
-      var openBtn = e.target.closest('.js-sm-open');
-      var btn = copyBtn || openBtn; if (!btn) return;
-      var slot = Number(btn.getAttribute('data-slot'));
-      syncFromDom(); saveMission();
-      var url = buildSpyCardUrl(slot);
-      if (copyBtn) { copyText(url); playSfx('switch'); showAlert('已复制「卧底' + ['A', 'B', 'C'][slot] + '」的卡片链接，发给对应卧底即可（手机打开只看到自己的任务）。', { title: '已复制链接', icon: 'players' }); }
-      else { try { window.open(url, '_blank'); } catch (er) { } }
-    });
+    /* 卧底身份默认隐藏，点开才显示 */
+    var idGate = ov.querySelector('#sm-id-gate');
+    var revealIdBtn = ov.querySelector('.js-reveal-id');
+    if (revealIdBtn) {
+      revealIdBtn.addEventListener('click', function () {
+        if (slotsEl) slotsEl.hidden = false;
+        if (idGate) idGate.style.display = 'none';
+        renderSlots();
+        playSfx('switch');
+      });
+    }
 
     function close() {
       syncFromDom(); saveMission();
@@ -1691,7 +1682,7 @@
     ov.querySelector('.js-sm-done').addEventListener('click', function () { playSfx('switch'); close(); });
     ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
 
-    renderSlots(); renderList(); renderCards();
+    renderSlots(); renderList();
     ov.hidden = false;
     void ov.offsetWidth;
     ov.classList.add('is-open');

@@ -5387,3 +5387,9 @@ textarea.sm-desc { width: 100%; box-sizing: border-box; min-height: 40px; resize
 .sm-intro-label { display: block; font-size: 12px; font-weight: 800; color: var(--muted); margin: 2px 0 6px; }
 
 
+
+/* 画图速记：计分栏 */
+.sd-score { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 10px 0 4px; padding: 8px 10px; border-radius: 12px; background: var(--surface-sub); border: 1.5px dashed var(--line-soft); }
+.sd-score-title { font-size: 13px; font-weight: 900; color: var(--ink); }
+.sd-score-sep { width: 1px; height: 20px; background: var(--line-soft); }
+.sd-score .num-input { max-width: 150px; }

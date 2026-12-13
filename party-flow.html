@@ -428,14 +428,13 @@
     bodyEl.innerHTML = data.chapters.map(function(ch, ci){
       var items = ch.items.map(function(it, ii){
         return ''
-          + '<li class="item' + (it.hidden ? ' is-host-only' : '') + '" data-ii="'+ii+'">'
+          + '<li class="item" data-ii="'+ii+'">'
           +   '<span class="item-dot" aria-hidden="true"></span>'
           +   '<div class="item-main">'
           +     '<h3 class="item-name" contenteditable="true" data-ph="子环节名称">'+esc(it.name)+'</h3>'
           +     '<p class="item-desc" contenteditable="true" data-ph="（可选）填写该环节的简单描述…">'+esc(it.desc)+'</p>'
           +   '</div>'
           +   '<div class="item-tools">'
-          +     '<button class="mini-btn' + (it.hidden ? ' is-on' : '') + '" data-act="it-hidden" title="' + (it.hidden ? '当前：仅主持人可见（点击改为公开）' : '设为仅主持人可见（对玩家隐藏）') + '">👁</button>'
           +     '<button class="mini-btn" data-act="it-up" title="上移">↑</button>'
           +     '<button class="mini-btn" data-act="it-down" title="下移">↓</button>'
           +     '<button class="mini-btn" data-act="it-del" title="删除">✕</button>'
@@ -507,13 +506,7 @@
     var li = btn.closest(".item");
     var ii = li ? Number(li.getAttribute("data-ii")) : -1;
 
-    /* 「仅主持人可见」切换：直接改类名，不重建 DOM，避免编辑焦点丢失 */
-    if(act === "it-hidden"){
-      if(li){ li.classList.toggle("is-host-only"); btn.classList.toggle("is-on"); }
-      syncFromDOM(); save();
-      return;
-    }
-
+    /* 「仅主持人可见」功能已移除 */
     syncFromDOM();
 
     if(act === "ch-up" && ci > 0){ var a = data.chapters.splice(ci,1)[0]; data.chapters.splice(ci-1,0,a); }
