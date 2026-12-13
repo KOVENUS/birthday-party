@@ -3573,6 +3573,14 @@ html[data-theme="pop"] .cfg-preview-wrap { border: 2px solid #231942; }
   padding: 6px 20px 44px;
 }
 html[data-mode="focus"] .site-footer { display: none; }
+.footer-link {
+  color: var(--primary);
+  font-weight: 900;
+  text-decoration: none;
+  border-bottom: 1.5px dashed currentColor;
+  padding-bottom: 1px;
+}
+.footer-link:hover { color: var(--accent); }
 
 /* ============================================================
    响应式（桌面 1440px / 平板 900px / 手机 390px）
