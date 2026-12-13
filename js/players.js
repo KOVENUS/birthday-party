@@ -335,7 +335,7 @@
     var crown = rank <= 3
       ? '<span class="py-crown py-crown--' + rank + '" aria-hidden="true">' + podiumCrownSvg(rank) + '</span>'
       : '';
-    return '<div class="py-card t' + item.ti + (champ ? ' is-champ' : '') + '">'
+    return '<div class="py-card t' + item.ti + ' pr-' + rank + (champ ? ' is-champ' : '') + '">'
       + '<span class="py-rank">' + rank + '</span>'
       + '<div class="py-ava-wrap">' + crown + avatarHtml(p, 'py-avatar') + '</div>'
       + '<div class="py-name" title="' + esc(p.name) + '">' + esc(p.name) + '</div>'
