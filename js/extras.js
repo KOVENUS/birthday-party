@@ -454,6 +454,7 @@
             def.rules.noRepeat = s.rules.noRepeat !== false;
             def.rules.noDraw = Array.isArray(s.rules.noDraw) ? s.rules.noDraw.map(String) : [];
             def.rules.drawn = Array.isArray(s.rules.drawn) ? s.rules.drawn.map(String) : [];
+            def.rules.drawnShown = Array.isArray(s.rules.drawnShown) ? s.rules.drawnShown.map(String) : def.rules.drawn.slice();
             def.rules.spyCount = clampSpyCount(s.rules.spyCount);
             if (Array.isArray(s.rules.rounds)) {
               def.rules.rounds = s.rules.rounds.map(function (r) {
@@ -480,7 +481,7 @@
   }
   function defaultRules() {
     return {
-      noRepeat: true, noDraw: [], drawn: [], pairs: [], numbers: {}, roundIdx: 0,
+      noRepeat: true, noDraw: [], drawn: [], drawnShown: [], pairs: [], numbers: {}, roundIdx: 0,
       rounds: [{ win: 1, show: 1 }, { win: 1, show: 1 }, { win: 1, show: 1 }],
       spyCount: 3
     };
@@ -944,6 +945,7 @@
         }
         if (e.target.closest('.js-wr-reset')) {
           spyState.rules.drawn = [];
+          spyState.rules.drawnShown = [];
           spyState.rules.roundIdx = 0;
           saveSpy(); playSfx('switch'); refreshRulesBody(); flashTip('已重置抽卧底记录');
           return;
@@ -1219,6 +1221,8 @@
     if (!spyState.rules) spyState.rules = defaultRules();
     spyState.rules.numbers = obj;
     spyState.rules.drawn = [];
+    spyState.rules.drawnShown = [];
+    spyState.rules.roundIdx = 0;
     saveSpy();
   }
 
@@ -1281,6 +1285,7 @@
       var all = allPlayersFlat();
       var rules = spyState.rules || defaultRules();
       var drawn = rules.drawn || [];
+      var drawnShown = rules.drawnShown || drawn; /* 转盘只显示“已展示”的卧底，隐藏中奖者不露兜帽 */
       var n = all.length;
       if (!n) {
         disc.innerHTML = '<div class="wheel-empty">还没有可分队的玩家<br><span>请先在「队伍与计分」把玩家分到队伍</span></div>';
@@ -1301,7 +1306,7 @@
       var seg = 360 / n;
       var stops = [];
       for (var i = 0; i < n; i++) {
-        var isSpy = drawn.indexOf(all[i].id) !== -1;
+        var isSpy = drawnShown.indexOf(all[i].id) !== -1;
         var c = isSpy ? SPY_COLOR : WHEEL_COLORS[i % WHEEL_COLORS.length];
         var e0 = i * seg, e1 = (i + 1) * seg;
         stops.push(c + ' ' + e0 + 'deg ' + e1 + 'deg');
@@ -1313,7 +1318,7 @@
       var labelsHtml = '';
       var radiusPx = Math.max(66, Math.round((disc.offsetWidth || 360) * 0.32));
       all.forEach(function (p, i) {
-        var isSpy = drawn.indexOf(p.id) !== -1;
+        var isSpy = drawnShown.indexOf(p.id) !== -1;
         var angle = i * seg + seg / 2;
         var num = numbers[p.id] || (i + 1);
         var inner = isSpy
@@ -1400,6 +1405,11 @@
         chosen.forEach(function (w) {
           if (spyState.rules.drawn.indexOf(w.id) === -1) spyState.rules.drawn.push(w.id);
           if (spyState.sel[w.team] && spyState.sel[w.team].indexOf(w.id) === -1) spyState.sel[w.team].push(w.id);
+        });
+        /* 只有被“展示”的赢家才在转盘上露兜帽/变色；隐藏中奖者仅记录为卧底 */
+        if (!Array.isArray(spyState.rules.drawnShown)) spyState.rules.drawnShown = [];
+        chosen.slice(0, showN).forEach(function (w) {
+          if (spyState.rules.drawnShown.indexOf(w.id) === -1) spyState.rules.drawnShown.push(w.id);
         });
         spyState.rules.roundIdx = (spyState.rules.roundIdx || 0) + 1;
         saveSpy();
