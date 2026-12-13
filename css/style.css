@@ -4602,11 +4602,16 @@ html[data-theme="pop"] .spy-chip { border: 2px solid #231942; }
   pointer-events: none;
 }
 .pyramid-frame polygon {
-  fill: none;
-  stroke: rgba(160, 205, 255, 0.7);
-  stroke-width: 1;
+  fill: rgba(84, 142, 255, 0.22);
+  stroke: rgba(160, 205, 255, 0.75);
+  stroke-width: 1.2;
   vector-effect: non-scaling-stroke;
-  filter: drop-shadow(0 0 4px rgba(120, 170, 255, 0.6));
+  filter: drop-shadow(0 0 6px rgba(120, 170, 255, 0.6));
+}
+/* 内层三角更亮一点，形成有层次的实心色块 */
+.pyramid-frame polygon:nth-of-type(2) {
+  fill: rgba(150, 200, 255, 0.16);
+  stroke: rgba(200, 230, 255, 0.5);
 }
 .pyramid-head {
   position: relative;
@@ -4738,7 +4743,8 @@ html[data-theme="pop"] .leaderboard-stage::before {
     radial-gradient(46% 56% at 50% -8%, rgba(255, 255, 255, 0.6), transparent 72%),
     conic-gradient(from 202deg at 50% -10%, transparent 0deg, rgba(139, 92, 246, 0.10) 18deg, transparent 36deg, rgba(139, 92, 246, 0.10) 54deg, transparent 72deg);
 }
-html[data-theme="pop"] .pyramid-frame polygon { stroke: rgba(35, 25, 66, 0.55); filter: none; }
+html[data-theme="pop"] .pyramid-frame polygon { fill: rgba(139, 92, 246, 0.14); stroke: rgba(35, 25, 66, 0.55); filter: none; }
+html[data-theme="pop"] .pyramid-frame polygon:nth-of-type(2) { fill: rgba(255, 171, 214, 0.34); stroke: rgba(35, 25, 66, 0.35); }
 html[data-theme="pop"] .pyramid-head { color: #231942; }
 html[data-theme="pop"] .pyramid-foot { color: #6A5A8A; }
 html[data-theme="pop"] .py-card { border: 2px solid #231942; box-shadow: 3px 3px 0 #231942; }
@@ -4754,7 +4760,8 @@ html[data-theme="bakery"] .leaderboard-stage {
 html[data-theme="bakery"] .leaderboard-stage::before {
   background: radial-gradient(46% 56% at 50% -8%, rgba(255, 255, 255, 0.75), transparent 72%);
 }
-html[data-theme="bakery"] .pyramid-frame polygon { stroke: rgba(217, 138, 78, 0.5); filter: none; }
+html[data-theme="bakery"] .pyramid-frame polygon { fill: rgba(217, 138, 78, 0.14); stroke: rgba(217, 138, 78, 0.5); filter: none; }
+html[data-theme="bakery"] .pyramid-frame polygon:nth-of-type(2) { fill: rgba(251, 228, 210, 0.5); stroke: rgba(217, 138, 78, 0.32); }
 html[data-theme="bakery"] .pyramid-head { color: #7A4722; }
 html[data-theme="bakery"] .pyramid-foot { color: #A98C72; }
 html[data-theme="bakery"] .py-card { border: 1.5px solid #E7D6C4; border-top-width: 4px; box-shadow: 0 4px 12px rgba(122, 85, 58, 0.12); }
