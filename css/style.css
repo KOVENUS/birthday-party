@@ -5398,3 +5398,11 @@ textarea.sm-desc { width: 100%; box-sizing: border-box; min-height: 40px; resize
 .kr-stage.kr-hide-zh .kr-zh { display: none; }
 .kr-jamo.scope-hl .kr-key:not(.is-active) { display: none; }
 .kr-jamo.is-collapsed { visibility: hidden; }
+
+/* 抽奖设定：每轮中奖/展示人数 */
+.wr-count-hint { font-size: 12px; font-weight: 700; color: var(--muted); margin-left: 4px; }
+.wr-rounds { display: flex; flex-direction: column; gap: 8px; }
+.wr-round { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--line-soft); background: var(--surface-sub); }
+.wr-round-no { font-size: 13px; font-weight: 900; color: var(--ink); min-width: 60px; }
+.wr-round-field { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: var(--ink); }
+.wr-round-field .num-input { width: 64px; }
