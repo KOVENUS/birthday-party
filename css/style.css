@@ -4610,11 +4610,12 @@ html[data-theme="pop"] .spy-chip { border: 2px solid #231942; }
 }
 .pyramid-frame {
   position: absolute;
-  left: 6%;
-  right: 6%;
-  top: 46px;
-  bottom: 40px;
-  width: 88%;
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+  top: 44px;
+  bottom: 42px;
+  width: min(516px, 80%);
   height: calc(100% - 86px);
   z-index: 1;
   pointer-events: none;
@@ -5098,3 +5099,50 @@ html[data-theme="bakery"] .py-waif-tag { color: #B5445E; }
   }
   .py-side--left .py-waif, .py-side--right .py-waif { --tilt: 0deg; }
 }
+
+/* ============================================================
+   C 位（第 1 名）强化动效：旋转金色光环 + 呼吸金光 + 轻微浮动
+   ============================================================ */
+.py-card.is-champ .py-ava-wrap { z-index: 0; }
+.py-card.is-champ {
+  animation: champFloat 3.2s ease-in-out infinite;
+}
+.py-card.is-champ::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 22px;
+  z-index: -1;
+  pointer-events: none;
+  box-shadow: 0 0 26px 6px rgba(255, 209, 60, 0.55);
+  animation: champPulse 2.2s ease-in-out infinite;
+}
+.py-card.is-champ .py-ava-wrap::before {
+  content: "";
+  position: absolute;
+  inset: -13px;
+  border-radius: 50%;
+  z-index: -1;
+  background: conic-gradient(from 0deg,
+    rgba(255, 224, 120, 0.95),
+    rgba(255, 180, 60, 0.05) 25%,
+    rgba(255, 224, 120, 0.95) 50%,
+    rgba(255, 180, 60, 0.05) 75%,
+    rgba(255, 224, 120, 0.95));
+  filter: blur(5px);
+  opacity: 0.85;
+  animation: champSpin 6s linear infinite;
+}
+@keyframes champSpin { to { transform: rotate(360deg); } }
+@keyframes champPulse {
+  0%, 100% { opacity: 0.45; box-shadow: 0 0 20px 4px rgba(255, 209, 60, 0.45); }
+  50% { opacity: 1; box-shadow: 0 0 46px 12px rgba(255, 209, 60, 0.9); }
+}
+@keyframes champFloat {
+  0%, 100% { transform: translateY(-2px) scale(1); }
+  50% { transform: translateY(-8px) scale(1.035); }
+}
+
+/* 三角形随金字塔层数收拢（不同屏宽再收一点） */
+@media (max-width: 1024px) { .pyramid-frame { width: min(420px, 90%); } }
+@media (max-width: 560px) { .pyramid-frame { width: min(320px, 94%); top: 40px; } }
