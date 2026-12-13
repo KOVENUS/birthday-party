@@ -5406,3 +5406,7 @@ textarea.sm-desc { width: 100%; box-sizing: border-box; min-height: 40px; resize
 .wr-round-no { font-size: 13px; font-weight: 900; color: var(--ink); min-width: 60px; }
 .wr-round-field { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: var(--ink); }
 .wr-round-field .num-input { width: 64px; }
+
+/* 卧底身份 hidden 需覆盖 .sm-slots 的 display:flex */
+.sm-slots[hidden] { display: none !important; }
+.wr-count-num { font-weight: 900; font-size: 18px; color: var(--primary); }

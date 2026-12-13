@@ -475,30 +475,37 @@
         }
       }
     } catch (e) { /* 忽略 */ }
+    ensureRounds(def.rules); /* 卧底人数由各轮中奖人数之和推导 */
     return def;
   }
   function defaultRules() {
-    return { noRepeat: true, noDraw: [], drawn: [], pairs: [], numbers: {}, spyCount: 3, rounds: [], roundIdx: 0 };
+    return {
+      noRepeat: true, noDraw: [], drawn: [], pairs: [], numbers: {}, roundIdx: 0,
+      rounds: [{ win: 1, show: 1 }, { win: 1, show: 1 }, { win: 1, show: 1 }],
+      spyCount: 3
+    };
   }
   function clampSpyCount(n) {
     n = parseInt(n, 10);
     if (isNaN(n)) return 3;
     if (n < 1) return 1;
-    if (n > 30) return 30;
+    if (n > 60) return 60;
     return n;
   }
-  /* 抽奖轮次：数量随卧底人数；每轮 {win:中奖人数, show:展示人数} */
+  /* 抽奖轮次由用户增删；卧底人数 = 各轮「中奖人数」之和（自动计算） */
   function ensureRounds(rules) {
-    var need = clampSpyCount(rules.spyCount);
-    if (!Array.isArray(rules.rounds)) rules.rounds = [];
-    while (rules.rounds.length < need) rules.rounds.push({ win: 1, show: 1 });
-    if (rules.rounds.length > need) rules.rounds.length = need;
+    if (!Array.isArray(rules.rounds) || !rules.rounds.length) {
+      rules.rounds = [{ win: 1, show: 1 }, { win: 1, show: 1 }, { win: 1, show: 1 }];
+    }
     rules.rounds.forEach(function (r) {
       var w = parseInt(r.win, 10); if (isNaN(w) || w < 1) w = 1;
       var s = parseInt(r.show, 10); if (isNaN(s) || s < 1) s = 1;
       if (s > w) s = w;
       r.win = w; r.show = s;
     });
+    var total = 0;
+    rules.rounds.forEach(function (r) { total += r.win; });
+    rules.spyCount = total;
     if (typeof rules.roundIdx !== 'number') rules.roundIdx = 0;
     return rules.rounds;
   }
@@ -686,25 +693,27 @@
     var drawnHtml = drawnValid.map(function (id) {
       return '<span class="wr-drawn-item">第 ' + byId[id].num + ' 号 · ' + esc(byId[id].name) + '</span>';
     }).join('');
-    var spyNeed = clampSpyCount(rules.spyCount);
     var rounds = ensureRounds(rules);
     var totalPlayers = flat.length;
+    var spyNeed = rules.spyCount; /* = 各轮中奖人数之和 */
     var roundsHtml = rounds.map(function (r, i) {
       return '<div class="wr-round" data-i="' + i + '">'
         + '<span class="wr-round-no">第 ' + (i + 1) + ' 轮</span>'
         + '<label class="wr-round-field">中奖<input type="number" class="js-wr-win num-input" min="1" max="' + totalPlayers + '" step="1" value="' + r.win + '"></label>'
         + '<label class="wr-round-field">展示<input type="number" class="js-wr-show num-input" min="1" max="' + totalPlayers + '" step="1" value="' + r.show + '"></label>'
+        + '<button type="button" class="mini-btn js-wr-delround" title="删除这一轮">✕</button>'
         + '</div>';
     }).join('');
 
     return ''
       + '<div class="wr-block">'
-      + '  <div class="wr-block-title">卧底人数 <span>（=抽奖轮次；不能超过当前玩家数，抽满即停止）</span></div>'
-      + '  <div class="wr-count"><input type="number" class="js-wr-spycount num-input" min="1" max="' + totalPlayers + '" step="1" value="' + spyNeed + '"> 人 <span class="wr-count-hint">当前玩家 ' + totalPlayers + ' 人</span></div>'
+      + '  <div class="wr-block-title">抽奖设定 <span>（每轮：实际中奖 / 转盘展示人数；水下逻辑，展示可少于中奖）</span></div>'
+      + '  <div class="wr-rounds">' + roundsHtml + '</div>'
+      + '  <button type="button" class="btn btn--ghost btn--sm js-wr-addround">＋ 添加一轮</button>'
       + '</div>'
       + '<div class="wr-block">'
-      + '  <div class="wr-block-title">抽奖设定 <span>（每轮：实际中奖人数 / 转盘展示人数；水下逻辑，展示可少于中奖）</span></div>'
-      + '  <div class="wr-rounds">' + roundsHtml + '</div>'
+      + '  <div class="wr-block-title">卧底人数 <span>（= 各轮中奖人数之和，自动计算）</span></div>'
+      + '  <div class="wr-count"><b class="wr-count-num">' + spyNeed + '</b> 人 <span class="wr-count-hint">当前玩家 ' + totalPlayers + ' 人' + (spyNeed > totalPlayers ? '（超过玩家数，请调整）' : '') + '</span></div>'
       + '</div>'
       + '<label class="wr-toggle"><input type="checkbox" class="js-wr-norepeat"' + (rules.noRepeat ? ' checked' : '') + '> 不重复抽取（同一个人本轮只被抽中一次）</label>'
       + '<div class="wr-block">'
@@ -847,18 +856,6 @@
     if (rulesBody) {
       rulesBody.addEventListener('change', function (e) {
         if (!spyState.rules) spyState.rules = defaultRules();
-        if (e.target.classList.contains('js-wr-spycount')) {
-          var pc = allPlayersFlat().length || 1;
-          var v = parseInt(e.target.value, 10);
-          if (isNaN(v) || v < 1) { v = 1; flashTip('人数至少为 1'); }
-          if (v > pc) { v = pc; flashTip('不能超过当前玩家数（' + pc + ' 人）'); }
-          spyState.rules.spyCount = v;
-          ensureRounds(spyState.rules);
-          saveSpy();
-          playSfx('switch');
-          refreshRulesBody();
-          return;
-        }
         if (e.target.classList.contains('js-wr-win') || e.target.classList.contains('js-wr-show')) {
           var row = e.target.closest('.wr-round');
           var ri = Number(row.getAttribute('data-i'));
@@ -886,6 +883,26 @@
       });
       rulesBody.addEventListener('click', function (e) {
         if (!spyState.rules) spyState.rules = defaultRules();
+        if (e.target.closest('.js-wr-addround')) {
+          ensureRounds(spyState.rules);
+          spyState.rules.rounds.push({ win: 1, show: 1 });
+          ensureRounds(spyState.rules);
+          saveSpy(); playSfx('switch'); refreshRulesBody();
+          return;
+        }
+        var delRound = e.target.closest('.js-wr-delround');
+        if (delRound) {
+          ensureRounds(spyState.rules);
+          if (spyState.rules.rounds.length > 1) {
+            var dri = Number(delRound.closest('.wr-round').getAttribute('data-i'));
+            spyState.rules.rounds.splice(dri, 1);
+            ensureRounds(spyState.rules);
+          } else {
+            flashTip('至少保留一轮');
+          }
+          saveSpy(); playSfx('switch'); refreshRulesBody();
+          return;
+        }
         if (e.target.closest('.js-wr-reshuffle')) {
           reshuffleNumberMap();
           spyState.rules.roundIdx = 0;
