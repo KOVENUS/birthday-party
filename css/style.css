@@ -4936,3 +4936,50 @@ html[data-theme="bakery"] .py-card.is-champ .py-ava-wrap::after { color: #EAB308
   .py-score { font-size: 11px; }
   .pyramid-row { gap: 5px; }
 }
+
+/* ============================================================
+   拼图配置 · 手动裁剪弹层
+   ============================================================ */
+.crop-overlay {
+  position: fixed; inset: 0; z-index: 2700;
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+  background: rgba(20, 14, 40, 0.72);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+}
+.crop-box {
+  width: min(420px, 100%);
+  background: var(--surface);
+  border: var(--card-border-w) solid var(--card-border);
+  border-radius: 18px;
+  padding: 16px;
+  box-shadow: var(--card-shadow);
+  text-align: center;
+}
+html[data-theme="pop"] .crop-box { border: 2.5px solid #231942; box-shadow: 6px 6px 0 #231942; }
+.crop-head { font-weight: 900; font-size: 15px; color: var(--ink); margin-bottom: 12px; }
+.crop-viewport {
+  position: relative; margin: 0 auto; overflow: hidden;
+  border-radius: 14px; background: #000;
+  cursor: grab; touch-action: none;
+  border: 2px solid var(--card-border);
+}
+html[data-theme="pop"] .crop-viewport { border-color: #231942; }
+.crop-viewport:active { cursor: grabbing; }
+.crop-img { position: absolute; left: 0; top: 0; max-width: none; user-select: none; pointer-events: none; }
+.crop-grid {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.28) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.28) 1px, transparent 1px);
+  background-size: calc(100% / 3) calc(100% / 3);
+}
+.crop-zoom {
+  display: flex; align-items: center; gap: 10px;
+  margin: 14px 4px 6px;
+  font-size: 13px; font-weight: 800; color: var(--ink);
+}
+.crop-range { flex: 1; accent-color: var(--primary); }
+.crop-zoom-val { min-width: 44px; text-align: right; font-variant-numeric: tabular-nums; }
+.crop-actions { display: flex; gap: 10px; justify-content: center; margin-top: 12px; }
+.crop-actions .btn { flex: 1; }

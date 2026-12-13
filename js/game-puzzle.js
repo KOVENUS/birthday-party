@@ -312,6 +312,132 @@
     img.src = url;
   }
 
+  /* 手动裁剪：拖动移动 + 滑杆/滚轮缩放，输出 720×720 正方形（供配置拼图图片） */
+  function openCropper(file, cb) {
+    var url = URL.createObjectURL(file);
+    var img = new Image();
+    img.onload = function () {
+      var natW = img.naturalWidth || img.width;
+      var natH = img.naturalHeight || img.height;
+      var V = Math.min(340, Math.round(window.innerWidth * 0.8));
+      var coverScale = Math.max(V / natW, V / natH);
+      var zoom = 1;                    /* 相对「铺满」的缩放 1..4 */
+      var scale = coverScale;
+      var dispW = natW * scale, dispH = natH * scale;
+      var ox = (V - dispW) / 2, oy = (V - dispH) / 2;
+
+      var ov = document.createElement('div');
+      ov.className = 'crop-overlay';
+      ov.innerHTML =
+        '<div class="crop-box">'
+        + '<div class="crop-head">调整裁剪 · 拖动移动，滑杆或滚轮缩放</div>'
+        + '<div class="crop-viewport" style="width:' + V + 'px;height:' + V + 'px">'
+        + '  <img class="crop-img" alt="">'
+        + '  <div class="crop-grid" aria-hidden="true"></div>'
+        + '</div>'
+        + '<div class="crop-zoom"><span>缩放</span><input type="range" class="crop-range" min="1" max="4" step="0.01" value="1"><span class="crop-zoom-val">100%</span></div>'
+        + '<div class="crop-actions">'
+        + '  <button type="button" class="btn btn--ghost crop-cancel">取消</button>'
+        + '  <button type="button" class="btn crop-ok">使用这张</button>'
+        + '</div>'
+        + '</div>';
+      document.body.appendChild(ov);
+
+      var vp = ov.querySelector('.crop-viewport');
+      var imgEl = ov.querySelector('.crop-img');
+      var range = ov.querySelector('.crop-range');
+      var zoomVal = ov.querySelector('.crop-zoom-val');
+      imgEl.src = url;
+
+      function clampPos() {
+        var w = natW * scale, h = natH * scale;
+        ox = Math.min(0, Math.max(V - w, ox));
+        oy = Math.min(0, Math.max(V - h, oy));
+      }
+      function place() {
+        dispW = natW * scale; dispH = natH * scale;
+        imgEl.style.width = dispW + 'px';
+        imgEl.style.height = dispH + 'px';
+        imgEl.style.left = ox + 'px';
+        imgEl.style.top = oy + 'px';
+      }
+      function setZoom(nz, focusX, focusY) {
+        nz = Math.max(1, Math.min(4, nz));
+        var fx = focusX == null ? V / 2 : focusX;
+        var fy = focusY == null ? V / 2 : focusY;
+        var cx = (fx - ox) / scale;
+        var cy = (fy - oy) / scale;
+        var oldScale = scale;
+        scale = coverScale * nz;
+        ox = fx - cx * scale;
+        oy = fy - cy * scale;
+        zoom = nz;
+        clampPos();
+        place();
+        range.value = nz;
+        zoomVal.textContent = Math.round(nz * 100) + '%';
+        return oldScale;
+      }
+
+      clampPos(); place();
+
+      /* 拖动 */
+      var dragging = false, lastX = 0, lastY = 0;
+      function onMove(ev) {
+        if (!dragging) return;
+        var p = ev.touches ? ev.touches[0] : ev;
+        ox += p.clientX - lastX;
+        oy += p.clientY - lastY;
+        lastX = p.clientX; lastY = p.clientY;
+        clampPos(); place();
+        ev.preventDefault();
+      }
+      function onUp() { dragging = false; window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); }
+      vp.addEventListener('pointerdown', function (ev) {
+        dragging = true; lastX = ev.clientX; lastY = ev.clientY;
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+        ev.preventDefault();
+      });
+      vp.addEventListener('wheel', function (ev) {
+        var rect = vp.getBoundingClientRect();
+        var fx = ev.clientX - rect.left, fy = ev.clientY - rect.top;
+        setZoom(zoom + (ev.deltaY < 0 ? 0.08 : -0.08), fx, fy);
+        ev.preventDefault();
+      }, { passive: false });
+
+      range.addEventListener('input', function () { setZoom(parseFloat(range.value)); });
+
+      function done() {
+        ov.remove();
+        /* 视口对应的源图裁剪区域 */
+        var cropX = (-ox) / scale;
+        var cropY = (-oy) / scale;
+        var cropSize = V / scale;
+        cropX = Math.max(0, Math.min(natW - cropSize, cropX));
+        cropY = Math.max(0, Math.min(natH - cropSize, cropY));
+        var target = 720;
+        var canvas = document.createElement('canvas');
+        canvas.width = target; canvas.height = target;
+        var ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, target, target);
+        try {
+          ctx.drawImage(img, cropX, cropY, cropSize, cropSize, 0, 0, target, target);
+          cb({ dataUrl: canvas.toDataURL('image/jpeg', 0.86), cropped: true, origW: natW, origH: natH });
+        } catch (e) { cb(null); }
+        URL.revokeObjectURL(url);
+      }
+      function cancel() { ov.remove(); URL.revokeObjectURL(url); cb(null); }
+
+      ov.querySelector('.crop-ok').addEventListener('click', done);
+      ov.querySelector('.crop-cancel').addEventListener('click', cancel);
+      ov.addEventListener('click', function (e) { if (e.target === ov) cancel(); });
+    };
+    img.onerror = function () { URL.revokeObjectURL(url); cb(null); };
+    img.src = url;
+  }
+
   /* 确定性伪随机，保证同一块碎片在托盘上的凌乱位置与角度稳定不抖动 */
   function seeded(seed) {
     var x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
@@ -578,6 +704,22 @@
     return ov;
   }
 
+  /* 配置工具加锁：需输入密码才可打开（防止玩家看到上传的谜底图片） */
+  function requestConfigAccess() {
+    var modal = window.PartyUI && window.PartyUI.modal;
+    if (!modal) { openConfigModal(); return; }
+    modal.prompt('配置工具需要密码才能打开（防止玩家看到谜底图片）：', '', {
+      title: '拼图配置 · 密码', password: true, placeholder: '输入密码', okText: '进入', cancelText: '取消', icon: 'puzzle'
+    }).then(function (pw) {
+      if (pw === null) return;
+      if (String(pw).trim() === SHOW_PASSWORD) {
+        openConfigModal();
+      } else {
+        modal.alert('密码不正确，无法打开配置工具。', { title: '密码错误', icon: 'puzzle' });
+      }
+    });
+  }
+
   function openConfigModal() {
     var ov = ensureConfigModal();
     var names = teamNames();
@@ -631,8 +773,8 @@
       fileInput.onchange = function () {
         var f = fileInput.files && fileInput.files[0];
         if (!f) return;
-        cropImageToSquare(f, function (res) {
-          if (!res) {
+        openCropper(f, function (res) {
+          if (!res || !res.dataUrl) {
             showAlert('图片读取失败，请换一张常见格式的图片（PNG / JPG / WebP）。', { title: '上传失败', icon: 'puzzle' });
             return;
           }
@@ -709,7 +851,7 @@
     if (cfgBtn) {
       cfgBtn.addEventListener('click', function () {
         playSfx('switch');
-        openConfigModal();
+        requestConfigAccess();
       });
     }
     updateHeaderMeta();
