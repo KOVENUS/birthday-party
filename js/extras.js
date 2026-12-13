@@ -643,7 +643,10 @@
     return ''
       + '<label class="wr-toggle"><input type="checkbox" class="js-wr-norepeat"' + (rules.noRepeat ? ' checked' : '') + '> 不重复抽取（同一个人本轮只被抽中一次）</label>'
       + '<div class="wr-block">'
-      + '  <div class="wr-block-title">匿名号码对照 <span>（号码与玩家随机打乱对应；转盘只显示号码，此对照仅管理台可见，务必保密）</span></div>'
+      + '  <div class="wr-block-head">'
+      + '    <div class="wr-block-title">匿名号码对照 <span>（号码与玩家随机打乱对应；转盘只显示号码，此对照仅管理台可见，务必保密）</span></div>'
+      + '    <button type="button" class="btn btn--ghost btn--sm js-wr-reshuffle" title="重新随机打乱号码，并清空已抽卧底记录">🔄 重新打乱并重置</button>'
+      + '  </div>'
       + '  <div class="wr-num-map">' + mapItems + '</div>'
       + '</div>'
       + '<div class="wr-block">'
@@ -761,6 +764,13 @@
       });
       rulesBody.addEventListener('click', function (e) {
         if (!spyState.rules) spyState.rules = defaultRules();
+        if (e.target.closest('.js-wr-reshuffle')) {
+          reshuffleNumberMap();
+          playSfx('switch');
+          refreshRulesBody();
+          flashTip('号码已重新打乱，已抽卧底记录已清空');
+          return;
+        }
         var chip = e.target.closest('.wr-chip');
         if (chip) {
           var id = chip.dataset.id;
@@ -1034,6 +1044,21 @@
       saveSpy();
     }
     return r.numbers;
+  }
+
+  /* 管理台「重新打乱并重置」：重排号码映射 + 清空已抽卧底 */
+  function reshuffleNumberMap() {
+    var all = allPlayersFlat();
+    var ids = all.map(function (p) { return p.id; });
+    var nums = [];
+    for (var i = 1; i <= ids.length; i++) nums.push(i);
+    for (var k = nums.length - 1; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)); var t = nums[k]; nums[k] = nums[j]; nums[j] = t; }
+    var obj = {};
+    ids.forEach(function (id, idx) { obj[id] = nums[idx]; });
+    if (!spyState.rules) spyState.rules = defaultRules();
+    spyState.rules.numbers = obj;
+    spyState.rules.drawn = [];
+    saveSpy();
   }
 
   /* 明快彩虹配色（初始扇区颜色恢复原样） */

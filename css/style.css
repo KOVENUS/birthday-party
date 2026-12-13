@@ -4203,6 +4203,9 @@ html[data-theme="pop"] .spy-team-count.is-done { background: #1EC9A8; color: #23
 }
 .wr-block { margin-bottom: 12px; }
 .wr-block-title { font-size: 13px; font-weight: 900; color: var(--ink); margin-bottom: 6px; }
+.wr-block-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+.wr-block-head .wr-block-title { margin-bottom: 0; }
+.wr-block-head .js-wr-reshuffle { padding: 4px 10px; font-size: 12px; white-space: nowrap; }
 .wr-block-title span { font-size: 11px; font-weight: 700; color: var(--muted); }
 .wr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .wr-chip {
