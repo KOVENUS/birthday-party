@@ -19,7 +19,7 @@
   })();
 </script>
 <link rel="stylesheet" href="css/themes.css?v=20261212f">
-<link rel="stylesheet" href="css/style.css?v=20261212W">
+<link rel="stylesheet" href="css/style.css?v=20261213a">
 </head>
 <body>
 
@@ -48,6 +48,9 @@
       </button>
       <button type="button" class="nav-pill" data-target="speeddraw">
         <span class="pill-ico" data-theme-icon="speeddraw"></span><span>画图速记</span>
+      </button>
+      <button type="button" class="nav-pill" data-target="korean">
+        <span class="pill-ico" data-theme-icon="star"></span><span>韩语跟读</span>
       </button>
       <button type="button" class="nav-pill" data-target="puzzle">
         <span class="pill-ico" data-theme-icon="puzzle"></span><span>拼图卧底</span>
@@ -307,6 +310,51 @@
     </div>
   </section>
 
+  <!-- ============ 韩语跟读 ============ -->
+  <section class="card sortable" id="sec-korean" data-key="korean">
+    <span class="card-washi" aria-hidden="true"></span>
+    <div class="card-head">
+      <span class="drag-handle" title="按住拖动调整顺序" data-ui-icon="grip"></span>
+      <span class="card-icon-badge" data-theme-icon="star" aria-hidden="true"></span>
+      <h2>韩语跟读</h2>
+      <span class="head-tip">看句子 · 学发音 · 跟读</span>
+      <span class="kr-counter" id="kr-counter">1 / 0</span>
+      <button type="button" class="btn btn--ghost btn--sm head-edit-btn" id="kr-config-btn" title="配置韩语句子题库">⚙ 配置句子</button>
+    </div>
+    <div class="card-body">
+      <div class="toolbar">
+        <button class="btn btn--ghost btn--sm" id="kr-prev">← 上一句</button>
+        <button class="btn btn--ghost btn--sm" id="kr-random">🎲 随机</button>
+        <button class="btn btn--ghost btn--sm" id="kr-next">下一句 →</button>
+        <span class="kr-quick-wrap">
+          <input type="text" class="kr-quick-input" id="kr-quick" placeholder="临时输入一句韩语，回车即上屏并朗读" autocomplete="off">
+        </span>
+      </div>
+      <div class="stage kr-stage" id="kr-stage">
+        <span class="stage-tag">KOREAN · 跟读舞台</span>
+        <div class="kr-sentence">
+          <div class="kr-ko" id="kr-ko">—</div>
+          <div class="kr-ro" id="kr-ro"></div>
+          <div class="kr-zh" id="kr-zh"></div>
+        </div>
+        <div class="stage-actions">
+          <button class="btn btn--ghost btn--sm" id="kr-speak">🔊 朗读整句</button>
+        </div>
+      </div>
+      <div class="kr-jamo">
+        <div class="kr-jamo-group">
+          <div class="kr-jamo-title">辅音 · 자음 <span>19</span></div>
+          <div class="kr-jamo-grid" id="kr-cons"></div>
+        </div>
+        <div class="kr-jamo-group">
+          <div class="kr-jamo-title">元音 · 모음 <span>21</span></div>
+          <div class="kr-jamo-grid" id="kr-vow"></div>
+        </div>
+      </div>
+      <p class="hint">点任意韩语音即可听到该音读法（需系统有韩语语音包，浏览器会调用本机语音）。上方舞台显示当前句子与读音；点「🔊 朗读整句」听整句，或在上方输入框临时输入一句（回车即上屏并朗读）。右上角「⚙ 配置句子」可随时增删改题库。</p>
+    </div>
+  </section>
+
   <!-- ============ 拼图猜卧底 ============ -->
   <section class="card sortable" id="sec-puzzle" data-key="puzzle">
     <span class="card-washi" aria-hidden="true"></span>
@@ -386,16 +434,18 @@
 <script src="js/data-logos.js?v=20261212"></script>
 <script src="js/data.js?v=20261212"></script>
 <script src="js/data-celeb.js?v=20261212e"></script>
-<script src="js/theme-ui.js?v=20261212f"></script>
+<script src="js/theme-ui.js?v=20261213a"></script>
 <script src="js/players.js?v=20261212T"></script>
 <script src="js/game-logo.js?v=20261212"></script>
 <script src="js/game-quiz.js?v=20261212"></script>
 <script src="js/game-puzzle.js?v=20261212P"></script>
 <script src="js/game-speeddraw.js?v=20261212c"></script>
-<script src="js/extras.js?v=20261212T"></script>
-<script src="js/app.js?v=20261212b"></script>
+<script src="js/game-korean.js?v=20261213a"></script>
+<script src="js/extras.js?v=20261213a"></script>
+<script src="js/app.js?v=20261213a"></script>
 </body>
 </html>
+
 
 
 

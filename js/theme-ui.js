@@ -14,7 +14,7 @@
   var HIDDEN_KEY = 'bday_ui_hidden';
 
   var VALID_THEMES = ['pop', 'neon', 'bakery'];
-  var MODULE_KEYS = ['logo', 'quiz', 'celeb', 'speeddraw', 'puzzle', 'players', 'leaderboard'];
+  var MODULE_KEYS = ['logo', 'quiz', 'celeb', 'speeddraw', 'korean', 'puzzle', 'players', 'leaderboard'];
 
   /* 模块在「模块管理」里的中文名 */
   var MODULE_LABELS = {
@@ -22,6 +22,7 @@
     quiz: '知识问答',
     celeb: '人物 QUIZ',
     speeddraw: '画图速记',
+    korean: '韩语跟读',
     puzzle: '拼图猜卧底',
     players: '队伍与计分',
     leaderboard: '排行榜'

@@ -218,6 +218,7 @@
     QuizGame.init();
     PuzzleGame.init();
     SpeedDrawGame.init();
+    if (window.KoreanGame && KoreanGame.init) KoreanGame.init();
     if (window.CelebrityGame && CelebrityGame.init) CelebrityGame.init();
     if (window.SpyPanel && SpyPanel.init) SpyPanel.init();
     initSort();

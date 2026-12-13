@@ -5188,3 +5188,67 @@ html[data-theme="neon"] .crown-svg--1 .cr-band { fill: rgba(0, 229, 255, 0.62); 
 html[data-theme="neon"] .crown-svg--1 .cr-tip { fill: #00E5FF; stroke: #00E5FF; }
 html[data-theme="neon"] .crown-svg--1 .cr-gem-main { fill: #FF3D8B; stroke: #FFFFFF; }
 html[data-theme="neon"] .crown-svg--1 .cr-gem-side { fill: #FFD166; stroke: #FFFFFF; }
+
+/* ============================================================
+   韩语跟读模块
+   ============================================================ */
+.kr-counter {
+  margin-left: 8px; font-weight: 900; font-size: 13px; color: var(--ink);
+  background: var(--surface-alt); border: 1.5px solid var(--line-soft);
+  border-radius: 999px; padding: 4px 10px;
+}
+html[data-theme="pop"] .kr-counter { border: 2px solid #231942; }
+.kr-quick-wrap { flex: 1 1 240px; min-width: 170px; display: flex; }
+.kr-quick-input {
+  width: 100%; padding: 7px 12px; border-radius: 999px;
+  border: 1.5px solid var(--line-soft); background: var(--surface); color: var(--ink);
+  font-family: inherit; font-size: 13px; font-weight: 700;
+}
+.kr-quick-input:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+
+.kr-stage { text-align: center; }
+.kr-stage .kr-sentence {
+  position: relative; z-index: 2;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  min-height: 96px;
+}
+.kr-ko {
+  font-family: "Noto Sans KR", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans SC", sans-serif;
+  font-size: clamp(30px, 5vw, 54px); font-weight: 800; line-height: 1.22; letter-spacing: 1px;
+  color: var(--stage-idle-ink, #fff); text-shadow: 0 3px 14px rgba(0, 0, 0, 0.3);
+  word-break: keep-all;
+}
+.kr-ro { font-size: 14px; font-weight: 700; color: var(--stage-idle-ink, #fff); opacity: 0.82; letter-spacing: 1px; }
+.kr-zh { font-size: 16px; font-weight: 800; color: var(--stage-idle-ink, #fff); opacity: 0.92; }
+
+.kr-jamo { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; }
+.kr-jamo-title { font-size: 14px; font-weight: 900; color: var(--ink); margin-bottom: 8px; display: flex; gap: 6px; align-items: baseline; }
+.kr-jamo-title span { font-size: 12px; font-weight: 800; color: var(--muted); background: var(--surface-alt); border-radius: 999px; padding: 1px 8px; }
+.kr-jamo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(58px, 1fr)); gap: 8px; }
+.kr-key {
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 8px 4px; border-radius: 12px;
+  border: 1.5px solid var(--line-soft); background: var(--surface); color: var(--ink);
+  cursor: pointer; font-family: inherit;
+  transition: transform .12s, box-shadow .12s, background-color .12s, border-color .12s;
+}
+.kr-key b { font-family: "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif; font-size: 22px; font-weight: 800; line-height: 1; color: var(--ink); }
+.kr-key i { font-style: normal; font-size: 11px; font-weight: 700; color: var(--primary); }
+.kr-key em { font-style: normal; font-size: 10px; font-weight: 700; color: var(--muted); }
+.kr-key:hover { border-color: var(--primary); transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.12); }
+.kr-key.is-hit { background: var(--primary-soft); border-color: var(--primary); transform: scale(1.06); }
+html[data-theme="pop"] .kr-key { border: 2px solid #231942; box-shadow: 2px 2px 0 #231942; }
+html[data-theme="pop"] .kr-key:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 #231942; }
+html[data-theme="neon"] .kr-key { background: rgba(255, 255, 255, 0.05); border-color: rgba(157, 107, 255, 0.35); }
+html[data-theme="neon"] .kr-key b { color: #EAF2FF; }
+html[data-theme="bakery"] .kr-key { background: #FFFBF0; border-color: #EBD9C3; }
+
+/* 配置弹层 */
+.kr-cfg-box { width: min(560px, 100%); }
+.kr-cfg-tip { font-size: 13px; color: var(--muted); font-weight: 700; margin-bottom: 10px; }
+.kr-cfg-list { display: flex; flex-direction: column; gap: 10px; max-height: 52vh; overflow-y: auto; }
+.kr-cfg-row { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 12px; border: 1.5px solid var(--line-soft); background: var(--surface-sub); }
+.kr-cfg-line { display: flex; gap: 6px; align-items: center; }
+.kr-in { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 9px; border: 1.5px solid var(--line-soft); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 700; }
+.kr-in:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
+.kr-cfg-empty { color: var(--muted); font-weight: 700; text-align: center; padding: 20px; }
