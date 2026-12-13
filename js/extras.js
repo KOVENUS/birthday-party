@@ -1049,7 +1049,7 @@
         }
         copyText(lines.join('\n'));
         playSfx('switch');
-        if (window.PartyUI && PartyUI.modal) PartyUI.modal.alert('已复制 ' + need + ' 条卡片链接（每条一行，含卧底标签）。分别发给对应卧底即可，手机打开只看到自己的任务。', { title: '已复制全部链接', icon: 'players' });
+        if (window.PartyUI && PartyUI.modal) PartyUI.modal.alert('已复制卧底卡片链接（每条一行，含卧底标签）。分别发给对应卧底即可，手机打开只看到自己的任务。', { title: '已复制全部链接', icon: 'players' });
       });
     }
     ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
