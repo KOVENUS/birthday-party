@@ -364,16 +364,36 @@
     }
 
     var n = all.length;
-    var rows = pyramidRows(n);
+    var DEBUT = Math.min(6, n);
+    var debut = all.slice(0, DEBUT);
+    var waifs = all.slice(DEBUT);
+
+    var rows = pyramidRows(DEBUT);
     var idx = 0;
     var rowsHtml = '';
     rows.forEach(function (cnt) {
       rowsHtml += '<div class="pyramid-row">';
       for (var k = 0; k < cnt; k++) {
-        if (idx < n) { rowsHtml += pyCard(all[idx], idx + 1); idx++; }
+        if (idx < DEBUT) { rowsHtml += pyCard(debut[idx], idx + 1); idx++; }
       }
       rowsHtml += '</div>';
     });
+
+    /* 出道位之外（第 7 名及以后）飘在两侧，仰望出道位 */
+    var leftHtml = '', rightHtml = '';
+    waifs.forEach(function (it, i) {
+      var rank = DEBUT + i + 1;
+      var chip = pyWaif(it, rank);
+      if (i % 2 === 0) leftHtml += chip; else rightHtml += chip;
+    });
+    var sidesHtml = waifs.length
+      ? '<div class="py-side py-side--left" aria-hidden="true">' + leftHtml + '</div>'
+        + '<div class="py-side py-side--right" aria-hidden="true">' + rightHtml + '</div>'
+      : '';
+
+    var footText = waifs.length
+      ? '数据实时更新 · 共 ' + n + ' 位选手 · 出道位 ' + DEBUT + ' 席 · 名次随积分实时变化'
+      : '数据实时更新 · 共 ' + n + ' 位选手 · 全员进入出道位';
 
     list.innerHTML = '<div class="leaderboard-stage">'
       + '<span class="py-spark s1" aria-hidden="true"></span>'
@@ -386,9 +406,23 @@
       + '  <polygon points="50,15 87,97 13,97" opacity="0.5" />'
       + '</svg>'
       + '<div class="pyramid">' + rowsHtml + '</div>'
-      + '<div class="pyramid-foot">数据实时更新 · 共 ' + n + ' 位选手 · 名次按总积分排序</div>'
+      + sidesHtml
+      + '<div class="pyramid-foot">' + footText + '</div>'
       + '</div>';
     if (window.PartyUI && PartyUI.refreshIcons) PartyUI.refreshIcons();
+  }
+
+  /* 场边「可怜仰望」小卡（第7名及以后） */
+  function pyWaif(item, rank) {
+    var p = item.p;
+    var bg = p.avatar ? '#fff' : (p.bg || '#FFE3ED');
+    var inner = p.avatar ? '<img src="' + esc(p.avatar) + '" alt="">' : (p.emoji || '🙂');
+    return '<div class="py-waif t' + item.ti + '">'
+      + '<span class="py-waif-rank">' + rank + '</span>'
+      + '<span class="py-waif-ava" style="background:' + bg + '">' + inner + '</span>'
+      + '<span class="py-waif-name">' + esc(p.name) + '</span>'
+      + '<span class="py-waif-tag">🥺求出道</span>'
+      + '</div>';
   }
 
   /* ---------- 头像上传（压缩到 200px 方形，省空间） ---------- */

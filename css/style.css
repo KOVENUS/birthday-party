@@ -5030,3 +5030,71 @@ html[data-theme="pop"] .crop-viewport { border-color: #231942; }
   #spy-wheel-tab { bottom: 108px; }
   #spy-manage-tab { bottom: 158px; }
 }
+
+/* ============================================================
+   排行榜 · 场边「仰望出道位」可怜小卡（第 7 名及以后）
+   ============================================================ */
+.py-side {
+  position: absolute; top: 54%; transform: translateY(-50%);
+  z-index: 2; display: flex; flex-direction: column; gap: 11px;
+  pointer-events: none;
+}
+.py-side--left { left: 12px; align-items: flex-start; }
+.py-side--right { right: 12px; align-items: flex-end; }
+.py-waif {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 5px 11px 5px 6px; border-radius: 999px;
+  font-size: 12.5px; font-weight: 800;
+  background: rgba(20, 26, 52, 0.82);
+  border: 1.5px dashed rgba(120, 170, 255, 0.55);
+  color: #cfe0ff;
+  opacity: 0.92;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+  animation: waifFloat 3.2s ease-in-out infinite;
+  will-change: transform;
+}
+.py-side--left .py-waif { --tilt: -3deg; }
+.py-side--right .py-waif { --tilt: 3deg; }
+.py-waif:nth-child(1) { animation-delay: -0.2s; }
+.py-waif:nth-child(2) { animation-delay: -1.1s; }
+.py-waif:nth-child(3) { animation-delay: -1.9s; }
+.py-waif:nth-child(4) { animation-delay: -0.6s; }
+.py-waif:nth-child(5) { animation-delay: -1.5s; }
+@keyframes waifFloat {
+  0%, 100% { transform: translateY(0) rotate(var(--tilt, 0deg)); }
+  50% { transform: translateY(-7px) rotate(var(--tilt, 0deg)); }
+}
+.py-waif-rank {
+  width: 20px; height: 20px; border-radius: 50%; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 900; color: #0a1020; background: #9fb8e8;
+}
+.py-waif-ava {
+  width: 24px; height: 24px; border-radius: 50%; flex: none;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 14px; overflow: hidden; filter: grayscale(0.4) brightness(0.95);
+}
+.py-waif-ava img { width: 100%; height: 100%; object-fit: cover; }
+.py-waif-name { max-width: 74px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.py-waif-tag { font-size: 11px; font-weight: 800; color: #FFB38A; opacity: 0.95; }
+.py-side--left .py-waif::after, .py-side--right .py-waif::after {
+  content: "︿"; font-size: 12px; opacity: 0.5; margin-left: 2px;
+}
+
+/* 主题化 */
+html[data-theme="pop"] .py-waif { background: #EFEAF7; border: 2px dashed #9A8CC0; color: #5a4a72; }
+html[data-theme="pop"] .py-waif-rank { background: #c9b6f2; color: #3a2b56; }
+html[data-theme="pop"] .py-waif-tag { color: #C0304A; }
+html[data-theme="bakery"] .py-waif { background: #FDEEE3; border: 1.5px dashed #D99B6C; color: #8a5a3a; }
+html[data-theme="bakery"] .py-waif-rank { background: #F3C08A; color: #5a3010; }
+html[data-theme="bakery"] .py-waif-tag { color: #B5445E; }
+
+/* 中等及以下屏：场边小卡移到金字塔下方，避免拥挤 */
+@media (max-width: 1024px) {
+  .py-side {
+    position: static; transform: none; top: auto; left: auto; right: auto;
+    flex-direction: row; flex-wrap: wrap; gap: 8px; justify-content: center;
+    margin-top: 14px; align-items: center;
+  }
+  .py-side--left .py-waif, .py-side--right .py-waif { --tilt: 0deg; }
+}
