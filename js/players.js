@@ -288,7 +288,9 @@
     return '<svg class="crown-svg crown-svg--3" viewBox="0 0 68 48" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
       + '<path class="cr-body" d="M12 37 L13 18 L26 26 L34 12 L42 26 L55 18 L56 37 Z" stroke-linejoin="round"/>'
       + '<rect class="cr-band" x="12" y="35" width="44" height="8" rx="4"/>'
+      + '<circle class="cr-tip" cx="13" cy="16" r="3"/>'
       + '<circle class="cr-tip" cx="34" cy="10" r="3.8"/>'
+      + '<circle class="cr-tip" cx="55" cy="16" r="3"/>'
       + '<circle class="cr-gem-main" cx="34" cy="27" r="3.5"/>'
       + '</svg>';
   }

@@ -4314,12 +4314,14 @@ html[data-theme="neon"] .wr-drawn-item { background: rgba(255, 61, 139, 0.16); c
   width: min(560px, 100%);
   max-height: 94vh;
   overflow-y: auto;
+  overflow-x: hidden;
   background: var(--surface);
   border: var(--card-border-w) solid var(--card-border);
   border-radius: 24px;
   box-shadow: var(--card-shadow);
   padding: 20px 22px 24px;
   text-align: center;
+  scrollbar-width: thin;
 }
 html[data-theme="pop"] .wheel-card { border: 3px solid #231942; box-shadow: 8px 8px 0 #231942; }
 html[data-theme="neon"] .wheel-card { border-color: #00E5FF; box-shadow: 0 0 40px rgba(0, 229, 255, 0.35); }
@@ -4458,15 +4460,20 @@ html[data-theme="neon"] .wheel-pointer { border-top-color: #FFD166; }
 /* 抽奖悬念：旋转中的幽光与指针颤动 */
 .wheel-glow {
   position: absolute;
-  inset: -18px;
+  inset: -14px;
   border-radius: 50%;
   z-index: 0;
+  pointer-events: none;
   opacity: 0;
   transition: opacity .3s ease;
-  box-shadow: 0 0 60px 12px rgba(139, 92, 246, 0.55), inset 0 0 40px rgba(255, 61, 139, 0.3);
+  box-shadow: 0 0 54px 10px rgba(139, 92, 246, 0.5), inset 0 0 30px rgba(255, 61, 139, 0.28);
 }
-.wheel-stage.is-spinning .wheel-glow { opacity: 1; animation: glowSpin 1.2s ease-in-out infinite alternate; }
-@keyframes glowSpin { from { transform: scale(1); } to { transform: scale(1.04); } }
+/* 只用透明度/发光强弱做脉冲，绝不做缩放（缩放会让发光层超出弹窗导致滚动条反复闪烁） */
+.wheel-stage.is-spinning .wheel-glow { opacity: 1; animation: glowPulse 1.2s ease-in-out infinite alternate; }
+@keyframes glowPulse {
+  from { opacity: 0.45; box-shadow: 0 0 40px 6px rgba(139, 92, 246, 0.4), inset 0 0 24px rgba(255, 61, 139, 0.22); }
+  to { opacity: 1; box-shadow: 0 0 60px 14px rgba(139, 92, 246, 0.65), inset 0 0 34px rgba(255, 61, 139, 0.32); }
+}
 .wheel-stage.is-spinning .wheel-pointer { animation: pointerTick .1s infinite alternate; }
 @keyframes pointerTick {
   from { transform: translateX(-50%) rotate(-4deg); }
@@ -4603,15 +4610,16 @@ html[data-theme="pop"] .spy-chip { border: 2px solid #231942; }
 }
 .pyramid-frame polygon {
   fill: rgba(84, 142, 255, 0.22);
-  stroke: rgba(160, 205, 255, 0.75);
-  stroke-width: 1.2;
+  stroke: rgba(160, 205, 255, 0.8);
+  stroke-width: 2.6;
   vector-effect: non-scaling-stroke;
   filter: drop-shadow(0 0 6px rgba(120, 170, 255, 0.6));
 }
 /* 内层三角更亮一点，形成有层次的实心色块 */
 .pyramid-frame polygon:nth-of-type(2) {
   fill: rgba(150, 200, 255, 0.16);
-  stroke: rgba(200, 230, 255, 0.5);
+  stroke: rgba(200, 230, 255, 0.55);
+  stroke-width: 1.8;
 }
 .pyramid-head {
   position: relative;
