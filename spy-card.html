@@ -117,13 +117,22 @@
   var box = document.getElementById("missions");
 
   if (!data) {
-    labelEl.textContent = "卧底任务卡";
+    labelEl.textContent = "任务卡";
     box.innerHTML = '<p class="empty">链接无效或缺少任务数据。<br>请让主持人重新生成并复制正确的链接。</p>';
     return;
   }
 
-  if (data.label) labelEl.textContent = data.label;
-  if (data.name) helloEl.textContent = "你好，" + data.name + "（这是只属于你的任务）";
+  /* 人名占位替换：*卧底A* / *卧底B* / *卧底C* → 实际抽中的玩家名字 */
+  var nameMap = { A: (data.names && data.names[0]) || "", B: (data.names && data.names[1]) || "", C: (data.names && data.names[2]) || "" };
+  function fillNames(s) {
+    return String(s == null ? "" : s).replace(/\*\s*卧底\s*([ABC])\s*\*/g, function (m, L) {
+      return nameMap[L] || ("卧底" + L);
+    });
+  }
+
+  /* 大字就是本人名字 */
+  labelEl.textContent = data.name || "任务卡";
+  helloEl.textContent = "只属于你，请保密执行 · 别被发现";
 
   var missions = Array.isArray(data.missions) ? data.missions : [];
   if (!missions.length) {
@@ -133,8 +142,8 @@
   box.innerHTML = missions.map(function (m) {
     var pts = parseInt(m.points, 10) || 0;
     return '<section class="mission">'
-      + '<h2 class="m-title">' + esc(m.title || "任务") + '</h2>'
-      + (m.desc ? '<p class="m-desc">' + hl(m.desc) + '</p>' : '')
+      + '<h2 class="m-title">' + hl(fillNames(m.title || "任务")) + '</h2>'
+      + (m.desc ? '<p class="m-desc">' + hl(fillNames(m.desc)) + '</p>' : '')
       + (pts > 0 ? '<div class="m-pts">完成 +' + pts + ' 分</div>' : '')
       + '</section>';
   }).join("");

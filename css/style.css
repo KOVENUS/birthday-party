@@ -5377,3 +5377,8 @@ html[data-theme="pop"] .sm-map { border: 2px solid #231942; }
 
 /* 提示/确认弹窗置顶：任何弹窗（卧底任务台、管理台等）之上都可见 */
 #party-modal-overlay { z-index: 5000; }
+
+/* 卧底任务：描述用多行文本域（完整显示不截断）+ 人数选择 */
+textarea.sm-desc { min-height: 66px; resize: vertical; line-height: 1.55; white-space: pre-wrap; overflow: auto; }
+.wr-count { display: flex; align-items: center; gap: 8px; }
+.wr-count .num-input { width: 120px; }

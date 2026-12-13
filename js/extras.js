@@ -454,6 +454,7 @@
             def.rules.noRepeat = s.rules.noRepeat !== false;
             def.rules.noDraw = Array.isArray(s.rules.noDraw) ? s.rules.noDraw.map(String) : [];
             def.rules.drawn = Array.isArray(s.rules.drawn) ? s.rules.drawn.map(String) : [];
+            def.rules.spyCount = clampSpyCount(s.rules.spyCount);
             if (s.rules.numbers && typeof s.rules.numbers === 'object') {
               var nm = {};
               Object.keys(s.rules.numbers).forEach(function (k) { nm[String(k)] = parseInt(s.rules.numbers[k], 10) || 0; });
@@ -471,7 +472,12 @@
     return def;
   }
   function defaultRules() {
-    return { noRepeat: true, noDraw: [], drawn: [], pairs: [], numbers: {} };
+    return { noRepeat: true, noDraw: [], drawn: [], pairs: [], numbers: {}, spyCount: 3 };
+  }
+  function clampSpyCount(n) {
+    n = parseInt(n, 10);
+    if (isNaN(n)) return 3;
+    return Math.max(1, Math.min(3, n));
   }
   function saveSpy() {
     try { localStorage.setItem(SPY_KEY, JSON.stringify(spyState)); } catch (e) { /* 忽略 */ }
@@ -657,8 +663,17 @@
     var drawnHtml = drawnValid.map(function (id) {
       return '<span class="wr-drawn-item">第 ' + byId[id].num + ' 号 · ' + esc(byId[id].name) + '</span>';
     }).join('');
+    var spyNeed = clampSpyCount(rules.spyCount);
 
     return ''
+      + '<div class="wr-block">'
+      + '  <div class="wr-block-title">卧底人数 <span>（设定本轮要抽几名卧底，抽满即停止，无法超过）</span></div>'
+      + '  <div class="wr-count">'
+      + '    <select class="js-wr-spycount num-input">'
+      + [1, 2, 3].map(function (n) { return '<option value="' + n + '"' + (spyNeed === n ? ' selected' : '') + '>' + n + ' 人</option>'; }).join('')
+      + '    </select>'
+      + '  </div>'
+      + '</div>'
       + '<label class="wr-toggle"><input type="checkbox" class="js-wr-norepeat"' + (rules.noRepeat ? ' checked' : '') + '> 不重复抽取（同一个人本轮只被抽中一次）</label>'
       + '<div class="wr-block">'
       + '  <div class="wr-block-head">'
@@ -681,7 +696,7 @@
       + '  </div>'
       + '  <div class="wr-pairs">' + pairsHtml + '</div>'
       + '</div>'
-      + '<div class="wr-drawn">已抽卧底：<b>' + drawnValid.length + '</b> 人'
+      + '<div class="wr-drawn">已抽卧底：<b>' + drawnValid.length + ' / ' + spyNeed + '</b> 人'
       + '  <button type="button" class="btn btn--ghost btn--sm js-wr-reset">重置已抽</button></div>'
       + (drawnHtml ? '<div class="wr-drawn-list">' + drawnHtml + '</div>' : '<div class="wr-empty">还没有抽出卧底</div>');
   }
@@ -801,6 +816,14 @@
     if (rulesBody && !rulesBody.hidden) refreshRulesBody();
     if (rulesBody) {
       rulesBody.addEventListener('change', function (e) {
+        if (e.target.classList.contains('js-wr-spycount')) {
+          if (!spyState.rules) spyState.rules = defaultRules();
+          spyState.rules.spyCount = clampSpyCount(e.target.value);
+          saveSpy();
+          playSfx('switch');
+          refreshRulesBody();
+          return;
+        }
         if (!e.target.classList.contains('js-wr-norepeat')) return;
         if (!spyState.rules) spyState.rules = defaultRules();
         spyState.rules.noRepeat = e.target.checked;
@@ -1068,6 +1091,9 @@
   function wheelEligible() {
     var rules = spyState.rules || defaultRules();
     var drawn = rules.drawn || [];
+    /* 已达设定卧底人数后，不再允许抽取 */
+    var need = clampSpyCount(rules.spyCount);
+    if (drawn.length >= need) return [];
     return allPlayersFlat().filter(function (p) {
       if (rules.noDraw.indexOf(p.id) !== -1) return false;
       if (rules.noRepeat && drawn.indexOf(p.id) !== -1) return false;
@@ -1189,6 +1215,13 @@
       var numbers = ensureNumberMap(all);
       var eligible = wheelEligible();
       spinBtn.disabled = eligible.length === 0;
+      if (eligible.length === 0) {
+        var needFull = clampSpyCount(rules.spyCount);
+        if (drawn.length >= needFull) {
+          resultEl.className = 'wheel-result is-win';
+          resultEl.innerHTML = '<span class="wr-win-tip">已抽满设定的卧底人数（' + needFull + ' 人）。如需重抽，请到管理台「规则设定」重置已抽记录。</span>';
+        }
+      }
       var seg = 360 / n;
       var stops = [];
       for (var i = 0; i < n; i++) {
@@ -1226,8 +1259,15 @@
       if (wheelBusy) return;
       var eligible = wheelEligible();
       if (!eligible.length) {
+        var rr = spyState.rules || defaultRules();
+        var need = clampSpyCount(rr.spyCount);
+        var drawnNow = rr.drawn || [];
         resultEl.className = 'wheel-result is-win';
-        resultEl.innerHTML = '<span class="wr-win-tip">暂无可抽取的候选人，请到管理台重置已抽记录 / 调整禁抽名单</span>';
+        if (drawnNow.length >= need) {
+          resultEl.innerHTML = '<span class="wr-win-tip">已抽满设定的卧底人数（' + need + ' 人）。如要重抽，请到管理台「规则设定」重置已抽记录。</span>';
+        } else {
+          resultEl.innerHTML = '<span class="wr-win-tip">暂无可抽取的候选人，请到管理台重置已抽记录 / 调整禁抽名单</span>';
+        }
         return;
       }
       var winner = eligible[Math.floor(Math.random() * eligible.length)];
@@ -1344,18 +1384,18 @@
       {
         id: 'seed-love',
         title: '拼爱心',
-        desc: '卧底双方各持有一半爱心，寻找不被注意的时机把它拼成一个完整爱心，并藏到客厅视野不容易被察觉的地方。若能一直坚持到活动结束都没人发现，两位卧底各 +1 分；中途若被发现，举报者 +1 分。',
+        desc: '*卧底A* 与 *卧底B* 各持有一半爱心，寻找不被注意的时机把它拼成一个完整爱心，并藏到客厅视野不容易被察觉的地方。若能一直坚持到活动结束都没人发现，两位卧底各 +1 分；中途若被发现，举报者 +1 分。',
         points: 1, spies: [0, 1], done: false, scored: false
       },
       {
         id: 'seed-stamp',
         title: '印章',
-        desc: '卧底 A 需在自己手腕上盖下 B 的印章，卧底 B 需在自己手腕上盖上 A 的印章，两人各自完成即可各 +1 分（需悄悄配合，别被发现）。',
+        desc: '*卧底A* 需在自己手腕上盖下 *卧底B* 的印章，*卧底B* 需在自己手腕上盖上 *卧底A* 的印章，两人各自完成即可各 +1 分（需悄悄配合，别被发现）。',
         points: 1, spies: [0, 1], done: false, scored: false
       }
     ];
   }
-  function defaultMission() { return { slots: { 0: '', 1: '', 2: '' }, missions: defaultMissions(), seeded: true }; }
+  function defaultMission() { return { slots: { 0: '', 1: '', 2: '' }, missions: defaultMissions(), seeded: true, seedVer: 2 }; }
   function normMission(m) {
     return {
       id: String(m.id || ('m' + Math.random().toString(36).slice(2, 8))),
@@ -1377,13 +1417,19 @@
           if (s.slots) { d.slots[0] = String(s.slots[0] || ''); d.slots[1] = String(s.slots[1] || ''); d.slots[2] = String(s.slots[2] || ''); }
           if (Array.isArray(s.missions)) d.missions = s.missions.map(normMission);
           d.seeded = !!s.seeded;
+          d.seedVer = parseInt(s.seedVer, 10) || 0;
         }
-        /* 旧存档（无 seeded 标记）：补齐两个预置任务，保证打开就能看到；补一次后标记，之后删除不再复活 */
-        if (!d.seeded) {
-          var have = {};
-          d.missions.forEach(function (m) { have[m.id] = true; });
-          defaultMissions().forEach(function (m) { if (!have[m.id]) d.missions.push(normMission(m)); });
+        /* 迁移：老存档缺预置任务 / 旧预置文案（无 *卧底X* 占位）时，补齐并升级为最新默认文案；之后删除不再复活 */
+        if (!d.seeded || d.seedVer < 2) {
+          var defs = defaultMissions();
+          defs.forEach(function (dm) {
+            var found = -1;
+            for (var i = 0; i < d.missions.length; i++) if (d.missions[i].id === dm.id) { found = i; break; }
+            if (found === -1) d.missions.push(normMission(dm));
+            else if (d.seedVer < 2) { d.missions[found].title = dm.title; d.missions[found].desc = dm.desc; }
+          });
           d.seeded = true;
+          d.seedVer = 2;
           try { localStorage.setItem(MISSION_KEY, JSON.stringify(d)); } catch (e2) { /* 忽略 */ }
         }
       }
@@ -1408,6 +1454,7 @@
     var payload = {
       label: label,
       name: slotPlayerName(slot),
+      names: [slotPlayerName(0), slotPlayerName(1), slotPlayerName(2)],
       missions: missionState.missions
         .filter(function (m) { return m.spies.indexOf(slot) !== -1; })
         .map(function (m) { return { title: m.title, desc: m.desc, points: m.points }; })
@@ -1415,7 +1462,7 @@
     var token = b64e(JSON.stringify(payload));
     var base;
     try { base = new URL('spy-card.html', location.href).href; } catch (e) { base = 'spy-card.html'; }
-    return base + '?v=20261213h#' + token;
+    return base + '?v=20261213j#' + token;
   }
   function copyText(text) {
     try {
@@ -1473,9 +1520,11 @@
     var listEl = ov.querySelector('#sm-list');
     var cardsEl = ov.querySelector('#sm-cards');
 
+    function spyN() { return clampSpyCount((spyState.rules || {}).spyCount); }
+    function slotIdx() { var a = []; for (var s = 0; s < spyN(); s++) a.push(s); return a; }
     function renderSlots() {
       var arr = drawnSpyList();
-      slotsEl.innerHTML = [0, 1, 2].map(function (s) {
+      slotsEl.innerHTML = slotIdx().map(function (s) {
         var p = arr[s];
         return '<span class="sm-map' + (p ? '' : ' is-empty') + '">'
           + '<b>卧底' + ['A', 'B', 'C'][s] + '</b>'
@@ -1484,7 +1533,7 @@
       }).join('');
     }
     function renderCards() {
-      cardsEl.innerHTML = [0, 1, 2].map(function (s) {
+      cardsEl.innerHTML = slotIdx().map(function (s) {
         var nm = slotPlayerName(s);
         return '<div class="sm-card-item">'
           + '<span class="sm-card-label">卧底' + ['A', 'B', 'C'][s] + (nm ? ' · ' + esc(nm) : '') + '</span>'
@@ -1494,7 +1543,7 @@
       }).join('');
     }
     function spiesChecks(m) {
-      return [0, 1, 2].map(function (s) {
+      return slotIdx().map(function (s) {
         var on = m.spies.indexOf(s) !== -1;
         return '<label class="sm-spy-toggle' + (on ? ' is-on' : '') + '"><input type="checkbox" class="js-sm-spy" data-slot="' + s + '"' + (on ? ' checked' : '') + '>卧底' + ['A', 'B', 'C'][s] + '</label>';
       }).join('');
@@ -1506,7 +1555,7 @@
           + '<label class="sm-check"><input type="checkbox" class="js-sm-done"' + (m.done ? ' checked' : '') + '></label>'
           + '<div class="sm-main">'
           + '  <input class="sm-title js-sm-title" value="' + esc(m.title) + '" placeholder="任务名（如：拼爱心）">'
-          + '  <input class="sm-desc js-sm-desc" value="' + esc(m.desc) + '" placeholder="任务说明">'
+          + '  <textarea class="sm-desc js-sm-desc" rows="3" placeholder="任务说明（可用 *卧底A* / *卧底B* / *卧底C* 占位，卡片里会自动替换成实际被抽中的玩家名字）">' + esc(m.desc) + '</textarea>'
           + '  <div class="sm-meta">'
           + '    <label class="sm-pts">加分 <input type="number" class="sm-points js-sm-points" min="0" max="20" value="' + (m.points || 0) + '"></label>'
           + '    <span class="sm-spies">' + spiesChecks(m) + '</span>'
@@ -1564,9 +1613,17 @@
         m.done = e.target.checked;
         if (m.done && !m.scored) { applyScore(m, row); m.scored = true; }
         else if (!m.done && m.scored) {
-          /* 取消完成：回退分数 */
+          /* 取消完成：回退分数（并给出 -N 反馈） */
           var pts = m.points || 0;
-          m.spies.forEach(function (slot) { var pid = slotPlayerId(slot); if (pid && window.Players && Players.addScore) Players.addScore(pid, -pts); });
+          var rc = row.getBoundingClientRect();
+          m.spies.forEach(function (slot, k) {
+            var pid = slotPlayerId(slot);
+            if (pid && window.Players && Players.addScore) {
+              Players.addScore(pid, -pts);
+              playSfx('minus');
+              spawnMissionFloat(rc.left + 40 + k * 46, rc.top + 8, '-' + pts);
+            }
+          });
           m.scored = false;
         }
         row.classList.toggle('is-done', m.done);
@@ -1658,4 +1715,5 @@
   window.CelebrityGame = CelebrityGame;
   window.SpyPanel = SpyPanel;
 })();
+
 
