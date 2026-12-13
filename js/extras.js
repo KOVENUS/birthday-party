@@ -506,21 +506,20 @@
     tab.style.top = top + 'px';
     tab.classList.add('is-positioned');
 
-    /* 抽卧底转盘入口跟随管理台浮标正下方 */
-    var wtab = document.getElementById('spy-wheel-tab');
-    var baseTop = parseFloat(tab.style.top) || top;
+    /* 浮标顺序：管理台 → 流程单 → 抽卧底（自上而下） */
     var gap = 10;
+    var baseTop = parseFloat(tab.style.top) || top;
     var nextTop = baseTop + (tab.offsetHeight || 64) + gap;
-    if (wtab) {
-      wtab.style.left = tab.style.left;
-      wtab.style.top = nextTop + 'px';
-      nextTop += (wtab.offsetHeight || 64) + gap;
-    }
-    /* 流程单入口再往下 */
     var ftab = document.getElementById('party-flow-tab');
     if (ftab) {
       ftab.style.left = tab.style.left;
       ftab.style.top = nextTop + 'px';
+      nextTop += (ftab.offsetHeight || 64) + gap;
+    }
+    var wtab = document.getElementById('spy-wheel-tab');
+    if (wtab) {
+      wtab.style.left = tab.style.left;
+      wtab.style.top = nextTop + 'px';
     }
   }
 
@@ -1256,7 +1255,7 @@
     ov.innerHTML =
       '<div class="flow-sheet-card">'
       + '<button type="button" class="flow-sheet-close js-flow-close" aria-label="关闭流程单">✕ 关闭</button>'
-      + '<iframe class="flow-sheet-frame" src="party-flow.html" title="聚会流程单"></iframe>'
+      + '<iframe class="flow-sheet-frame" src="party-flow.html?v=20261213" title="聚会流程单"></iframe>'
       + '</div>';
     document.body.appendChild(ov);
     flowOverlay = ov;

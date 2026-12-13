@@ -5026,9 +5026,9 @@ html[data-theme="pop"] .crop-viewport { border-color: #231942; }
 @media (max-width: 760px) {
   .flow-sheet-card { width: 96vw; height: 92vh; }
   .flow-sheet-close { top: 8px; right: 8px; padding: 6px 11px; font-size: 12px; }
-  /* 三个左侧浮标在手机上纵向错开，别重叠 */
-  #party-flow-tab { bottom: 58px; }
-  #spy-wheel-tab { bottom: 108px; }
+  /* 三个左侧浮标在手机上纵向错开，别重叠（顺序：管理台→流程单→抽卧底） */
+  #party-flow-tab { bottom: 108px; }
+  #spy-wheel-tab { bottom: 58px; }
   #spy-manage-tab { bottom: 158px; }
 }
 
