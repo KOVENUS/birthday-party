@@ -5424,3 +5424,20 @@ textarea.sm-desc { width: 100%; box-sizing: border-box; min-height: 40px; resize
 /* 长弹窗滚动防闪屏：降低背景模糊、稳定滚动条、阻断滚动链 */
 .party-modal-overlay { backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
 .spy-mgr-box, .sm-box { overscroll-behavior: contain; scrollbar-gutter: stable; }
+
+/* 画图速记计分：左右对称（左队/右队可选玩家 + 全体+1） */
+.sd-score { display: flex; align-items: stretch; gap: 10px; margin: 10px 0 4px; padding: 10px; border-radius: 14px; background: var(--surface-sub); border: 1.5px dashed var(--line-soft); }
+.sd-score .sd-team { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; padding: 10px; border-radius: 12px; background: var(--surface); border: 1.5px solid var(--line-soft); }
+.sd-team-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 13px; font-weight: 900; color: var(--ink); }
+.sd-team-head span { font-size: 12px; color: var(--muted); }
+.sd-players { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; }
+.sd-player { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 999px; border: 1.5px solid var(--line-soft); background: var(--surface-alt); color: var(--ink); font-weight: 800; font-size: 13px; cursor: pointer; font-family: inherit; transition: background-color .12s, border-color .12s, transform .12s; }
+.sd-player:hover { transform: translateY(-1px); border-color: var(--primary); }
+.sd-player .sd-pscore { font-size: 12px; font-weight: 900; color: var(--primary); }
+.sd-player.is-sel { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); }
+.sd-player.is-sel .sd-pscore { color: var(--primary-ink); }
+.sd-team-ctrl { display: flex; flex-wrap: wrap; gap: 6px; }
+.sd-vs { align-self: center; font-weight: 900; font-size: 13px; color: var(--muted); }
+.sd-empty { font-size: 12px; color: var(--muted); font-weight: 700; }
+html[data-theme="pop"] .sd-player { border: 2px solid #231942; box-shadow: 2px 2px 0 #231942; }
+@media (max-width: 600px) { .sd-score { flex-direction: column; } .sd-vs { display: none; } }

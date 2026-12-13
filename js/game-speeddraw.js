@@ -60,19 +60,32 @@
     els.showAnswer = document.getElementById('sd-show-answer');
     els.toggleGrid = document.getElementById('sd-toggle-grid');
 
-    /* 计分控件 */
-    els.scorePlayer = document.getElementById('sd-score-player');
-    els.scoreAdd = document.getElementById('sd-score-add');
-    els.scoreSub = document.getElementById('sd-score-sub');
-    els.teamAddA = document.getElementById('sd-team-add-a');
-    els.teamAddB = document.getElementById('sd-team-add-b');
-    if (els.scoreAdd) els.scoreAdd.addEventListener('click', function () { scoreSelected(1); });
-    if (els.scoreSub) els.scoreSub.addEventListener('click', function () { scoreSelected(-1); });
-    if (els.teamAddA) els.teamAddA.addEventListener('click', function () { scoreTeam(0, 1); });
-    if (els.teamAddB) els.teamAddB.addEventListener('click', function () { scoreTeam(1, 1); });
-    if (els.scorePlayer) els.scorePlayer.addEventListener('focus', fillScoreSelect);
-    fillScoreSelect();
-    setTimeout(fillScoreSelect, 600);
+    /* 计分：左右两队玩家可选，选中后 +1/-1；另有全体 +1 */
+    els.scoreRoot = document.getElementById('sd-score');
+    els.teamL = document.getElementById('sd-teamL-players');
+    els.teamR = document.getElementById('sd-teamR-players');
+    els.teamLName = document.getElementById('sd-teamL-name');
+    els.teamRName = document.getElementById('sd-teamR-name');
+    if (els.scoreRoot) {
+      els.scoreRoot.addEventListener('click', function (e) {
+        var pchip = e.target.closest('.sd-player');
+        if (pchip) {
+          var side = pchip.getAttribute('data-side');
+          var box = side === 'L' ? els.teamL : els.teamR;
+          var chips = box ? box.querySelectorAll('.sd-player') : [];
+          for (var i = 0; i < chips.length; i++) chips[i].classList.remove('is-sel');
+          pchip.classList.add('is-sel');
+          playSfx('switch');
+          return;
+        }
+        var d = e.target.closest('.js-sd-delta');
+        if (d) { scoreSelected(d.getAttribute('data-side'), parseInt(d.getAttribute('data-delta'), 10) || 1); return; }
+        var t = e.target.closest('.js-sd-team');
+        if (t) { scoreTeam(parseInt(t.getAttribute('data-team'), 10) || 0, 1); return; }
+      });
+    }
+    renderScorePanels();
+    setTimeout(renderScorePanels, 600);
 
     els.start.addEventListener('click', start);
     els.pauseBtn.addEventListener('click', pause);
@@ -404,28 +417,36 @@
   }
 
   /* ---------- 计分：给单人 ±1 / 给整队全体 +1 ---------- */
-  function fillScoreSelect() {
-    if (!els.scorePlayer) return;
+  function renderScorePanels() {
+    if (!els.teamL || !els.teamR) return;
     var teams = (window.Players && Players.getTeams && Players.getTeams()) || [];
-    var prev = els.scorePlayer.value;
-    var html = '';
-    teams.forEach(function (t, ti) {
-      (t.players || []).forEach(function (p) {
-        html += '<option value="' + esc(p.id) + '">' + (ti === 0 ? '左·' : '右·') + esc(p.name) + '</option>';
-      });
-    });
-    els.scorePlayer.innerHTML = html || '<option value="">（暂无玩家）</option>';
-    if (prev) { try { els.scorePlayer.value = prev; } catch (e) { } }
-    if (els.teamAddA) els.teamAddA.textContent = (teams[0] && teams[0].name ? teams[0].name : '左队') + '全体 +1';
-    if (els.teamAddB) els.teamAddB.textContent = (teams[1] && teams[1].name ? teams[1].name : '右队') + '全体 +1';
+    function chipsHtml(ti) {
+      var t = teams[ti] || {};
+      var arr = t.players || [];
+      if (!arr.length) return '<span class="sd-empty">暂无玩家</span>';
+      return arr.map(function (p) {
+        return '<button type="button" class="sd-player" data-side="' + (ti === 0 ? 'L' : 'R') + '" data-pid="' + esc(p.id) + '">' +
+          '<span class="sd-pname">' + esc(p.name) + '</span><span class="sd-pscore">' + (p.score || 0) + '</span></button>';
+      }).join('');
+    }
+    els.teamL.innerHTML = chipsHtml(0);
+    els.teamR.innerHTML = chipsHtml(1);
+    if (els.teamLName) els.teamLName.textContent = (teams[0] && teams[0].name) ? teams[0].name : '左队';
+    if (els.teamRName) els.teamRName.textContent = (teams[1] && teams[1].name) ? teams[1].name : '右队';
   }
-  function scoreSelected(delta) {
-    var pid = els.scorePlayer && els.scorePlayer.value;
-    if (!pid) { showAlert('还没有可计分的玩家，请先在「队伍与计分」里添加。', { title: '暂无玩家', icon: 'speeddraw' }); return; }
+  function scoreSelected(side, delta) {
+    var box = side === 'L' ? els.teamL : els.teamR;
+    var sel = box ? box.querySelector('.sd-player.is-sel') : null;
+    if (!sel) { showAlert('请先点选一名玩家，再点 +1 / -1。', { title: '未选择玩家', icon: 'speeddraw' }); return; }
+    var pid = sel.getAttribute('data-pid');
     if (window.Players && Players.addScore) {
       Players.addScore(pid, delta);
       playSfx(delta >= 0 ? 'plus' : 'minus');
     }
+    renderScorePanels();
+    /* 保持选中 */
+    var box2 = side === 'L' ? els.teamL : els.teamR;
+    if (box2) { var again = box2.querySelector('.sd-player[data-pid="' + pid + '"]'); if (again) again.classList.add('is-sel'); }
   }
   function scoreTeam(ti, delta) {
     var teams = (window.Players && Players.getTeams && Players.getTeams()) || [];
@@ -433,6 +454,7 @@
     if (!t || !t.players || !t.players.length) { showAlert('该队伍还没有玩家。', { title: '空队伍', icon: 'speeddraw' }); return; }
     t.players.forEach(function (p) { if (window.Players && Players.addScore) Players.addScore(p.id, delta); });
     playSfx('plus');
+    renderScorePanels();
   }
 
   window.SpeedDrawGame = { init: init };

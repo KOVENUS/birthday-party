@@ -18,7 +18,7 @@
   })();
 </script>
 <link rel="stylesheet" href="css/themes.css?v=20261212f">
-<link rel="stylesheet" href="css/style.css?v=20261214e">
+<link rel="stylesheet" href="css/style.css?v=20261214g">
 </head>
 <body>
 
@@ -306,13 +306,25 @@
         <button class="btn btn--ghost btn--sm" id="sd-toggle-grid" title="投屏时隐藏题板，只保留提词舞台">隐藏题板</button>
       </div>
       <div class="sd-score" id="sd-score">
-        <span class="sd-score-title">🎯 本轮计分</span>
-        <select id="sd-score-player" class="num-input" title="选择本轮获胜的玩家"></select>
-        <button class="btn btn--sm" id="sd-score-add" title="给选中玩家 +1 分">+1</button>
-        <button class="btn btn--ghost btn--sm" id="sd-score-sub" title="给选中玩家 -1 分">-1</button>
-        <span class="sd-score-sep" aria-hidden="true"></span>
-        <button class="btn btn--ghost btn--sm" id="sd-team-add-a">左队全体 +1</button>
-        <button class="btn btn--ghost btn--sm" id="sd-team-add-b">右队全体 +1</button>
+        <div class="sd-team sd-side-l">
+          <div class="sd-team-head"><span>🎯 本轮计分</span><b id="sd-teamL-name">左队</b></div>
+          <div class="sd-players" id="sd-teamL-players"></div>
+          <div class="sd-team-ctrl">
+            <button class="btn btn--sm js-sd-delta" data-side="L" data-delta="1">+1</button>
+            <button class="btn btn--ghost btn--sm js-sd-delta" data-side="L" data-delta="-1">-1</button>
+            <button class="btn btn--ghost btn--sm js-sd-team" data-side="L" data-team="0">全体 +1</button>
+          </div>
+        </div>
+        <div class="sd-vs" aria-hidden="true">VS</div>
+        <div class="sd-team sd-side-r">
+          <div class="sd-team-head"><span>&nbsp;</span><b id="sd-teamR-name">右队</b></div>
+          <div class="sd-players" id="sd-teamR-players"></div>
+          <div class="sd-team-ctrl">
+            <button class="btn btn--sm js-sd-delta" data-side="R" data-delta="1">+1</button>
+            <button class="btn btn--ghost btn--sm js-sd-delta" data-side="R" data-delta="-1">-1</button>
+            <button class="btn btn--ghost btn--sm js-sd-team" data-side="R" data-team="1">全体 +1</button>
+          </div>
+        </div>
       </div>
       <div class="stage" id="sd-stage">
         <span class="stage-tag">ON AIR · 提词舞台</span>
@@ -461,7 +473,7 @@
 <script src="js/game-logo.js?v=20261213e"></script>
 <script src="js/game-quiz.js?v=20261212"></script>
 <script src="js/game-puzzle.js?v=20261212P"></script>
-<script src="js/game-speeddraw.js?v=20261213n"></script>
+<script src="js/game-speeddraw.js?v=20261214g"></script>
 <script src="js/game-korean.js?v=20261213c"></script>
 <script src="js/extras.js?v=20261214f"></script>
 <script src="js/app.js?v=20261213a"></script>
@@ -479,6 +491,7 @@ window.addEventListener("load", function () {
 </script>
 </body>
 </html>
+
 
 
 
