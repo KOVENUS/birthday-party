@@ -5509,3 +5509,12 @@ html[data-theme="pop"] .font-ctrl-btn { border: 2px solid #231942; box-shadow: 2
 /* 积分快调：内嵌真实队伍与计分内容 */
 .score-box { width: min(760px, 100%); }
 .score-embed { display: flex; flex-direction: column; gap: 14px; }
+
+/* 积分快调：约束在弹窗内，内部滚动、窄屏换行 */
+.score-box { max-height: 90vh; overflow: hidden; }
+.score-box .party-modal-head, .score-box .party-modal-actions { flex: 0 0 auto; }
+.score-embed { flex: 1 1 auto; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 14px; }
+.score-embed .teams { width: 100%; flex-wrap: wrap; }
+.score-embed .team { min-width: 260px; flex: 1 1 260px; }
+.score-embed .player { flex-wrap: wrap; }
+@media (max-width: 680px) { .score-embed .teams { flex-direction: column; } .score-embed .team { min-width: 0; } }
