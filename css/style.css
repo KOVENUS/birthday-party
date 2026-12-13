@@ -5518,3 +5518,7 @@ html[data-theme="pop"] .font-ctrl-btn { border: 2px solid #231942; box-shadow: 2
 .score-embed .team { min-width: 260px; flex: 1 1 260px; }
 .score-embed .player { flex-wrap: wrap; }
 @media (max-width: 680px) { .score-embed .teams { flex-direction: column; } .score-embed .team { min-width: 0; } }
+
+/* 积分快调：加宽弹窗，避免玩家名/按钮被挤压 */
+.score-box { width: min(920px, 96vw); }
+.score-embed .team { min-width: 300px; }
