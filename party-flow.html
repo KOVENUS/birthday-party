@@ -6,7 +6,6 @@
 <title>聚会流程单 · 可配置版</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Cinzel:wght@600;700&family=Great+Vibes&family=Noto+Serif+SC:wght@500;700;900&family=ZCOOL+XiaoWei&display=swap" rel="stylesheet">
 <style>
   :root{
     --maxw: 940px;
@@ -567,6 +566,17 @@
   syncHero();
   render();
 })();
+</script>
+<script>
+window.addEventListener("load", function () {
+  setTimeout(function () {
+    if (document.getElementById("gf-late")) return;
+    var l = document.createElement("link");
+    l.id = "gf-late"; l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Cinzel:wght@600;700&family=Great+Vibes&family=Noto+Serif+SC:wght@500;700;900&family=ZCOOL+XiaoWei&display=swap";
+    document.head.appendChild(l);
+  }, 0);
+});
 </script>
 </body>
 </html>

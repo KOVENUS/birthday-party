@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    扩展模块：人物 QUIZ（看脸猜明星）+ 卧底身份管理台
    - 人物 QUIZ：题目（图片 + 答案）存本地，可上传、编辑答案、勾选保留、排序
    - 卧底管理：从「队伍与计分」的玩家中点选每队卧底，可在大屏显示/隐藏标记
@@ -515,12 +515,14 @@
     if (ftab) {
       ftab.style.left = tab.style.left;
       ftab.style.top = nextTop + 'px';
+      ftab.classList.add('is-positioned');
       nextTop += (ftab.offsetHeight || 64) + gap;
     }
     var wtab = document.getElementById('spy-wheel-tab');
     if (wtab) {
       wtab.style.left = tab.style.left;
       wtab.style.top = nextTop + 'px';
+      wtab.classList.add('is-positioned');
     }
   }
 
@@ -1256,7 +1258,7 @@
     ov.innerHTML =
       '<div class="flow-sheet-card">'
       + '<button type="button" class="flow-sheet-close js-flow-close" aria-label="关闭流程单">✕ 关闭</button>'
-      + '<iframe class="flow-sheet-frame" src="party-flow.html?v=20261213" title="聚会流程单"></iframe>'
+      + '<iframe class="flow-sheet-frame" src="party-flow.html?v=20261213b" title="聚会流程单"></iframe>'
       + '</div>';
     document.body.appendChild(ov);
     flowOverlay = ov;

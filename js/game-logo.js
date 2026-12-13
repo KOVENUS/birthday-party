@@ -16,6 +16,24 @@
   var LETTERS = ['A', 'B', 'C', 'D'];
   var cfgOverlay = null;
 
+  /* 图片预加载缓存：切题前提前加载并解码下一题（不降分辨率也能秒切） */
+  var imgCache = {};
+  function idle(fn) {
+    if (window.requestIdleCallback) { try { requestIdleCallback(fn, { timeout: 1200 }); return; } catch (e) {} }
+    setTimeout(fn, 60);
+  }
+  function preloadQuestion(q) {
+    if (!q || !q.options) return;
+    q.options.forEach(function (src) {
+      if (imgCache[src]) return;
+      var im = new Image();
+      im.decoding = 'async';
+      imgCache[src] = im;
+      im.src = src;
+      if (im.decode) { try { im.decode().catch(function () {}); } catch (e) {} }
+    });
+  }
+
   function playSfx(kind) {
     if (window.PartyUI && PartyUI.sound) PartyUI.sound.play(kind);
   }
@@ -179,11 +197,23 @@
       return '<div class="' + cls + '">'
         + '<span class="tile-letter">' + LETTERS[i] + '</span>'
         + '<div class="logo-tile">'
-        + '<img src="' + src + '" alt="选项 ' + LETTERS[i] + '">'
+        + '<img src="' + src + '" alt="选项 ' + LETTERS[i] + '" decoding="async" loading="eager">'
         + (isAnswer ? '<div class="tile-check"><span class="answer-stamp">✔ 正确答案</span></div>' : '')
         + '</div>'
         + '</div>';
     }).join('');
+
+    /* 空闲时预加载并解码「下一题/上一题」，切题时命中缓存即可快速显示 */
+    if (bank.length > 1) {
+      var nIdx = (idx + 1) % bank.length;
+      var pIdx = (idx - 1 + bank.length) % bank.length;
+      var n2Idx = (idx + 2) % bank.length;
+      idle(function () {
+        preloadQuestion(bank[nIdx]);
+        preloadQuestion(bank[pIdx]);
+        preloadQuestion(bank[n2Idx]);
+      });
+    }
   }
 
   /* ---------- 配置弹窗（按 PPT 分类勾选题目） ---------- */

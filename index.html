@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN" data-theme="pop" data-mode="all">
 <head>
 <meta charset="UTF-8">
@@ -6,7 +6,6 @@
 <title>老哆老泥诞辰日 · 团建派对游戏秀</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&family=ZCOOL+KuaiLe&family=ZCOOL+QingKe+HuangYou&display=swap" rel="stylesheet">
 <script>
   /* 首屏渲染前恢复主题与视图模式，避免闪烁 */
   (function () {
@@ -19,7 +18,7 @@
   })();
 </script>
 <link rel="stylesheet" href="css/themes.css?v=20261212f">
-<link rel="stylesheet" href="css/style.css?v=20261213a">
+<link rel="stylesheet" href="css/style.css?v=20261213b">
 </head>
 <body>
 
@@ -436,15 +435,28 @@
 <script src="js/data-celeb.js?v=20261212e"></script>
 <script src="js/theme-ui.js?v=20261213a"></script>
 <script src="js/players.js?v=20261212T"></script>
-<script src="js/game-logo.js?v=20261212"></script>
+<script src="js/game-logo.js?v=20261213b"></script>
 <script src="js/game-quiz.js?v=20261212"></script>
 <script src="js/game-puzzle.js?v=20261212P"></script>
 <script src="js/game-speeddraw.js?v=20261212c"></script>
 <script src="js/game-korean.js?v=20261213a"></script>
-<script src="js/extras.js?v=20261213a"></script>
+<script src="js/extras.js?v=20261213b"></script>
 <script src="js/app.js?v=20261213a"></script>
+<script>
+/* 字体延迟到页面加载完成后注入：首屏用系统字体，避免 Google Fonts 阻塞导致刷新卡顿 */
+window.addEventListener("load", function () {
+  setTimeout(function () {
+    if (document.getElementById("gf-late")) return;
+    var l = document.createElement("link");
+    l.id = "gf-late"; l.rel = "stylesheet";
+    l.href = "https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@500;700;900&family=ZCOOL+KuaiLe&family=ZCOOL+QingKe+HuangYou&display=swap";
+    document.head.appendChild(l);
+  }, 0);
+});
+</script>
 </body>
 </html>
+
 
 
 

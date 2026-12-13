@@ -5252,3 +5252,7 @@ html[data-theme="bakery"] .kr-key { background: #FFFBF0; border-color: #EBD9C3; 
 .kr-in { flex: 1; min-width: 0; padding: 7px 10px; border-radius: 9px; border: 1.5px solid var(--line-soft); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 700; }
 .kr-in:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-soft); }
 .kr-cfg-empty { color: var(--muted); font-weight: 700; text-align: center; padding: 20px; }
+
+/* 左侧浮标：定位完成前隐藏，避免刷新时闪在左上角/互相重叠 */
+.spy-manage-tab { opacity: 0; }
+.spy-manage-tab.is-positioned { opacity: 1; transition: opacity .15s ease; }
