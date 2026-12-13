@@ -1748,9 +1748,10 @@
     var revealIdBtn = ov.querySelector('.js-reveal-id');
     if (revealIdBtn) {
       revealIdBtn.addEventListener('click', function () {
-        if (slotsEl) slotsEl.hidden = false;
-        if (idGate) idGate.style.display = 'none';
-        renderSlots();
+        var willShow = slotsEl ? slotsEl.hidden : false; /* 当前隐藏则显示，否则隐藏 */
+        if (slotsEl) slotsEl.hidden = !willShow;
+        revealIdBtn.textContent = willShow ? '隐藏卧底身份' : '显示卧底身份';
+        if (willShow) renderSlots();
         playSfx('switch');
       });
     }
