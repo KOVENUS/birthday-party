@@ -5026,10 +5026,11 @@ html[data-theme="pop"] .crop-viewport { border-color: #231942; }
 @media (max-width: 760px) {
   .flow-sheet-card { width: 96vw; height: 92vh; }
   .flow-sheet-close { top: 8px; right: 8px; padding: 6px 11px; font-size: 12px; }
-  /* 三个左侧浮标在手机上纵向错开，别重叠（顺序：管理台→流程单→抽卧底） */
+  /* 四个左侧浮标在手机上纵向错开（顺序：管理台→卧底任务→流程单→抽卧底） */
+  #spy-manage-tab { bottom: 208px; }
+  #spy-mission-tab { bottom: 158px; }
   #party-flow-tab { bottom: 108px; }
   #spy-wheel-tab { bottom: 58px; }
-  #spy-manage-tab { bottom: 158px; }
 }
 
 /* ============================================================
@@ -5272,3 +5273,42 @@ html[data-theme="neon"] .kr-key.is-active { background: rgba(0, 229, 255, 0.18);
 html[data-theme="neon"] .kr-key.is-active b { color: #7DF2FF; }
 html[data-theme="bakery"] .kr-key.is-active { background: #FDE7EC; border-color: #E86F88; }
 html[data-theme="bakery"] .kr-key.is-active b { color: #C0304A; }
+
+/* ============================================================
+   卧底任务配置台 + 加分飘字 + 卡片按钮
+   ============================================================ */
+.sm-box { width: min(640px, 100%); max-height: 88vh; overflow-y: auto; }
+.sm-sec { margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1.5px dashed var(--line-soft); }
+.sm-sec:last-child { border-bottom: none; padding-bottom: 0; margin-bottom: 0; }
+.sm-sec-title { font-size: 14px; font-weight: 900; color: var(--ink); margin-bottom: 8px; }
+.sm-sec-title span { font-size: 12px; font-weight: 700; color: var(--muted); }
+.sm-slots { display: flex; flex-wrap: wrap; gap: 10px; }
+.sm-slot { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: var(--ink); }
+.sm-select { padding: 5px 8px; border-radius: 9px; border: 1.5px solid var(--line-soft); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 700; max-width: 150px; }
+.sm-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+.sm-empty { color: var(--muted); font-weight: 700; text-align: center; padding: 12px; }
+.sm-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px; border-radius: 12px; border: 1.5px solid var(--line-soft); background: var(--surface-sub); }
+.sm-row.is-done { opacity: 0.6; }
+.sm-check { padding-top: 3px; }
+.sm-check input { width: 20px; height: 20px; accent-color: var(--ok); cursor: pointer; }
+.sm-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.sm-title { font-weight: 900; font-size: 14px; padding: 6px 9px; border-radius: 8px; border: 1.5px solid var(--line-soft); background: var(--surface); color: var(--ink); font-family: inherit; }
+.sm-desc { font-size: 13px; padding: 6px 9px; border-radius: 8px; border: 1.5px solid var(--line-soft); background: var(--surface); color: var(--ink); font-family: inherit; }
+.sm-meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12px; font-weight: 800; color: var(--ink); }
+.sm-pts input { width: 52px; padding: 3px 6px; border-radius: 7px; border: 1.5px solid var(--line-soft); background: var(--surface); color: var(--ink); font-family: inherit; font-weight: 800; }
+.sm-spies { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+.sm-spy-toggle { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: var(--muted); border: 1.5px solid var(--line-soft); border-radius: 999px; padding: 2px 9px; cursor: pointer; user-select: none; }
+.sm-spy-toggle.is-on { color: var(--primary-ink); background: var(--primary); border-color: var(--primary); }
+.sm-spy-toggle input { display: none; }
+.sm-meta .mini-btn { width: 24px; height: 24px; margin-left: auto; }
+.sm-cards { display: flex; flex-direction: column; gap: 8px; }
+.sm-card-item { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border-radius: 10px; border: 1.5px dashed var(--line-soft); background: var(--surface-sub); }
+.sm-card-label { font-weight: 900; font-size: 13px; color: var(--ink); margin-right: auto; }
+.sm-float { position: fixed; z-index: 3000; font-family: var(--font-display); font-weight: 900; font-size: 22px; color: #FF4D5A; text-shadow: 0 2px 8px rgba(0, 0, 0, 0.25); pointer-events: none; animation: smFloat 1.05s ease-out forwards; }
+html[data-theme="pop"] .sm-float { -webkit-text-stroke: 1px #231942; }
+@keyframes smFloat {
+  0% { opacity: 0; transform: translateY(6px) scale(0.7); }
+  20% { opacity: 1; transform: translateY(0) scale(1.12); }
+  100% { opacity: 0; transform: translateY(-44px) scale(1); }
+}
+.mgr-card-btns { display: flex; flex-wrap: wrap; gap: 8px; }

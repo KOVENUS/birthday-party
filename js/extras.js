@@ -507,10 +507,17 @@
     tab.style.top = top + 'px';
     tab.classList.add('is-positioned');
 
-    /* 浮标顺序：管理台 → 流程单 → 抽卧底（自上而下） */
+    /* 浮标顺序：管理台 → 卧底任务 → 流程单 → 抽卧底（自上而下） */
     var gap = 10;
     var baseTop = parseFloat(tab.style.top) || top;
     var nextTop = baseTop + (tab.offsetHeight || 64) + gap;
+    var mtab = document.getElementById('spy-mission-tab');
+    if (mtab) {
+      mtab.style.left = tab.style.left;
+      mtab.style.top = nextTop + 'px';
+      mtab.classList.add('is-positioned');
+      nextTop += (mtab.offsetHeight || 64) + gap;
+    }
     var ftab = document.getElementById('party-flow-tab');
     if (ftab) {
       ftab.style.left = tab.style.left;
@@ -732,6 +739,18 @@
       + '    <span class="mgr-section-tip" id="spy-inline-tip" hidden></span>'
       + '  </div>'
       + '  <div id="spy-rules-body"></div>'
+      + '</div>'
+      + '<div class="mgr-section">'
+      + '  <div class="mgr-section-head">'
+      + '    <span class="mgr-section-num">3</span>'
+      + '    <h4 class="mgr-section-title">卧底任务卡片</h4>'
+      + '    <span class="mgr-section-sub">复制链接发给对应卧底（手机打开只看到自己的任务）</span>'
+      + '  </div>'
+      + '  <div class="mgr-card-btns">'
+      + '    <button type="button" class="btn btn--ghost btn--sm js-mgr-card" data-slot="0">卧底A 卡片链接</button>'
+      + '    <button type="button" class="btn btn--ghost btn--sm js-mgr-card" data-slot="1">卧底B 卡片链接</button>'
+      + '    <button type="button" class="btn btn--ghost btn--sm js-mgr-card" data-slot="2">卧底C 卡片链接</button>'
+      + '  </div>'
       + '</div>'
       + '</div>'
       + '<div class="party-modal-actions"><button type="button" class="btn js-spy-done">保存并关闭</button></div>'
@@ -981,6 +1000,20 @@
     }
     ov.querySelector('.js-spy-close').addEventListener('click', close);
     ov.querySelector('.js-spy-done').addEventListener('click', function () { playSfx('switch'); close(); });
+
+    /* 卧底任务卡片：复制对应卧底链接 */
+    var mgrCardBtns = ov.querySelectorAll('.js-mgr-card');
+    for (var mc = 0; mc < mgrCardBtns.length; mc++) {
+      (function (btn) {
+        btn.addEventListener('click', function () {
+          var slot = Number(btn.getAttribute('data-slot'));
+          var url = buildSpyCardUrl(slot);
+          copyText(url);
+          playSfx('switch');
+          if (window.PartyUI && PartyUI.modal) PartyUI.modal.alert('已复制「卧底' + ['A', 'B', 'C'][slot] + '」的任务卡片链接。发给对应卧底，手机打开即可看到（只显示 TA 自己的任务）。', { title: '已复制链接', icon: 'players' });
+        });
+      })(mgrCardBtns[mc]);
+    }
     ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
 
     ov.hidden = false;
@@ -1146,7 +1179,10 @@
       for (var i = 0; i < n; i++) {
         var isSpy = drawn.indexOf(all[i].id) !== -1;
         var c = isSpy ? SPY_COLOR : WHEEL_COLORS[i % WHEEL_COLORS.length];
-        stops.push(c + ' ' + (i * seg) + 'deg ' + ((i + 1) * seg) + 'deg');
+        var e0 = i * seg, e1 = (i + 1) * seg;
+        stops.push(c + ' ' + e0 + 'deg ' + e1 + 'deg');
+        /* 扇区分隔线，增强区分度 */
+        stops.push('rgba(15,10,30,0.55) ' + e1 + 'deg ' + (e1 + 0.7) + 'deg');
       }
       disc.style.background = 'conic-gradient(from 0deg, ' + stops.join(', ') + ')';
 
@@ -1258,7 +1294,7 @@
     ov.innerHTML =
       '<div class="flow-sheet-card">'
       + '<button type="button" class="flow-sheet-close js-flow-close" aria-label="关闭流程单">✕ 关闭</button>'
-      + '<iframe class="flow-sheet-frame" src="party-flow.html?v=20261213b" title="聚会流程单"></iframe>'
+      + '<iframe class="flow-sheet-frame" src="party-flow.html?v=20261213d" title="聚会流程单"></iframe>'
       + '</div>';
     document.body.appendChild(ov);
     flowOverlay = ov;
@@ -1281,6 +1317,275 @@
     if (flowOverlay) flowSheetClose(); else flowSheetOpen();
   }
 
+  /* ============================================================
+   卧底任务 · 配置台（仅主持人）：任务清单 + 指派卧底 + 完成加分 + 生成卧底卡片链接
+   ============================================================ */
+  var MISSION_KEY = 'bday_spy_mission';
+  var missionOverlay = null;
+  var missionState = loadMission();
+
+  function defaultMission() { return { slots: { 0: '', 1: '', 2: '' }, missions: [] }; }
+  function normMission(m) {
+    return {
+      id: String(m.id || ('m' + Math.random().toString(36).slice(2, 8))),
+      title: String(m.title || ''),
+      desc: String(m.desc || ''),
+      points: parseInt(m.points, 10) || 0,
+      spies: Array.isArray(m.spies) ? m.spies.map(Number) : [],
+      done: !!m.done,
+      scored: !!m.scored
+    };
+  }
+  function loadMission() {
+    var d = defaultMission();
+    try {
+      var raw = localStorage.getItem(MISSION_KEY);
+      if (raw) {
+        var s = JSON.parse(raw);
+        if (s && typeof s === 'object') {
+          if (s.slots) { d.slots[0] = String(s.slots[0] || ''); d.slots[1] = String(s.slots[1] || ''); d.slots[2] = String(s.slots[2] || ''); }
+          if (Array.isArray(s.missions)) d.missions = s.missions.map(normMission);
+        }
+      }
+    } catch (e) { /* 忽略 */ }
+    return d;
+  }
+  function saveMission() { try { localStorage.setItem(MISSION_KEY, JSON.stringify(missionState)); } catch (e) { /* 忽略 */ } }
+  function slotPlayerName(slot) {
+    var id = missionState.slots[slot];
+    if (!id) return '';
+    var flat = allPlayersFlat();
+    for (var i = 0; i < flat.length; i++) if (flat[i].id === id) return flat[i].name;
+    return '';
+  }
+  function b64e(str) { return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  function buildSpyCardUrl(slot) {
+    var label = '卧底' + ['A', 'B', 'C'][slot];
+    var payload = {
+      label: label,
+      name: slotPlayerName(slot),
+      missions: missionState.missions
+        .filter(function (m) { return m.spies.indexOf(slot) !== -1; })
+        .map(function (m) { return { title: m.title, desc: m.desc, points: m.points }; })
+    };
+    var token = b64e(JSON.stringify(payload));
+    var base;
+    try { base = new URL('spy-card.html', location.href).href; } catch (e) { base = 'spy-card.html'; }
+    return base + '#' + token;
+  }
+  function copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) { navigator.clipboard.writeText(text); return true; }
+    } catch (e) { /* 忽略 */ }
+    try {
+      var ta = document.createElement('textarea'); ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); return true;
+    } catch (e) { return false; }
+  }
+  function spawnMissionFloat(x, y, text) {
+    var el = document.createElement('span');
+    el.className = 'sm-float';
+    el.textContent = text;
+    el.style.left = x + 'px'; el.style.top = y + 'px';
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 1100);
+  }
+
+  function openSpyMission() {
+    if (missionOverlay) { missionOverlay.remove(); missionOverlay = null; }
+    var ov = document.createElement('div');
+    ov.className = 'party-modal-overlay';
+    ov.hidden = true;
+    ov.innerHTML =
+      '<div class="party-modal-box sm-box">'
+      + '<span class="party-modal-washi" aria-hidden="true"></span>'
+      + '<div class="party-modal-head">'
+      + '<span class="party-modal-ico" data-theme-icon="players" aria-hidden="true"></span>'
+      + '<h3 class="party-modal-title">卧底任务 · 配置台</h3>'
+      + '<button type="button" class="party-modal-close js-sm-close" aria-label="关闭">✕</button>'
+      + '</div>'
+      + '<div class="party-modal-body">'
+      + '  <div class="sm-sec">'
+      + '    <div class="sm-sec-title">① 间谍身份映射 <span>（把卧底 A/B/C 对应到玩家，用于加分与卡片姓名）</span></div>'
+      + '    <div class="sm-slots" id="sm-slots"></div>'
+      + '  </div>'
+      + '  <div class="sm-sec">'
+      + '    <div class="sm-sec-title">② 任务清单 <span>（勾选完成即给该任务指派的卧底加分，实时同步到积分/排行榜）</span></div>'
+      + '    <div class="sm-list" id="sm-list"></div>'
+      + '    <button type="button" class="btn btn--ghost btn--sm js-sm-add">＋ 新增任务</button>'
+      + '  </div>'
+      + '  <div class="sm-sec">'
+      + '    <div class="sm-sec-title">③ 分发卧底卡片 <span>（生成链接发给对应卧底，手机上打开只看到自己的任务）</span></div>'
+      + '    <div class="sm-cards" id="sm-cards"></div>'
+      + '  </div>'
+      + '</div>'
+      + '<div class="party-modal-actions"><button type="button" class="btn js-sm-done">完成</button></div>'
+      + '</div>';
+    document.body.appendChild(ov);
+    missionOverlay = ov;
+    if (window.PartyUI && PartyUI.refreshIcons) PartyUI.refreshIcons();
+
+    var slotsEl = ov.querySelector('#sm-slots');
+    var listEl = ov.querySelector('#sm-list');
+    var cardsEl = ov.querySelector('#sm-cards');
+
+    function playerOptions(sel) {
+      var flat = allPlayersFlat();
+      var html = '<option value="">（未指定）</option>';
+      flat.forEach(function (p) {
+        html += '<option value="' + p.id + '"' + (p.id === sel ? ' selected' : '') + '>' + esc((p.team === 0 ? 'A·' : 'B·') + p.name) + '</option>';
+      });
+      return html;
+    }
+    function renderSlots() {
+      slotsEl.innerHTML = [0, 1, 2].map(function (s) {
+        return '<label class="sm-slot"><span>卧底' + ['A', 'B', 'C'][s] + '</span>'
+          + '<select class="sm-select js-sm-slot" data-slot="' + s + '">' + playerOptions(missionState.slots[s]) + '</select></label>';
+      }).join('');
+    }
+    function renderCards() {
+      cardsEl.innerHTML = [0, 1, 2].map(function (s) {
+        var nm = slotPlayerName(s);
+        return '<div class="sm-card-item">'
+          + '<span class="sm-card-label">卧底' + ['A', 'B', 'C'][s] + (nm ? ' · ' + esc(nm) : '') + '</span>'
+          + '<button type="button" class="btn btn--ghost btn--sm js-sm-copy" data-slot="' + s + '">复制链接</button>'
+          + '<button type="button" class="btn btn--ghost btn--sm js-sm-open" data-slot="' + s + '">预览</button>'
+          + '</div>';
+      }).join('');
+    }
+    function spiesChecks(m) {
+      return [0, 1, 2].map(function (s) {
+        var on = m.spies.indexOf(s) !== -1;
+        return '<label class="sm-spy-toggle' + (on ? ' is-on' : '') + '"><input type="checkbox" class="js-sm-spy" data-slot="' + s + '"' + (on ? ' checked' : '') + '>卧底' + ['A', 'B', 'C'][s] + '</label>';
+      }).join('');
+    }
+    function renderList() {
+      if (!missionState.missions.length) { listEl.innerHTML = '<p class="sm-empty">还没有任务，点下方「新增任务」添加。</p>'; return; }
+      listEl.innerHTML = missionState.missions.map(function (m, i) {
+        return '<div class="sm-row' + (m.done ? ' is-done' : '') + '" data-i="' + i + '">'
+          + '<label class="sm-check"><input type="checkbox" class="js-sm-done"' + (m.done ? ' checked' : '') + '></label>'
+          + '<div class="sm-main">'
+          + '  <input class="sm-title js-sm-title" value="' + esc(m.title) + '" placeholder="任务名（如：拼爱心）">'
+          + '  <input class="sm-desc js-sm-desc" value="' + esc(m.desc) + '" placeholder="任务说明">'
+          + '  <div class="sm-meta">'
+          + '    <label class="sm-pts">加分 <input type="number" class="sm-points js-sm-points" min="0" max="20" value="' + (m.points || 0) + '"></label>'
+          + '    <span class="sm-spies">' + spiesChecks(m) + '</span>'
+          + '    <button type="button" class="mini-btn js-sm-del" title="删除任务">✕</button>'
+          + '  </div>'
+          + '</div>'
+          + '</div>';
+      }).join('');
+    }
+    function syncFromDom() {
+      var rows = [].slice.call(listEl.querySelectorAll('.sm-row'));
+      rows.forEach(function (row) {
+        var i = Number(row.getAttribute('data-i'));
+        var m = missionState.missions[i];
+        if (!m) return;
+        m.title = row.querySelector('.js-sm-title').value.trim();
+        m.desc = row.querySelector('.js-sm-desc').value.trim();
+        m.points = parseInt(row.querySelector('.js-sm-points').value, 10) || 0;
+        var spies = [];
+        [].slice.call(row.querySelectorAll('.js-sm-spy')).forEach(function (ck) {
+          if (ck.checked) spies.push(Number(ck.getAttribute('data-slot')));
+        });
+        m.spies = spies;
+      });
+      // slots
+      [].slice.call(slotsEl.querySelectorAll('.js-sm-slot')).forEach(function (sel) {
+        missionState.slots[Number(sel.getAttribute('data-slot'))] = sel.value;
+      });
+    }
+
+    function applyScore(m, rowEl) {
+      var pts = m.points || 0;
+      if (pts <= 0 || !m.spies.length) return;
+      var rect = rowEl ? rowEl.getBoundingClientRect() : { left: window.innerWidth / 2, top: 120, width: 0 };
+      m.spies.forEach(function (slot, k) {
+        var pid = missionState.slots[slot];
+        if (!pid) { showAlert('卧底' + ['A', 'B', 'C'][slot] + ' 还没指定玩家，无法加分。请在上方「间谍身份映射」里选择。', { title: '未指定卧底', icon: 'players' }); return; }
+        if (window.Players && Players.addScore) Players.addScore(pid, pts);
+        playSfx('plus');
+        spawnMissionFloat(rect.left + 40 + k * 46, rect.top + 8, '+' + pts);
+      });
+      if (window.App && App.confetti) { try { App.confetti(); } catch (e) {} }
+    }
+
+    /* 事件 */
+    listEl.addEventListener('input', function () { syncFromDom(); saveMission(); });
+    listEl.addEventListener('change', function (e) {
+      syncFromDom();
+      if (e.target.classList.contains('js-sm-spy')) {
+        var lab = e.target.closest('.sm-spy-toggle');
+        if (lab) lab.classList.toggle('is-on', e.target.checked);
+        saveMission();
+        return;
+      }
+      if (e.target.classList.contains('js-sm-done')) {
+        var row = e.target.closest('.sm-row');
+        var i = Number(row.getAttribute('data-i'));
+        var m = missionState.missions[i];
+        m.done = e.target.checked;
+        if (m.done && !m.scored) { applyScore(m, row); m.scored = true; }
+        else if (!m.done && m.scored) {
+          /* 取消完成：回退分数 */
+          var pts = m.points || 0;
+          m.spies.forEach(function (slot) { var pid = missionState.slots[slot]; if (pid && window.Players && Players.addScore) Players.addScore(pid, -pts); });
+          m.scored = false;
+        }
+        row.classList.toggle('is-done', m.done);
+        saveMission();
+      }
+    });
+    listEl.addEventListener('click', function (e) {
+      if (!e.target.closest('.js-sm-del')) return;
+      var row = e.target.closest('.sm-row'); var i = Number(row.getAttribute('data-i'));
+      syncFromDom(); missionState.missions.splice(i, 1); saveMission(); renderList(); playSfx('switch');
+    });
+    slotsEl.addEventListener('change', function () { syncFromDom(); saveMission(); renderCards(); });
+    ov.querySelector('.js-sm-add').addEventListener('click', function () {
+      syncFromDom();
+      missionState.missions.push({ id: 'm' + Date.now().toString(36), title: '新任务', desc: '', points: 1, spies: [], done: false, scored: false });
+      saveMission(); renderList(); playSfx('switch');
+    });
+    cardsEl.addEventListener('click', function (e) {
+      var copyBtn = e.target.closest('.js-sm-copy');
+      var openBtn = e.target.closest('.js-sm-open');
+      var btn = copyBtn || openBtn; if (!btn) return;
+      var slot = Number(btn.getAttribute('data-slot'));
+      syncFromDom(); saveMission();
+      var url = buildSpyCardUrl(slot);
+      if (copyBtn) { copyText(url); playSfx('switch'); showAlert('已复制「卧底' + ['A', 'B', 'C'][slot] + '」的卡片链接，发给对应卧底即可（手机打开只看到自己的任务）。', { title: '已复制链接', icon: 'players' }); }
+      else { try { window.open(url, '_blank'); } catch (er) { } }
+    });
+
+    function close() {
+      syncFromDom(); saveMission();
+      ov.classList.remove('is-open');
+      setTimeout(function () { ov.hidden = true; if (missionOverlay === ov) { ov.remove(); missionOverlay = null; } }, 180);
+    }
+    ov.querySelector('.js-sm-close').addEventListener('click', close);
+    ov.querySelector('.js-sm-done').addEventListener('click', function () { playSfx('switch'); close(); });
+    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+
+    renderSlots(); renderList(); renderCards();
+    ov.hidden = false;
+    void ov.offsetWidth;
+    ov.classList.add('is-open');
+  }
+
+  function requestSpyMission() {
+    var modal = window.PartyUI && window.PartyUI.modal;
+    if (!modal) { openSpyMission(); return; }
+    modal.prompt('卧底任务属于水下配置，请输入密码：', '', {
+      title: '卧底任务 · 验证', password: true, placeholder: '输入密码', okText: '进入', cancelText: '取消', icon: 'players'
+    }).then(function (pw) {
+      if (pw === null) return;
+      if (String(pw).trim() === SPY_PASSWORD) openSpyMission();
+      else modal.alert('密码不正确，无法打开卧底任务。', { title: '密码错误', icon: 'players' });
+    });
+  }
+
   var SpyPanel = {
     init: function () {
       applyTitlesToDom();
@@ -1293,6 +1598,11 @@
       if (wtab && !wtab.dataset.bound) {
         wtab.dataset.bound = '1';
         wtab.addEventListener('click', function () { playSfx('switch'); toggleSpyWheel(); });
+      }
+      var mtab = document.getElementById('spy-mission-tab');
+      if (mtab && !mtab.dataset.bound) {
+        mtab.dataset.bound = '1';
+        mtab.addEventListener('click', function () { playSfx('switch'); requestSpyMission(); });
       }
       var ftab = document.getElementById('party-flow-tab');
       if (ftab && !ftab.dataset.bound) {
@@ -1313,3 +1623,4 @@
   window.CelebrityGame = CelebrityGame;
   window.SpyPanel = SpyPanel;
 })();
+

@@ -18,7 +18,7 @@
   })();
 </script>
 <link rel="stylesheet" href="css/themes.css?v=20261212f">
-<link rel="stylesheet" href="css/style.css?v=20261213c">
+<link rel="stylesheet" href="css/style.css?v=20261213d">
 </head>
 <body>
 
@@ -149,6 +149,17 @@
     </svg>
   </span>
   <span class="spy-manage-tab-label">管理台</span>
+</button>
+
+<!-- 卧底任务配置台（仅主持人，需密码） -->
+<button type="button" class="spy-manage-tab spy-mission-tab" id="spy-mission-tab" title="卧底任务配置台（需密码）" aria-label="打开卧底任务配置台">
+  <span class="spy-manage-tab-ico" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="4" y="4" width="16" height="16" rx="3"/>
+      <path d="M8 9.5h8M8 13h8M8 16.5h4"/>
+    </svg>
+  </span>
+  <span class="spy-manage-tab-label">卧底任务</span>
 </button>
 
 <!-- 抽卧底大转盘入口（默认隐藏，点击需密码才展示） -->
@@ -431,16 +442,16 @@
 <footer class="site-footer">老哆老泥诞辰日 · 全览模式下按住卡片左上角把手可拖动调整顺序 · <a class="footer-link" href="party-flow.html" target="_blank" rel="noopener">📜 聚会流程单</a></footer>
 
 <script src="js/data-logos.js?v=20261212"></script>
-<script src="js/data.js?v=20261212"></script>
+<script src="js/data.js?v=20261213d"></script>
 <script src="js/data-celeb.js?v=20261212e"></script>
 <script src="js/theme-ui.js?v=20261213a"></script>
-<script src="js/players.js?v=20261212T"></script>
+<script src="js/players.js?v=20261213d"></script>
 <script src="js/game-logo.js?v=20261213b"></script>
 <script src="js/game-quiz.js?v=20261212"></script>
 <script src="js/game-puzzle.js?v=20261212P"></script>
 <script src="js/game-speeddraw.js?v=20261212c"></script>
 <script src="js/game-korean.js?v=20261213c"></script>
-<script src="js/extras.js?v=20261213b"></script>
+<script src="js/extras.js?v=20261213d"></script>
 <script src="js/app.js?v=20261213a"></script>
 <script>
 /* 字体延迟到页面加载完成后注入：首屏用系统字体，避免 Google Fonts 阻塞导致刷新卡顿 */
@@ -456,6 +467,7 @@ window.addEventListener("load", function () {
 </script>
 </body>
 </html>
+
 
 
 

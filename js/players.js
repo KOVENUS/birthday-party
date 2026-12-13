@@ -236,7 +236,8 @@
           + '<button class="round-btn minus js-minus" title="-1 分">−</button>'
           + '<div class="p-score' + (lastBump === p.id ? ' bump' : '') + '">' + p.score + '</div>'
           + '<button class="round-btn plus js-plus" title="+1 分">+</button>'
-          + '<button class="del js-del" title="删除玩家">✕</button>'
+          + '<button class="del js-move" title="换到另一队（换阵营）">⇄</button>'
+          + '<button class="del js-untrack" title="退回待分队（不删除）">↩</button>'
           + '</div>';
       }).join('');
       col.innerHTML =
@@ -533,18 +534,22 @@
         spawnFloatPop(minusBtn, '−1', false);
         playSfx('minus');
         render();
-      } else if (e.target.closest('.js-del')) {
-        showConfirm('确定要将「' + p.name + '」移出队伍吗？该玩家当前分数也会一并清除。', {
-          title: '移除玩家',
-          okText: '确认移除',
-          danger: true,
-          icon: 'players'
-        }).then(function (ok) {
-          if (!ok) return;
-          state.teams[ti].players = state.teams[ti].players.filter(function (x) { return x.id !== pid; });
-          playSfx('switch');
-          render();
-        });
+      } else if (e.target.closest('.js-move')) {
+        /* 换阵营：移到另一队（保留分数） */
+        state.teams[ti].players = state.teams[ti].players.filter(function (x) { return x.id !== pid; });
+        state.teams[1 - ti].players.push(p);
+        playSfx('plus');
+        render();
+      } else if (e.target.closest('.js-untrack')) {
+        /* 退回待分队（不是删除） */
+        var idxp = state.teams[ti].players.findIndex(function (x) { return x.id === pid; });
+        if (idxp !== -1) {
+          var moved = state.teams[ti].players.splice(idxp, 1)[0];
+          if (!Array.isArray(state.pending)) state.pending = [];
+          state.pending.push(moved);
+        }
+        playSfx('switch');
+        render();
       } else if (e.target.closest('.js-avatar')) {
         pickAvatar(ti, pid);
       } else if (e.target.closest('.p-name')) {
@@ -637,6 +642,20 @@
   window.Players = {
     init: init,
     getTeams: function () { return state.teams; },
-    getPending: function () { return state.pending || []; }
+    getPending: function () { return state.pending || []; },
+    addScore: function (pid, delta) {
+      for (var i = 0; i < state.teams.length; i++) {
+        var arr = state.teams[i].players;
+        for (var j = 0; j < arr.length; j++) {
+          if (arr[j].id === pid) {
+            arr[j].score += delta;
+            lastBump = pid;
+            render();
+            return true;
+          }
+        }
+      }
+      return false;
+    }
   };
 })();
