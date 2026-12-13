@@ -5497,3 +5497,11 @@ html[data-theme="pop"] .card-font-btn { border: 2px solid #231942; box-shadow: 2
 .module-mgr-move { display: flex; gap: 4px; flex: none; }
 .module-mgr-mv { width: 28px; height: 28px; border-radius: 8px; border: 1.5px solid var(--line-soft); background: var(--surface); color: var(--ink); font-weight: 900; font-size: 13px; cursor: pointer; line-height: 1; }
 .module-mgr-mv:hover { border-color: var(--primary); }
+
+/* 全局字体缩放：右侧浮动 A+ / A−（像左侧浮标那样留出间距，不贴模块） */
+@media (min-width: 761px) { #main-sections { padding-right: 56px; } }
+.font-ctrl { position: fixed; right: 10px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 1200; }
+.font-ctrl-btn { width: 42px; height: 42px; border-radius: 12px; border: 2px solid var(--line-soft); background: var(--surface); color: var(--ink); font-weight: 900; font-size: 15px; cursor: pointer; box-shadow: 0 4px 12px rgba(0,0,0,0.15); font-family: inherit; }
+.font-ctrl-btn:hover { border-color: var(--primary); }
+html[data-theme="pop"] .font-ctrl-btn { border: 2px solid #231942; box-shadow: 2px 2px 0 #231942; }
+@media (max-width: 600px) { .font-ctrl { top: auto; bottom: 70px; transform: none; right: 8px; } .font-ctrl-btn { width: 34px; height: 34px; font-size: 13px; } }

@@ -895,42 +895,30 @@
 
   /* ---------- 每个模块右侧的字体 +/- （整体缩放模块内容） ---------- */
   function initModuleFont() {
-    var KEY = 'bday_font_scale';
-    var scales = {};
-    try { var raw = localStorage.getItem(KEY); if (raw) scales = JSON.parse(raw) || {}; } catch (e) { scales = {}; }
-    function save() { try { localStorage.setItem(KEY, JSON.stringify(scales)); } catch (e) { } }
-    var sections = document.querySelectorAll('#main-sections section.card');
-    for (var i = 0; i < sections.length; i++) {
-      (function (sec) {
-        var key = sec.getAttribute('data-key') || '';
-        if (!key) return;
-        var body = sec.querySelector('.card-body');
-        if (!body) return;
-        function apply() {
-          var s = scales[key] || 1;
-          body.style.zoom = s;
-        }
-        apply();
-        if (sec.querySelector('.card-fontctrl')) return;
-        var ctrl = document.createElement('div');
-        ctrl.className = 'card-fontctrl';
-        ctrl.innerHTML = '<button type="button" class="card-font-btn" data-fs="1" title="放大字体">A+</button>'
-          + '<button type="button" class="card-font-btn" data-fs="-1" title="缩小字体">A−</button>';
-        sec.appendChild(ctrl);
-        ctrl.addEventListener('click', function (e) {
-          var b = e.target.closest('.card-font-btn');
-          if (!b) return;
-          var dir = Number(b.getAttribute('data-fs'));
-          var cur = scales[key] || 1;
-          var next = Math.round((cur + dir * 0.1) * 10) / 10;
-          next = Math.max(0.8, Math.min(1.5, next));
-          scales[key] = next;
-          save();
-          apply();
-          if (window.PartyUI && PartyUI.sound) PartyUI.sound.play('switch');
-        });
-      })(sections[i]);
-    }
+    /* 全局字体缩放：右侧浮动 A+ / A−，缩放 #main-sections（不覆盖模块内容） */
+    var KEY = 'bday_font_global';
+    var scale = 1;
+    try { var r = localStorage.getItem(KEY); if (r) { var v = parseFloat(r); if (!isNaN(v)) scale = v; } } catch (e) { }
+    var main = document.getElementById('main-sections');
+    function apply() { if (main) main.style.zoom = scale; }
+    apply();
+    if (document.getElementById('font-ctrl')) return;
+    var ctrl = document.createElement('div');
+    ctrl.id = 'font-ctrl';
+    ctrl.className = 'font-ctrl';
+    ctrl.innerHTML = '<button type="button" class="font-ctrl-btn" data-d="1" title="放大全局字体">A+</button>'
+      + '<button type="button" class="font-ctrl-btn" data-d="-1" title="缩小全局字体">A−</button>';
+    document.body.appendChild(ctrl);
+    ctrl.addEventListener('click', function (e) {
+      var b = e.target.closest('.font-ctrl-btn');
+      if (!b) return;
+      var d = Number(b.getAttribute('data-d')) || 1;
+      scale = Math.round((scale + d * 0.1) * 10) / 10;
+      scale = Math.max(0.8, Math.min(1.5, scale));
+      try { localStorage.setItem(KEY, String(scale)); } catch (e2) { }
+      apply();
+      if (window.PartyUI && PartyUI.sound) PartyUI.sound.play('switch');
+    });
   }
 
   window.PartyUI = {
