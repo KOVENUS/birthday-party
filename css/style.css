@@ -5492,3 +5492,8 @@ html[data-theme="pop"] .sd-pop { -webkit-text-stroke: 1px #231942; }
 .card-font-btn:hover { border-color: var(--primary); }
 html[data-theme="pop"] .card-font-btn { border: 2px solid #231942; box-shadow: 2px 2px 0 #231942; }
 @media (max-width: 600px) { .card-fontctrl { right: 4px; gap: 4px; } .card-font-btn { width: 32px; font-size: 12px; } }
+
+/* 模块管理：上移/下移排序按钮 */
+.module-mgr-move { display: flex; gap: 4px; flex: none; }
+.module-mgr-mv { width: 28px; height: 28px; border-radius: 8px; border: 1.5px solid var(--line-soft); background: var(--surface); color: var(--ink); font-weight: 900; font-size: 13px; cursor: pointer; line-height: 1; }
+.module-mgr-mv:hover { border-color: var(--primary); }

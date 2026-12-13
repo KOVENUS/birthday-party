@@ -328,6 +328,28 @@
   function saveHidden() {
     try { localStorage.setItem(HIDDEN_KEY, JSON.stringify(hiddenModules)); } catch (e) { /* 忽略 */ }
   }
+  /* 模块排序：与拖拽排序共用 ldlnd-order-v1 存档，并同步导航胶囊顺序 */
+  function persistModuleOrder() {
+    var mainEl = document.getElementById('main-sections');
+    if (!mainEl) return;
+    var keys = [].slice.call(mainEl.querySelectorAll('section.sortable')).map(function (s) { return s.getAttribute('data-key'); });
+    try { localStorage.setItem('ldlnd-order-v1', JSON.stringify(keys)); } catch (e) { /* 忽略 */ }
+    var nav = document.querySelector('.bar-nav');
+    if (nav) { keys.forEach(function (k) { var pill = nav.querySelector('.nav-pill[data-target="' + k + '"]'); if (pill) nav.appendChild(pill); }); }
+  }
+  function moveModule(key, dir) {
+    var mainEl = document.getElementById('main-sections');
+    if (!mainEl) return;
+    var sec = mainEl.querySelector('section[data-key="' + key + '"]');
+    if (!sec) return;
+    function isCard(el) { return el && el.tagName === 'SECTION' && el.classList && el.classList.contains('card'); }
+    var sib = dir < 0 ? sec.previousElementSibling : sec.nextElementSibling;
+    while (sib && !isCard(sib)) sib = dir < 0 ? sib.previousElementSibling : sib.nextElementSibling;
+    if (!sib) return;
+    if (dir < 0) mainEl.insertBefore(sec, sib);
+    else mainEl.insertBefore(sec, sib.nextSibling);
+    persistModuleOrder();
+  }
   function isHidden(k) { return hiddenModules.indexOf(k) !== -1; }
   function firstVisibleKey() {
     var secs = document.querySelectorAll('#main-sections > section.card');
@@ -408,6 +430,10 @@
         var label = customMods[k] || MODULE_LABELS[k] || k;
         var hidden = isHidden(k);
         html += '<div class="module-mgr-row' + (hidden ? ' is-off' : '') + '">'
+          + '<span class="module-mgr-move">'
+          + '<button type="button" class="module-mgr-mv js-mgr-mv" data-key="' + k + '" data-dir="-1" title="上移">↑</button>'
+          + '<button type="button" class="module-mgr-mv js-mgr-mv" data-key="' + k + '" data-dir="1" title="下移">↓</button>'
+          + '</span>'
           + '<span class="module-mgr-name">' + label + '</span>'
           + '<button type="button" class="module-mgr-toggle js-mgr-toggle" data-key="' + k + '">'
           + (hidden ? '＋ 加回' : '🗑 删除') + '</button>'
@@ -417,6 +443,13 @@
     }
 
     listEl.addEventListener('click', function (e) {
+      var mv = e.target.closest('.js-mgr-mv');
+      if (mv) {
+        moveModule(mv.getAttribute('data-key'), Number(mv.getAttribute('data-dir')));
+        Sound.play('switch');
+        renderList();
+        return;
+      }
       var btn = e.target.closest('.js-mgr-toggle');
       if (!btn) return;
       var k = btn.getAttribute('data-key');
