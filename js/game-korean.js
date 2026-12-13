@@ -106,7 +106,7 @@
       /* 中央显示点击的音节，所选句子放左下角作参照 */
       if (els.ref) { els.ref.textContent = cur.ko || ""; els.ref.hidden = false; }
       var lj = state.learnJamo;
-      if (els.ko) els.ko.textContent = lj ? lj.glyph : "点下方音节学习";
+      if (els.ko) els.ko.textContent = lj ? lj.glyph : "";
       if (els.ro) els.ro.textContent = "";
       if (els.zh) els.zh.textContent = "";
       if (els.learn) {
