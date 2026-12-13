@@ -10,10 +10,10 @@
   var DEFAULT_BANK = [
     { ko: "생일 축하해요", ro: "saeng-il chuk-ha-hae-yo", zh: "祝你生日快乐" },
     { ko: "안녕하세요", ro: "an-nyeong-ha-se-yo", zh: "你好" },
-    { ko: "감사합니다", ro: "gam-sa-ham-ni-da", zh: "谢谢" },
     { ko: "사랑해요", ro: "sa-rang-hae-yo", zh: "我爱你" },
     { ko: "잘 먹겠습니다", ro: "jal meok-get-seum-ni-da", zh: "我开动了" },
-    { ko: "건배", ro: "geon-bae", zh: "干杯" }
+    { ko: "가수", ro: "ga-su", zh: "歌手" },
+    { ko: "차이", ro: "cha-i", zh: "差异" }
   ];
 
   /* 韩国 40 音：19 辅音 + 21 元音（name 为该音读法的韩文，供语音朗读） */
@@ -45,6 +45,7 @@
   var bank = [];
   var idx = 0;
   var custom = null; /* 临时输入的一句 */
+  var state = { mode: "follow", learnJamo: null, scope: "all", jamoHidden: false, showZh: false };
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -100,12 +101,21 @@
     return bank[idx] || { ko: "—", ro: "", zh: "" };
   }
   function renderStage() {
-    var cur = current();
-    if (els.ko) els.ko.textContent = cur.ko || "—";
-    if (els.ro) els.ro.textContent = cur.ro || "";
-    if (els.zh) els.zh.textContent = cur.zh || "";
-    if (els.counter) els.counter.textContent = custom ? "临时" : ((bank.length ? (idx + 1) : 0) + " / " + bank.length);
-    applyHighlight(cur.ko);
+    if (state.mode === "learn") {
+      var lj = state.learnJamo;
+      if (els.ko) els.ko.textContent = lj ? lj.glyph : "点击下方音节学习";
+      if (els.ro) els.ro.textContent = lj ? (lj.roman ? "[" + lj.roman + "]" : "") : "";
+      if (els.zh) els.zh.textContent = lj ? lj.name : "";
+      if (els.counter) els.counter.textContent = "学习模式";
+      if (lj) markSingle(lj.glyph); else clearHighlight();
+    } else {
+      var cur = current();
+      if (els.ko) els.ko.textContent = cur.ko || "—";
+      if (els.ro) els.ro.textContent = cur.ro || "";
+      if (els.zh) els.zh.textContent = cur.zh || "";
+      if (els.counter) els.counter.textContent = (bank.length ? (idx + 1) : 0) + " / " + bank.length;
+      applyHighlight(cur.ko);
+    }
   }
 
   /* 分析句子里出现了哪些辅音/元音（拆解韩文音节：初声/中声/终声） */
@@ -143,6 +153,37 @@
     markKeys(els.cons, set.c);
     markKeys(els.vow, set.v);
   }
+  function clearHighlight() {
+    [els.cons, els.vow].forEach(function (box) {
+      if (!box) return;
+      var keys = box.querySelectorAll(".kr-key");
+      for (var i = 0; i < keys.length; i++) keys[i].classList.remove("is-active");
+    });
+  }
+  function markSingle(glyph) {
+    [els.cons, els.vow].forEach(function (box) {
+      if (!box) return;
+      var keys = box.querySelectorAll(".kr-key");
+      for (var i = 0; i < keys.length; i++) {
+        keys[i].classList.toggle("is-active", keys[i].getAttribute("data-jamo") === glyph);
+      }
+    });
+  }
+  function updateZh() {
+    if (els.stage) els.stage.classList.toggle("kr-hide-zh", !state.showZh);
+    if (els.zhBtn) els.zhBtn.textContent = "中文：" + (state.showZh ? "开" : "关");
+  }
+  function updateScope() {
+    if (els.jamo) els.jamo.classList.toggle("scope-hl", state.scope === "hl");
+    if (els.scopeBtn) els.scopeBtn.textContent = "音节：" + (state.scope === "hl" ? "仅高亮" : "全部");
+  }
+  function updateJamoHidden() {
+    if (els.jamo) els.jamo.classList.toggle("is-collapsed", state.jamoHidden);
+    if (els.hideBtn) els.hideBtn.textContent = state.jamoHidden ? "显示音节" : "隐藏音节";
+  }
+  function updateMode() {
+    if (els.modeBtn) els.modeBtn.textContent = state.mode === "learn" ? "🎓 学习模式" : "📖 跟读模式";
+  }
   function go(d) {
     if (!bank.length) return;
     custom = null;
@@ -160,7 +201,7 @@
 
   /* ---------- 40 音 ---------- */
   function jamoKey(item, kind) {
-    return '<button type="button" class="kr-key kr-key--' + kind + '" data-say="' + esc(item[1]) + '" data-jamo="' + esc(item[0]) + '">'
+    return '<button type="button" class="kr-key kr-key--' + kind + '" data-say="' + esc(item[1]) + '" data-jamo="' + esc(item[0]) + '" data-roman="' + esc(item[2]) + '">'
       + '<b>' + esc(item[0]) + '</b><i>' + esc(item[1]) + '</i><em>' + esc(item[2]) + '</em>'
       + '</button>';
   }
@@ -175,6 +216,14 @@
     speak(say);
     btn.classList.add("is-hit");
     setTimeout(function () { btn.classList.remove("is-hit"); }, 320);
+    if (state.mode === "learn") {
+      state.learnJamo = {
+        glyph: btn.getAttribute("data-jamo"),
+        name: say,
+        roman: btn.getAttribute("data-roman")
+      };
+      renderStage();
+    }
   }
 
   /* ---------- 配置弹层 ---------- */
@@ -290,40 +339,59 @@
     els.counter = document.getElementById("kr-counter");
     els.cons = document.getElementById("kr-cons");
     els.vow = document.getElementById("kr-vow");
+    els.stage = document.getElementById("kr-stage");
+    els.jamo = document.getElementById("kr-jamo");
+    els.modeBtn = document.getElementById("kr-mode");
+    els.scopeBtn = document.getElementById("kr-scope");
+    els.hideBtn = document.getElementById("kr-hide-jamo");
+    els.zhBtn = document.getElementById("kr-zh-toggle");
 
     bank = loadBank();
     idx = 0; custom = null;
 
     renderJamo();
     renderStage();
+    updateMode();
+    updateScope();
+    updateJamoHidden();
+    updateZh();
 
     var consBox = document.getElementById("kr-cons");
     var vowBox = document.getElementById("kr-vow");
     if (consBox) consBox.addEventListener("click", onJamoClick);
     if (vowBox) vowBox.addEventListener("click", onJamoClick);
 
+    function toFollow() { if (state.mode !== "follow") { state.mode = "follow"; state.learnJamo = null; updateMode(); } }
     var prev = document.getElementById("kr-prev");
     var next = document.getElementById("kr-next");
     var rand = document.getElementById("kr-random");
-    if (prev) prev.addEventListener("click", function () { go(-1); });
-    if (next) next.addEventListener("click", function () { go(1); });
-    if (rand) rand.addEventListener("click", goRandom);
+    if (prev) prev.addEventListener("click", function () { toFollow(); go(-1); });
+    if (next) next.addEventListener("click", function () { toFollow(); go(1); });
+    if (rand) rand.addEventListener("click", function () { toFollow(); goRandom(); });
+
+    if (els.modeBtn) els.modeBtn.addEventListener("click", function () {
+      state.mode = state.mode === "learn" ? "follow" : "learn";
+      state.learnJamo = null;
+      updateMode(); renderStage(); playSfx("switch");
+    });
+    if (els.scopeBtn) els.scopeBtn.addEventListener("click", function () {
+      state.scope = state.scope === "hl" ? "all" : "hl";
+      updateScope(); playSfx("switch");
+    });
+    if (els.hideBtn) els.hideBtn.addEventListener("click", function () {
+      state.jamoHidden = !state.jamoHidden;
+      updateJamoHidden(); playSfx("switch");
+    });
+    if (els.zhBtn) els.zhBtn.addEventListener("click", function () {
+      state.showZh = !state.showZh;
+      updateZh(); playSfx("switch");
+    });
 
     var speakBtn = document.getElementById("kr-speak");
-    if (speakBtn) speakBtn.addEventListener("click", function () { speak(current().ko); });
-
-    var quick = document.getElementById("kr-quick");
-    if (quick) {
-      quick.addEventListener("keydown", function (e) {
-        if (e.key !== "Enter") return;
-        var v = quick.value.trim();
-        if (!v) return;
-        custom = { ko: v, ro: "", zh: "临时句子" };
-        renderStage();
-        speak(v);
-        playSfx("switch");
-      });
-    }
+    if (speakBtn) speakBtn.addEventListener("click", function () {
+      if (state.mode === "learn" && state.learnJamo) speak(state.learnJamo.name);
+      else speak(current().ko);
+    });
 
     var cfgBtn = document.getElementById("kr-config-btn");
     if (cfgBtn) cfgBtn.addEventListener("click", function () { playSfx("switch"); openConfig(); });

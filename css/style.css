@@ -5393,3 +5393,8 @@ textarea.sm-desc { width: 100%; box-sizing: border-box; min-height: 40px; resize
 .sd-score-title { font-size: 13px; font-weight: 900; color: var(--ink); }
 .sd-score-sep { width: 1px; height: 20px; background: var(--line-soft); }
 .sd-score .num-input { max-width: 150px; }
+
+/* 韩语：隐藏中文 / 音节仅高亮 / 隐藏音节(保留占位) */
+.kr-stage.kr-hide-zh .kr-zh { display: none; }
+.kr-jamo.scope-hl .kr-key:not(.is-active) { display: none; }
+.kr-jamo.is-collapsed { visibility: hidden; }

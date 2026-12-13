@@ -18,7 +18,7 @@
   })();
 </script>
 <link rel="stylesheet" href="css/themes.css?v=20261212f">
-<link rel="stylesheet" href="css/style.css?v=20261213n">
+<link rel="stylesheet" href="css/style.css?v=20261214a">
 </head>
 <body>
 
@@ -342,12 +342,12 @@
     </div>
     <div class="card-body">
       <div class="toolbar">
+        <button class="btn btn--sm" id="kr-mode">📖 跟读模式</button>
         <button class="btn btn--ghost btn--sm" id="kr-prev">← 上一句</button>
         <button class="btn btn--ghost btn--sm" id="kr-random">🎲 随机</button>
         <button class="btn btn--ghost btn--sm" id="kr-next">下一句 →</button>
-        <span class="kr-quick-wrap">
-          <input type="text" class="kr-quick-input" id="kr-quick" placeholder="临时输入一句韩语，回车即上屏并朗读" autocomplete="off">
-        </span>
+        <button class="btn btn--ghost btn--sm" id="kr-scope" title="切换下方音节的显示范围">音节：全部</button>
+        <button class="btn btn--ghost btn--sm" id="kr-hide-jamo" title="隐藏下方音节（保留占位，不改变卡片大小）">隐藏音节</button>
       </div>
       <div class="stage kr-stage" id="kr-stage">
         <span class="stage-tag">KOREAN · 跟读舞台</span>
@@ -357,10 +357,11 @@
           <div class="kr-zh" id="kr-zh"></div>
         </div>
         <div class="stage-actions">
-          <button class="btn btn--ghost btn--sm" id="kr-speak">🔊 朗读整句</button>
+          <button class="btn btn--ghost btn--sm" id="kr-speak">🔊 朗读</button>
+          <button class="btn btn--ghost btn--sm" id="kr-zh-toggle" title="是否在舞台上显示中文意思">中文：关</button>
         </div>
       </div>
-      <div class="kr-jamo">
+      <div class="kr-jamo" id="kr-jamo">
         <div class="kr-jamo-group">
           <div class="kr-jamo-title">辅音 · 자음 <span>19</span></div>
           <div class="kr-jamo-grid" id="kr-cons"></div>
@@ -370,7 +371,7 @@
           <div class="kr-jamo-grid" id="kr-vow"></div>
         </div>
       </div>
-      <p class="hint">点任意韩语音即可听到该音读法（需系统有韩语语音包，浏览器会调用本机语音）。上方舞台显示当前句子与读音；点「🔊 朗读整句」听整句，或在上方输入框临时输入一句（回车即上屏并朗读）。右上角「⚙ 配置句子」可随时增删改题库。</p>
+      <p class="hint">学习模式：点下方任意音节即在舞台显示并朗读；跟读模式：展示题库整句并朗读。可「隐藏音节」临时收起下方音节（保留占位不改变卡片大小），可切换「音节：全部 / 仅高亮」只显示当前句子涉及的音；「中文：开/关」控制舞台是否显示中文意思（默认关）。右上角「⚙ 配置句子」可增删改题库。</p>
     </div>
   </section>
 
@@ -476,6 +477,7 @@ window.addEventListener("load", function () {
 </script>
 </body>
 </html>
+
 
 
 
