@@ -310,6 +310,35 @@
       + '</div>';
   }
 
+  /* 金字塔分层：1,2,3,4,...（上窄下宽）；凑满 n 人 */
+  function pyramidRows(n) {
+    var rows = [];
+    var need = n;
+    var size = 1;
+    while (need > 0) {
+      var take = Math.min(size, need);
+      rows.push(take);
+      need -= take;
+      size++;
+    }
+    return rows;
+  }
+  function nowHM() {
+    var d = new Date();
+    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+  function pyCard(item, rank) {
+    var p = item.p;
+    var champ = rank === 1;
+    return '<div class="py-card t' + item.ti + (champ ? ' is-champ' : '') + '">'
+      + (champ ? '<span class="py-crown" aria-hidden="true">' + podiumCrownSvg(1) + '</span>' : '')
+      + '<span class="py-rank">' + rank + '</span>'
+      + avatarHtml(p, 'py-avatar')
+      + '<div class="py-name" title="' + esc(p.name) + '">' + esc(p.name) + '</div>'
+      + '<div class="py-score">' + p.score + '</div>'
+      + '</div>';
+  }
+
   function renderLeaderboard() {
     var totals = document.getElementById('team-totals');
     var list = document.getElementById('rank-list');
@@ -330,38 +359,27 @@
       return;
     }
 
-    /* 前三名立体领奖台（第 2 名 — 第 1 名皇冠 — 第 3 名）；不足 3 人时居中优雅展示 */
-    var podiumHtml = '';
-    if (all.length === 1) {
-      podiumHtml = '<div class="podium podium--compact">' + podiumSlotHtml(all[0], 1) + '</div>';
-    } else if (all.length === 2) {
-      podiumHtml = '<div class="podium podium--compact">'
-        + podiumSlotHtml(all[1], 2)
-        + podiumSlotHtml(all[0], 1)
-        + '</div>';
-    } else {
-      podiumHtml = '<div class="podium">'
-        + podiumSlotHtml(all[1], 2)
-        + podiumSlotHtml(all[0], 1)
-        + podiumSlotHtml(all[2], 3)
-        + '</div>';
-    }
+    var n = all.length;
+    var rows = pyramidRows(n);
+    var idx = 0;
+    var rowsHtml = '';
+    rows.forEach(function (cnt) {
+      rowsHtml += '<div class="pyramid-row">';
+      for (var k = 0; k < cnt; k++) {
+        if (idx < n) { rowsHtml += pyCard(all[idx], idx + 1); idx++; }
+      }
+      rowsHtml += '</div>';
+    });
 
-    var restHtml = '';
-    if (all.length > 3) {
-      restHtml = '<div class="rank-rest">' + all.slice(3).map(function (it, idx) {
-        var rankNum = idx + 4;
-        return '<div class="rank-item">'
-          + '<div class="rank-no">' + rankNum + '</div>'
-          + avatarHtml(it.p)
-          + '<div class="rank-name">' + esc(it.p.name) + '</div>'
-          + '<span class="rank-team-tag t' + it.ti + '">' + esc(it.teamName) + '</span>'
-          + '<div class="rank-score">' + it.p.score + '</div>'
-          + '</div>';
-      }).join('') + '</div>';
-    }
-
-    list.innerHTML = podiumHtml + restHtml;
+    list.innerHTML = '<div class="leaderboard-stage">'
+      + '<div class="pyramid-head">出道位 · 排名公布 <span class="pyramid-time">更新于 ' + nowHM() + '</span></div>'
+      + '<svg class="pyramid-frame" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'
+      + '  <polygon points="50,3 97,97 3,97" />'
+      + '  <polygon points="50,15 87,97 13,97" opacity="0.55" />'
+      + '</svg>'
+      + '<div class="pyramid">' + rowsHtml + '</div>'
+      + '<div class="pyramid-foot">数据实时更新 · 共 ' + n + ' 位选手 · 名次按总积分排序</div>'
+      + '</div>';
     if (window.PartyUI && PartyUI.refreshIcons) PartyUI.refreshIcons();
   }
 

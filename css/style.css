@@ -4567,3 +4567,209 @@ html[data-theme="pop"] .spy-chip { border: 2px solid #231942; }
     scroll-behavior: auto !important;
   }
 }
+
+/* ============================================================
+   排行榜 · 金字塔出道位（1+2+3+4 上窄下宽居中对称）
+   ============================================================ */
+.leaderboard-stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 18px;
+  padding: 18px 12px 22px;
+  background: radial-gradient(130% 85% at 50% -12%, #16367a 0%, #0a1636 54%, #050a1c 100%);
+  border: var(--card-border-w) solid var(--card-border);
+}
+.leaderboard-stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(46% 56% at 50% -8%, rgba(150, 200, 255, 0.55), transparent 72%),
+    linear-gradient(197deg, rgba(120, 170, 255, 0.12), transparent 38%),
+    linear-gradient(-197deg, rgba(120, 170, 255, 0.12), transparent 38%),
+    conic-gradient(from 202deg at 50% -10%, transparent 0deg, rgba(120, 170, 255, 0.10) 18deg, transparent 36deg, rgba(120, 170, 255, 0.10) 54deg, transparent 72deg);
+}
+.pyramid-frame {
+  position: absolute;
+  left: 6%;
+  right: 6%;
+  top: 46px;
+  bottom: 40px;
+  width: 88%;
+  height: calc(100% - 86px);
+  z-index: 1;
+  pointer-events: none;
+}
+.pyramid-frame polygon {
+  fill: none;
+  stroke: rgba(160, 205, 255, 0.7);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  filter: drop-shadow(0 0 4px rgba(120, 170, 255, 0.6));
+}
+.pyramid-head {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: clamp(16px, 2.4vw, 22px);
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #EAF2FF;
+  margin-bottom: 16px;
+}
+.pyramid-time {
+  font-family: var(--font-body);
+  font-size: 12px;
+  font-weight: 700;
+  opacity: 0.75;
+  margin-left: 8px;
+}
+.pyramid {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+.pyramid-row { display: flex; justify-content: center; gap: 12px; }
+.py-card {
+  position: relative;
+  width: 96px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 16px 8px 10px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 2px solid var(--card-border);
+  border-top-width: 4px;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25);
+}
+.py-card.t0 { border-top-color: var(--team-a); }
+.py-card.t1 { border-top-color: var(--team-b); }
+.avatar.py-avatar { width: 54px; height: 54px; font-size: 28px; border-width: 2px; }
+.py-rank {
+  position: absolute;
+  top: -9px;
+  left: -9px;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 900;
+  color: #FFFFFF;
+  background: #2D8CFF;
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.py-name {
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--ink);
+  max-width: 100%;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.py-score { font-size: 12px; font-weight: 900; color: var(--primary); }
+
+/* 冠军：#1 金色发光 + 皇冠 */
+.py-card.is-champ {
+  transform: translateY(-2px);
+  border-color: #FFD13B;
+  border-top-color: #FFD13B;
+  background: #FFFDF3;
+  box-shadow: 0 0 0 3px rgba(255, 209, 60, 0.55), 0 0 28px rgba(255, 209, 60, 0.65), 0 6px 16px rgba(0, 0, 0, 0.3);
+}
+.py-card.is-champ .py-rank {
+  background: linear-gradient(180deg, #FFE27A, #F5B700);
+  color: #3A2500;
+}
+.py-crown {
+  position: absolute;
+  top: -28px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 40px;
+  height: 28px;
+  z-index: 3;
+}
+.py-crown .crown-svg { width: 100%; height: 100%; display: block; }
+
+.pyramid-foot {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: rgba(200, 220, 255, 0.72);
+  margin-top: 18px;
+}
+
+/* neon 深蓝舞台：卡片深色玻璃质感 */
+html[data-theme="neon"] .py-card {
+  background: rgba(18, 26, 58, 0.92);
+  border-color: rgba(120, 170, 255, 0.5);
+  box-shadow: 0 0 14px rgba(90, 150, 255, 0.35);
+}
+html[data-theme="neon"] .py-name { color: #EAF2FF; }
+html[data-theme="neon"] .py-card.is-champ {
+  background: rgba(44, 36, 10, 0.9);
+  border-color: #FFD13B;
+}
+
+/* pop 波普：亮色桌游舞台 */
+html[data-theme="pop"] .leaderboard-stage {
+  background: radial-gradient(130% 85% at 50% -12%, #FFE9A8 0%, #FFD9EC 55%, #FFF6E6 100%);
+  border: 2.5px solid #231942;
+  box-shadow: 6px 6px 0 #231942;
+}
+html[data-theme="pop"] .leaderboard-stage::before {
+  background:
+    radial-gradient(46% 56% at 50% -8%, rgba(255, 255, 255, 0.6), transparent 72%),
+    conic-gradient(from 202deg at 50% -10%, transparent 0deg, rgba(139, 92, 246, 0.10) 18deg, transparent 36deg, rgba(139, 92, 246, 0.10) 54deg, transparent 72deg);
+}
+html[data-theme="pop"] .pyramid-frame polygon { stroke: rgba(35, 25, 66, 0.55); filter: none; }
+html[data-theme="pop"] .pyramid-head { color: #231942; }
+html[data-theme="pop"] .pyramid-foot { color: #6A5A8A; }
+html[data-theme="pop"] .py-card { border: 2px solid #231942; box-shadow: 3px 3px 0 #231942; }
+html[data-theme="pop"] .py-card.t0 { border-top: 4px solid var(--team-a); }
+html[data-theme="pop"] .py-card.t1 { border-top: 4px solid var(--team-b); }
+html[data-theme="pop"] .py-card.is-champ { box-shadow: 0 0 0 3px rgba(255, 209, 60, 0.6), 4px 4px 0 #231942; }
+
+/* bakery 烘焙手账：暖色柔光舞台 */
+html[data-theme="bakery"] .leaderboard-stage {
+  background: radial-gradient(130% 85% at 50% -12%, #FDE7EC 0%, #FFF7EE 58%, #FFFDF9 100%);
+  border: 1.5px solid #E7D6C4;
+}
+html[data-theme="bakery"] .leaderboard-stage::before {
+  background: radial-gradient(46% 56% at 50% -8%, rgba(255, 255, 255, 0.75), transparent 72%);
+}
+html[data-theme="bakery"] .pyramid-frame polygon { stroke: rgba(217, 138, 78, 0.5); filter: none; }
+html[data-theme="bakery"] .pyramid-head { color: #7A4722; }
+html[data-theme="bakery"] .pyramid-foot { color: #A98C72; }
+html[data-theme="bakery"] .py-card { border: 1.5px solid #E7D6C4; border-top-width: 4px; box-shadow: 0 4px 12px rgba(122, 85, 58, 0.12); }
+html[data-theme="bakery"] .py-card.is-champ { background: #FFF8E1; border-color: #EAB308; box-shadow: 0 0 0 3px rgba(234, 179, 8, 0.35), 0 6px 16px rgba(122, 85, 58, 0.16); }
+
+@media (max-width: 560px) {
+  .py-card { width: 76px; padding: 14px 6px 8px; }
+  .avatar.py-avatar { width: 44px; height: 44px; font-size: 22px; }
+  .pyramid-row { gap: 8px; }
+  .pyramid { gap: 9px; }
+  .py-name { font-size: 11px; }
+  .py-crown { width: 32px; height: 22px; top: -22px; }
+}
+@media (max-width: 400px) {
+  .py-card { width: 66px; }
+  .avatar.py-avatar { width: 38px; height: 38px; font-size: 19px; }
+  .pyramid-row { gap: 6px; }
+}
