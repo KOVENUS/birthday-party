@@ -5441,3 +5441,7 @@ textarea.sm-desc { width: 100%; box-sizing: border-box; min-height: 40px; resize
 .sd-empty { font-size: 12px; color: var(--muted); font-weight: 700; }
 html[data-theme="pop"] .sd-player { border: 2px solid #231942; box-shadow: 2px 2px 0 #231942; }
 @media (max-width: 600px) { .sd-score { flex-direction: column; } .sd-vs { display: none; } }
+
+/* 韩语学习模式：所选句子放舞台左下角，中央显示点击的音节 */
+.kr-stage { position: relative; }
+.kr-ref { position: absolute; left: 16px; bottom: 12px; max-width: 56%; text-align: left; font-size: 13px; font-weight: 800; line-height: 1.4; color: var(--stage-idle-ink, #fff); opacity: 0.85; word-break: keep-all; }

@@ -431,8 +431,8 @@
     }
     els.teamL.innerHTML = chipsHtml(0);
     els.teamR.innerHTML = chipsHtml(1);
-    if (els.teamLName) els.teamLName.textContent = (teams[0] && teams[0].name) ? teams[0].name : '左队';
-    if (els.teamRName) els.teamRName.textContent = (teams[1] && teams[1].name) ? teams[1].name : '右队';
+    if (els.teamLName) els.teamLName.textContent = (teams[0] && teams[0].name) ? teams[0].name : '队伍一';
+    if (els.teamRName) els.teamRName.textContent = (teams[1] && teams[1].name) ? teams[1].name : '队伍二';
   }
   function scoreSelected(side, delta) {
     var box = side === 'L' ? els.teamL : els.teamR;

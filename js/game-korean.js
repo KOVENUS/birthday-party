@@ -102,13 +102,28 @@
   }
   function renderStage() {
     var cur = current();
-    if (els.ko) els.ko.textContent = cur.ko || "—";
-    if (els.ro) els.ro.textContent = cur.ro || "";
-    if (els.zh) els.zh.textContent = cur.zh || "";
+    if (state.mode === "learn") {
+      /* 中央显示点击的音节，所选句子放左下角作参照 */
+      if (els.ref) { els.ref.textContent = cur.ko || ""; els.ref.hidden = false; }
+      var lj = state.learnJamo;
+      if (els.ko) els.ko.textContent = lj ? lj.glyph : "点下方音节学习";
+      if (els.ro) els.ro.textContent = "";
+      if (els.zh) els.zh.textContent = "";
+      if (els.learn) {
+        if (lj) { els.learn.textContent = "🔊 " + lj.name + (lj.roman ? " · [" + lj.roman + "]" : ""); els.learn.hidden = false; }
+        else { els.learn.hidden = true; }
+      }
+      if (lj) markSingle(lj.glyph); else applyHighlight(cur.ko);
+    } else {
+      if (els.ref) els.ref.hidden = true;
+      if (els.ko) els.ko.textContent = cur.ko || "—";
+      if (els.ro) els.ro.textContent = cur.ro || "";
+      if (els.zh) els.zh.textContent = cur.zh || "";
+      if (els.learn) els.learn.hidden = true;
+      applyHighlight(cur.ko);
+    }
     if (els.counter) els.counter.textContent = (bank.length ? (idx + 1) : 0) + " / " + bank.length;
-    applyHighlight(cur.ko);
     if (els.pick) { try { els.pick.value = String(idx); } catch (e) { } }
-    if (els.learn && state.mode !== "learn") els.learn.hidden = true;
   }
   function buildPicker() {
     if (!els.pick) return;
@@ -219,11 +234,9 @@
     speak(say);
     btn.classList.add("is-hit");
     setTimeout(function () { btn.classList.remove("is-hit"); }, 320);
-    if (state.mode === "learn" && els.learn) {
-      var glyph = btn.getAttribute("data-jamo");
-      var roman = btn.getAttribute("data-roman");
-      els.learn.textContent = "🔊 " + glyph + " · " + say + (roman ? " · [" + roman + "]" : "");
-      els.learn.hidden = false;
+    if (state.mode === "learn") {
+      state.learnJamo = { glyph: btn.getAttribute("data-jamo"), name: say, roman: btn.getAttribute("data-roman") };
+      renderStage();
     }
   }
 
@@ -349,6 +362,7 @@
     els.zhBtn = document.getElementById("kr-zh-toggle");
     els.pick = document.getElementById("kr-pick");
     els.learn = document.getElementById("kr-learn");
+    els.ref = document.getElementById("kr-ref");
 
     bank = loadBank();
     idx = 0; custom = null;
@@ -368,7 +382,7 @@
     var prev = document.getElementById("kr-prev");
     var next = document.getElementById("kr-next");
     var rand = document.getElementById("kr-random");
-    function hideLearn() { if (els.learn) els.learn.hidden = true; }
+    function hideLearn() { state.learnJamo = null; if (els.learn) els.learn.hidden = true; }
     if (prev) prev.addEventListener("click", function () { hideLearn(); go(-1); });
     if (next) next.addEventListener("click", function () { hideLearn(); go(1); });
     if (rand) rand.addEventListener("click", function () { hideLearn(); goRandom(); });
