@@ -5026,10 +5026,10 @@ html[data-theme="pop"] .crop-viewport { border-color: #231942; }
 @media (max-width: 760px) {
   .flow-sheet-card { width: 96vw; height: 92vh; }
   .flow-sheet-close { top: 8px; right: 8px; padding: 6px 11px; font-size: 12px; }
-  /* 四个左侧浮标在手机上纵向错开（顺序：管理台→卧底任务→流程单→抽卧底） */
+  /* 四个左侧浮标在手机上纵向错开（顺序：管理台→流程单→卧底任务→抽卧底） */
   #spy-manage-tab { bottom: 208px; }
-  #spy-mission-tab { bottom: 158px; }
-  #party-flow-tab { bottom: 108px; }
+  #party-flow-tab { bottom: 158px; }
+  #spy-mission-tab { bottom: 108px; }
   #spy-wheel-tab { bottom: 58px; }
 }
 
@@ -5366,3 +5366,11 @@ html[data-theme="pop"] .sm-float { -webkit-text-stroke: 1px #231942; }
   .crop-box { width: 100%; }
   .crop-actions .btn { font-size: 13px; }
 }
+
+/* 卧底任务：自动身份映射只读标签 + 规则收起 */
+.sm-map { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 800; color: var(--ink); background: var(--surface-alt); border: 1.5px solid var(--line-soft); border-radius: 999px; padding: 4px 12px; }
+.sm-map b { color: var(--primary); font-weight: 900; }
+.sm-map.is-empty { opacity: 0.6; color: var(--muted); }
+html[data-theme="pop"] .sm-map { border: 2px solid #231942; }
+.sm-reveal { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sm-reveal-hint { font-size: 12px; font-weight: 700; color: var(--muted); }

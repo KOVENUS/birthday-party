@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    扩展模块：人物 QUIZ（看脸猜明星）+ 卧底身份管理台
    - 人物 QUIZ：题目（图片 + 答案）存本地，可上传、编辑答案、勾选保留、排序
    - 卧底管理：从「队伍与计分」的玩家中点选每队卧底，可在大屏显示/隐藏标记
@@ -507,23 +507,23 @@
     tab.style.top = top + 'px';
     tab.classList.add('is-positioned');
 
-    /* 浮标顺序：管理台 → 卧底任务 → 流程单 → 抽卧底（自上而下） */
+    /* 浮标顺序：管理台 → 流程单 → 卧底任务 → 抽卧底（自上而下） */
     var gap = 10;
     var baseTop = parseFloat(tab.style.top) || top;
     var nextTop = baseTop + (tab.offsetHeight || 64) + gap;
-    var mtab = document.getElementById('spy-mission-tab');
-    if (mtab) {
-      mtab.style.left = tab.style.left;
-      mtab.style.top = nextTop + 'px';
-      mtab.classList.add('is-positioned');
-      nextTop += (mtab.offsetHeight || 64) + gap;
-    }
     var ftab = document.getElementById('party-flow-tab');
     if (ftab) {
       ftab.style.left = tab.style.left;
       ftab.style.top = nextTop + 'px';
       ftab.classList.add('is-positioned');
       nextTop += (ftab.offsetHeight || 64) + gap;
+    }
+    var mtab = document.getElementById('spy-mission-tab');
+    if (mtab) {
+      mtab.style.left = tab.style.left;
+      mtab.style.top = nextTop + 'px';
+      mtab.classList.add('is-positioned');
+      nextTop += (mtab.offsetHeight || 64) + gap;
     }
     var wtab = document.getElementById('spy-wheel-tab');
     if (wtab) {
@@ -630,7 +630,7 @@
     var chipHtml = flat.map(function (p) {
       var off = rules.noDraw.indexOf(p.id) !== -1;
       return '<button type="button" class="wr-chip' + (off ? ' is-off' : '') + '" data-id="' + p.id + '">'
-        + esc(p.name) + (off ? ' 🚫' : '') + '</button>';
+        + esc(p.name) + '</button>';
     }).join('');
 
     var optA = '<option value="">选择 A</option>' + flat.map(function (p) {
@@ -734,11 +734,15 @@
       + '<div class="mgr-section">'
       + '  <div class="mgr-section-head">'
       + '    <span class="mgr-section-num">2</span>'
-      + '    <h4 class="mgr-section-title">抽卧底规则</h4>'
-      + '    <span class="mgr-section-sub">仅本密码管理台可见 · 玩家无感知</span>'
+      + '    <h4 class="mgr-section-title">规则设定</h4>'
+      + '    <span class="mgr-section-sub">默认隐藏 · 点开才显示（防止玩家看到抽卧底规则）</span>'
       + '    <span class="mgr-section-tip" id="spy-inline-tip" hidden></span>'
       + '  </div>'
-      + '  <div id="spy-rules-body"></div>'
+      + '  <div class="sm-reveal" id="spy-rules-gate">'
+      + '    <button type="button" class="btn btn--ghost btn--sm js-reveal-rules">🔒 显示规则（点击展开）</button>'
+      + '    <span class="sm-reveal-hint">为避免被玩家看到，抽卧底相关规则默认收起。</span>'
+      + '  </div>'
+      + '  <div id="spy-rules-body" hidden></div>'
       + '</div>'
       + '<div class="mgr-section">'
       + '  <div class="mgr-section-head">'
@@ -777,13 +781,25 @@
     }
     refreshSpyBody();
 
+    /* 规则设定默认收起：点击才展开（避免玩家看到抽卧底规则） */
+    var rulesGate = ov.querySelector('#spy-rules-gate');
+    var revealRulesBtn = ov.querySelector('.js-reveal-rules');
+    if (revealRulesBtn) {
+      revealRulesBtn.addEventListener('click', function () {
+        if (rulesBody) rulesBody.hidden = false;
+        if (rulesGate) rulesGate.style.display = 'none';
+        refreshRulesBody();
+        playSfx('switch');
+      });
+    }
+
     /* 抽卧底规则渲染 + 绑定 */
     var rulesBody = ov.querySelector('#spy-rules-body');
     function refreshRulesBody() {
       if (!rulesBody) return;
       rulesBody.innerHTML = buildWheelRulesHtml();
     }
-    refreshRulesBody();
+    if (rulesBody && !rulesBody.hidden) refreshRulesBody();
     if (rulesBody) {
       rulesBody.addEventListener('change', function (e) {
         if (!e.target.classList.contains('js-wr-norepeat')) return;
@@ -1351,13 +1367,17 @@
     return d;
   }
   function saveMission() { try { localStorage.setItem(MISSION_KEY, JSON.stringify(missionState)); } catch (e) { /* 忽略 */ } }
-  function slotPlayerName(slot) {
-    var id = missionState.slots[slot];
-    if (!id) return '';
+  /* 卧底 A/B/C 由「抽卧底」转盘抽出的顺序自动决定（A=第1个、B=第2个、C=第3个） */
+  function drawnSpyList() {
+    var drawn = (spyState.rules && spyState.rules.drawn) || [];
     var flat = allPlayersFlat();
-    for (var i = 0; i < flat.length; i++) if (flat[i].id === id) return flat[i].name;
-    return '';
+    var map = {};
+    flat.forEach(function (p) { map[p.id] = p; });
+    return drawn.map(function (id) { return map[id]; }).filter(Boolean);
   }
+  function slotPlayer(slot) { var arr = drawnSpyList(); return arr[slot] || null; }
+  function slotPlayerName(slot) { var p = slotPlayer(slot); return p ? p.name : ''; }
+  function slotPlayerId(slot) { var p = slotPlayer(slot); return p ? p.id : ''; }
   function b64e(str) { return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function buildSpyCardUrl(slot) {
     var label = '卧底' + ['A', 'B', 'C'][slot];
@@ -1406,7 +1426,7 @@
       + '</div>'
       + '<div class="party-modal-body">'
       + '  <div class="sm-sec">'
-      + '    <div class="sm-sec-title">① 间谍身份映射 <span>（把卧底 A/B/C 对应到玩家，用于加分与卡片姓名）</span></div>'
+      + '    <div class="sm-sec-title">① 卧底身份 <span>（抽卧底后自动填入：A=第1个抽中，B=第2个，C=第3个）</span></div>'
       + '    <div class="sm-slots" id="sm-slots"></div>'
       + '  </div>'
       + '  <div class="sm-sec">'
@@ -1429,18 +1449,14 @@
     var listEl = ov.querySelector('#sm-list');
     var cardsEl = ov.querySelector('#sm-cards');
 
-    function playerOptions(sel) {
-      var flat = allPlayersFlat();
-      var html = '<option value="">（未指定）</option>';
-      flat.forEach(function (p) {
-        html += '<option value="' + p.id + '"' + (p.id === sel ? ' selected' : '') + '>' + esc((p.team === 0 ? 'A·' : 'B·') + p.name) + '</option>';
-      });
-      return html;
-    }
     function renderSlots() {
+      var arr = drawnSpyList();
       slotsEl.innerHTML = [0, 1, 2].map(function (s) {
-        return '<label class="sm-slot"><span>卧底' + ['A', 'B', 'C'][s] + '</span>'
-          + '<select class="sm-select js-sm-slot" data-slot="' + s + '">' + playerOptions(missionState.slots[s]) + '</select></label>';
+        var p = arr[s];
+        return '<span class="sm-map' + (p ? '' : ' is-empty') + '">'
+          + '<b>卧底' + ['A', 'B', 'C'][s] + '</b>'
+          + (p ? esc(p.name) : '未抽取')
+          + '</span>';
       }).join('');
     }
     function renderCards() {
@@ -1491,10 +1507,6 @@
         });
         m.spies = spies;
       });
-      // slots
-      [].slice.call(slotsEl.querySelectorAll('.js-sm-slot')).forEach(function (sel) {
-        missionState.slots[Number(sel.getAttribute('data-slot'))] = sel.value;
-      });
     }
 
     function applyScore(m, rowEl) {
@@ -1502,8 +1514,8 @@
       if (pts <= 0 || !m.spies.length) return;
       var rect = rowEl ? rowEl.getBoundingClientRect() : { left: window.innerWidth / 2, top: 120, width: 0 };
       m.spies.forEach(function (slot, k) {
-        var pid = missionState.slots[slot];
-        if (!pid) { showAlert('卧底' + ['A', 'B', 'C'][slot] + ' 还没指定玩家，无法加分。请在上方「间谍身份映射」里选择。', { title: '未指定卧底', icon: 'players' }); return; }
+        var pid = slotPlayerId(slot);
+        if (!pid) { showAlert('卧底' + ['A', 'B', 'C'][slot] + ' 还没抽出（未抽取）。请先在「抽卧底」转盘抽出对应卧底后再加分。', { title: '卧底未抽取', icon: 'players' }); return; }
         if (window.Players && Players.addScore) Players.addScore(pid, pts);
         playSfx('plus');
         spawnMissionFloat(rect.left + 40 + k * 46, rect.top + 8, '+' + pts);
@@ -1530,7 +1542,7 @@
         else if (!m.done && m.scored) {
           /* 取消完成：回退分数 */
           var pts = m.points || 0;
-          m.spies.forEach(function (slot) { var pid = missionState.slots[slot]; if (pid && window.Players && Players.addScore) Players.addScore(pid, -pts); });
+          m.spies.forEach(function (slot) { var pid = slotPlayerId(slot); if (pid && window.Players && Players.addScore) Players.addScore(pid, -pts); });
           m.scored = false;
         }
         row.classList.toggle('is-done', m.done);
@@ -1542,7 +1554,6 @@
       var row = e.target.closest('.sm-row'); var i = Number(row.getAttribute('data-i'));
       syncFromDom(); missionState.missions.splice(i, 1); saveMission(); renderList(); playSfx('switch');
     });
-    slotsEl.addEventListener('change', function () { syncFromDom(); saveMission(); renderCards(); });
     ov.querySelector('.js-sm-add').addEventListener('click', function () {
       syncFromDom();
       missionState.missions.push({ id: 'm' + Date.now().toString(36), title: '新任务', desc: '', points: 1, spies: [], done: false, scored: false });
