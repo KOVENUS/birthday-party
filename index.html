@@ -18,7 +18,7 @@
   })();
 </script>
 <link rel="stylesheet" href="css/themes.css?v=20261212f">
-<link rel="stylesheet" href="css/style.css?v=20261214h">
+<link rel="stylesheet" href="css/style.css?v=20261214i">
 </head>
 <body>
 
@@ -305,6 +305,17 @@
         <button class="btn btn--ghost" id="sd-regen">换一批词</button>
         <button class="btn btn--ghost btn--sm" id="sd-toggle-grid" title="投屏时隐藏题板，只保留提词舞台">隐藏题板</button>
       </div>
+      <div class="stage" id="sd-stage">
+        <span class="stage-tag">ON AIR · 提词舞台</span>
+        <span class="stage-word idle" id="sd-stage-word">点「开始轮播」逐词闪现</span>
+        <div class="stage-actions">
+          <button class="btn btn--ghost btn--sm" id="sd-question">🎲 随机出题</button>
+          <button class="btn btn--ghost btn--sm" id="sd-show-answer" hidden>显示答案</button>
+        </div>
+        <div class="stage-bar-track" aria-hidden="true"></div>
+        <div class="stage-bar" id="sd-bar"></div>
+      </div>
+      <div class="word-grid" id="sd-grid"></div>
       <div class="sd-score" id="sd-score">
         <div class="sd-team sd-side-l">
           <div class="sd-team-head"><b id="sd-teamL-name">队伍一</b></div>
@@ -326,17 +337,6 @@
           </div>
         </div>
       </div>
-      <div class="stage" id="sd-stage">
-        <span class="stage-tag">ON AIR · 提词舞台</span>
-        <span class="stage-word idle" id="sd-stage-word">点「开始轮播」逐词闪现</span>
-        <div class="stage-actions">
-          <button class="btn btn--ghost btn--sm" id="sd-question">🎲 随机出题</button>
-          <button class="btn btn--ghost btn--sm" id="sd-show-answer" hidden>显示答案</button>
-        </div>
-        <div class="stage-bar-track" aria-hidden="true"></div>
-        <div class="stage-bar" id="sd-bar"></div>
-      </div>
-      <div class="word-grid" id="sd-grid"></div>
       <p class="hint">玩法：主持人念出闪动的词，玩家在纸上画；轮播结束后点舞台上的「随机出题」（第 N 个是什么？）直接在大屏提问、显示答案，且当前题库内不重复。投屏前可先「隐藏题板」避免词语提前暴露。</p>
     </div>
   </section>
@@ -474,7 +474,7 @@
 <script src="js/game-logo.js?v=20261213e"></script>
 <script src="js/game-quiz.js?v=20261212"></script>
 <script src="js/game-puzzle.js?v=20261212P"></script>
-<script src="js/game-speeddraw.js?v=20261214h"></script>
+<script src="js/game-speeddraw.js?v=20261214i"></script>
 <script src="js/game-korean.js?v=20261213c"></script>
 <script src="js/extras.js?v=20261214f"></script>
 <script src="js/app.js?v=20261213a"></script>
@@ -492,6 +492,7 @@ window.addEventListener("load", function () {
 </script>
 </body>
 </html>
+
 
 
 

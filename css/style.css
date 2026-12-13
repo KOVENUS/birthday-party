@@ -5445,3 +5445,27 @@ html[data-theme="pop"] .sd-player { border: 2px solid #231942; box-shadow: 2px 2
 /* 韩语学习模式：所选句子放舞台左下角，中央显示点击的音节 */
 .kr-stage { position: relative; }
 .kr-ref { position: absolute; left: 16px; bottom: 12px; max-width: 56%; text-align: left; font-size: 13px; font-weight: 800; line-height: 1.4; color: var(--stage-idle-ink, #fff); opacity: 0.85; word-break: keep-all; }
+
+/* 画图速记计分：风格统一 + 头顶 +1 动效 */
+.sd-score { display: flex; align-items: stretch; gap: 12px; margin: 14px 0 6px; padding: 12px; border-radius: 16px; background: var(--surface-alt); border: 1.5px solid var(--line-soft); }
+.sd-score .sd-team { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 14px; background: var(--surface); border: 1.5px solid var(--line-soft); }
+.sd-team-head { display: flex; align-items: center; justify-content: center; }
+.sd-team-head b { font-size: 15px; font-weight: 900; color: var(--ink); letter-spacing: 0.5px; }
+.sd-players { display: flex; flex-wrap: wrap; gap: 8px; min-height: 30px; justify-content: center; }
+.sd-player { position: relative; display: inline-flex; align-items: center; padding: 6px 13px; border-radius: 999px; border: 1.5px solid var(--line-soft); background: var(--surface-alt); color: var(--ink); font-weight: 800; font-size: 13.5px; cursor: pointer; font-family: inherit; transition: background-color .12s, border-color .12s, transform .12s; }
+.sd-player:hover { transform: translateY(-1px); border-color: var(--primary); }
+.sd-player.is-sel { background: var(--primary); color: var(--primary-ink); border-color: var(--primary); box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+.sd-team-ctrl { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.sd-vs { align-self: center; font-weight: 900; font-size: 13px; color: var(--muted); }
+.sd-empty { font-size: 12px; color: var(--muted); font-weight: 700; }
+html[data-theme="pop"] .sd-player { border: 2px solid #231942; box-shadow: 2px 2px 0 #231942; }
+html[data-theme="pop"] .sd-player.is-sel { box-shadow: 2px 2px 0 #231942; }
+.sd-pop { position: absolute; left: 50%; top: 0; transform: translate(-50%, -100%); font-weight: 900; font-size: 16px; color: #FF4D5A; pointer-events: none; animation: sdPop .9s ease-out forwards; text-shadow: 0 1px 4px rgba(0,0,0,.2); }
+.sd-pop.is-neg { color: #2D8CFF; }
+html[data-theme="pop"] .sd-pop { -webkit-text-stroke: 1px #231942; }
+@keyframes sdPop {
+  0% { opacity: 0; transform: translate(-50%, -60%) scale(.7); }
+  20% { opacity: 1; transform: translate(-50%, -115%) scale(1.1); }
+  100% { opacity: 0; transform: translate(-50%, -200%) scale(1); }
+}
+@media (max-width: 600px) { .sd-score { flex-direction: column; } .sd-vs { display: none; } }

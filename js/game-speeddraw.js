@@ -426,13 +426,21 @@
       if (!arr.length) return '<span class="sd-empty">暂无玩家</span>';
       return arr.map(function (p) {
         return '<button type="button" class="sd-player" data-side="' + (ti === 0 ? 'L' : 'R') + '" data-pid="' + esc(p.id) + '">' +
-          '<span class="sd-pname">' + esc(p.name) + '</span><span class="sd-pscore">' + (p.score || 0) + '</span></button>';
+          '<span class="sd-pname">' + esc(p.name) + '</span></button>';
       }).join('');
     }
     els.teamL.innerHTML = chipsHtml(0);
     els.teamR.innerHTML = chipsHtml(1);
     if (els.teamLName) els.teamLName.textContent = (teams[0] && teams[0].name) ? teams[0].name : '队伍一';
     if (els.teamRName) els.teamRName.textContent = (teams[1] && teams[1].name) ? teams[1].name : '队伍二';
+  }
+  function spawnChipPop(chip, delta) {
+    if (!chip) return;
+    var el = document.createElement('span');
+    el.className = 'sd-pop' + (delta < 0 ? ' is-neg' : '');
+    el.textContent = (delta >= 0 ? '+' : '') + delta;
+    chip.appendChild(el);
+    setTimeout(function () { el.remove(); }, 900);
   }
   function scoreSelected(side, delta) {
     var box = side === 'L' ? els.teamL : els.teamR;
@@ -443,10 +451,7 @@
       Players.addScore(pid, delta);
       playSfx(delta >= 0 ? 'plus' : 'minus');
     }
-    renderScorePanels();
-    /* 保持选中 */
-    var box2 = side === 'L' ? els.teamL : els.teamR;
-    if (box2) { var again = box2.querySelector('.sd-player[data-pid="' + pid + '"]'); if (again) again.classList.add('is-sel'); }
+    spawnChipPop(sel, delta);
   }
   function scoreTeam(ti, delta) {
     var teams = (window.Players && Players.getTeams && Players.getTeams()) || [];
@@ -454,7 +459,11 @@
     if (!t || !t.players || !t.players.length) { showAlert('该队伍还没有玩家。', { title: '空队伍', icon: 'speeddraw' }); return; }
     t.players.forEach(function (p) { if (window.Players && Players.addScore) Players.addScore(p.id, delta); });
     playSfx('plus');
-    renderScorePanels();
+    var box = ti === 0 ? els.teamL : els.teamR;
+    if (box) {
+      var chips = box.querySelectorAll('.sd-player');
+      for (var i = 0; i < chips.length; i++) spawnChipPop(chips[i], delta);
+    }
   }
 
   window.SpeedDrawGame = { init: init };
