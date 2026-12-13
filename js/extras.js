@@ -1825,8 +1825,13 @@
    积分快调：弹出队伍总分对比 + 全队 ±1（不跳转模块，无玩家管理）
    ============================================================ */
   var scoreOverlay = null;
+  var scoreMoved = null;
   function openScoreModal() {
-    if (scoreOverlay) { scoreOverlay.remove(); scoreOverlay = null; }
+    if (scoreOverlay) return;
+    var bar = document.getElementById('team-pk-bar');
+    var teamsEl = document.getElementById('teams-container');
+    if (!bar || !teamsEl) return;
+
     var ov = document.createElement('div');
     ov.className = 'party-modal-overlay';
     ov.hidden = true;
@@ -1838,55 +1843,42 @@
       + '<h3 class="party-modal-title">积分快调</h3>'
       + '<button type="button" class="party-modal-close js-score-close" aria-label="关闭">✕</button>'
       + '</div>'
-      + '<div class="party-modal-body" id="score-body"></div>'
+      + '<div class="party-modal-body score-embed" id="score-body"></div>'
       + '<div class="party-modal-actions"><button type="button" class="btn js-score-done">完成</button></div>'
       + '</div>';
     document.body.appendChild(ov);
     scoreOverlay = ov;
     if (window.PartyUI && PartyUI.refreshIcons) PartyUI.refreshIcons();
 
+    /* 把真实「队伍总分条 + 队伍列」搬进弹窗（事件与逻辑原样保留），待分队玩家不搬 */
+    scoreMoved = {
+      parent: bar.parentNode,
+      anchor: document.getElementById('pending-container') || null,
+      bar: bar,
+      teams: teamsEl
+    };
     var body = ov.querySelector('#score-body');
-    function teamSum(t) { var s = 0; (t && t.players ? t.players : []).forEach(function (p) { s += (p.score || 0); }); return s; }
-    function render() {
-      var teams = (window.Players && Players.getTeams && Players.getTeams()) || [];
-      var s0 = teamSum(teams[0]), s1 = teamSum(teams[1]);
-      body.innerHTML =
-        '<div class="score-pk">'
-        + '<span class="score-side score-side--a"><b>' + esc((teams[0] && teams[0].name) || '队伍一') + '</b><i>' + s0 + '</i></span>'
-        + '<span class="score-vs">PK</span>'
-        + '<span class="score-side score-side--b"><i>' + s1 + '</i><b>' + esc((teams[1] && teams[1].name) || '队伍二') + '</b></span>'
-        + '</div>'
-        + '<div class="score-cols">' + [0, 1].map(function (ti) {
-          var t = teams[ti] || {};
-          var n = (t.players || []).length;
-          return '<div class="score-team"><div class="score-team-name">' + esc(t.name || ('队伍' + (ti + 1))) + '</div>'
-            + '<div class="score-team-total">总分 ' + teamSum(t) + ' · ' + n + ' 人</div>'
-            + '<div class="score-team-ctrl">'
-            + '<button type="button" class="btn btn--sm js-score-team" data-team="' + ti + '" data-delta="1">全队 +1</button>'
-            + '<button type="button" class="btn btn--ghost btn--sm js-score-team" data-team="' + ti + '" data-delta="-1">全队 −1</button>'
-            + '</div></div>';
-        }).join('') + '</div>';
+    body.appendChild(bar);
+    body.appendChild(teamsEl);
+
+    function restore() {
+      if (!scoreMoved) return;
+      var m = scoreMoved;
+      var parent = m.parent || document.getElementById('sec-players').querySelector('.card-body');
+      var anchor = m.anchor && m.anchor.parentNode === parent ? m.anchor : null;
+      if (anchor) { parent.insertBefore(m.bar, anchor); parent.insertBefore(m.teams, anchor); }
+      else { parent.appendChild(m.bar); parent.appendChild(m.teams); }
+      scoreMoved = null;
     }
-    body.addEventListener('click', function (e) {
-      var b = e.target.closest('.js-score-team');
-      if (!b) return;
-      var ti = Number(b.getAttribute('data-team'));
-      var d = Number(b.getAttribute('data-delta')) || 1;
-      var teams = (window.Players && Players.getTeams && Players.getTeams()) || [];
-      var t = teams[ti];
-      if (!t || !t.players || !t.players.length) { return; }
-      t.players.forEach(function (p) { if (window.Players && Players.addScore) Players.addScore(p.id, d); });
-      playSfx(d >= 0 ? 'plus' : 'minus');
-      render();
-    });
     function close() {
+      restore();
       ov.classList.remove('is-open');
       setTimeout(function () { ov.hidden = true; if (scoreOverlay === ov) { ov.remove(); scoreOverlay = null; } }, 180);
     }
     ov.querySelector('.js-score-close').addEventListener('click', close);
     ov.querySelector('.js-score-done').addEventListener('click', close);
     ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
-    render();
+
     ov.hidden = false;
     void ov.offsetWidth;
     ov.classList.add('is-open');

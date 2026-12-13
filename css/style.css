@@ -5505,3 +5505,7 @@ html[data-theme="pop"] .card-font-btn { border: 2px solid #231942; box-shadow: 2
 .font-ctrl-btn:hover { border-color: var(--primary); }
 html[data-theme="pop"] .font-ctrl-btn { border: 2px solid #231942; box-shadow: 2px 2px 0 #231942; }
 @media (max-width: 600px) { .font-ctrl { top: auto; bottom: 70px; transform: none; right: 8px; } .font-ctrl-btn { width: 34px; height: 34px; font-size: 13px; } }
+
+/* 积分快调：内嵌真实队伍与计分内容 */
+.score-box { width: min(760px, 100%); }
+.score-embed { display: flex; flex-direction: column; gap: 14px; }
