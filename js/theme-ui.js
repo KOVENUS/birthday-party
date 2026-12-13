@@ -815,6 +815,17 @@
       });
     }
 
+    /* 键盘 ← → 切换聚焦模块（避开输入框/弹窗） */
+    document.addEventListener('keydown', function (e) {
+      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+      if (currentMode !== 'focus') return;
+      var t = e.target;
+      if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+      if (document.querySelector('.party-modal-overlay.is-open, .wheel-overlay.is-open, .flow-sheet-overlay.is-open, .crop-overlay')) return;
+      e.preventDefault();
+      goModuleBy(e.key === 'ArrowLeft' ? -1 : 1);
+    });
+
     /* 底部迷你条快捷跳转计分板 */
     var quickBtn = document.getElementById('mini-goto-players');
     if (quickBtn) {

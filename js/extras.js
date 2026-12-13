@@ -1340,7 +1340,23 @@
   var missionOverlay = null;
   var missionState = loadMission();
 
-  function defaultMission() { return { slots: { 0: '', 1: '', 2: '' }, missions: [] }; }
+  function defaultMissions() {
+    return [
+      {
+        id: 'seed-love',
+        title: '拼爱心',
+        desc: '卧底双方各持有一半爱心，寻找不被注意的时机把它拼成一个完整爱心，并藏到客厅视野不容易被察觉的地方。若能一直坚持到活动结束都没人发现，两位卧底各 +1 分；中途若被发现，举报者 +1 分。',
+        points: 1, spies: [0, 1], done: false, scored: false
+      },
+      {
+        id: 'seed-stamp',
+        title: '印章',
+        desc: '卧底 A 需在自己手腕上盖下 B 的印章，卧底 B 需在自己手腕上盖上 A 的印章，两人各自完成即可各 +1 分（需悄悄配合，别被发现）。',
+        points: 1, spies: [0, 1], done: false, scored: false
+      }
+    ];
+  }
+  function defaultMission() { return { slots: { 0: '', 1: '', 2: '' }, missions: defaultMissions() }; }
   function normMission(m) {
     return {
       id: String(m.id || ('m' + Math.random().toString(36).slice(2, 8))),
@@ -1360,7 +1376,8 @@
         var s = JSON.parse(raw);
         if (s && typeof s === 'object') {
           if (s.slots) { d.slots[0] = String(s.slots[0] || ''); d.slots[1] = String(s.slots[1] || ''); d.slots[2] = String(s.slots[2] || ''); }
-          if (Array.isArray(s.missions)) d.missions = s.missions.map(normMission);
+          if (Array.isArray(s.missions) && s.missions.length) d.missions = s.missions.map(normMission);
+          /* 若历史存档里任务为空，则回落到预置的两个任务（可再修改） */
         }
       }
     } catch (e) { /* 忽略 */ }
@@ -1391,7 +1408,7 @@
     var token = b64e(JSON.stringify(payload));
     var base;
     try { base = new URL('spy-card.html', location.href).href; } catch (e) { base = 'spy-card.html'; }
-    return base + '#' + token;
+    return base + '?v=20261213h#' + token;
   }
   function copyText(text) {
     try {

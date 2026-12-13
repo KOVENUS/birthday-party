@@ -64,6 +64,7 @@
   }
   .m-title { font-size: 17px; font-weight: 900; color: #f7e4d6; margin: 0 0 6px; }
   .m-desc { font-size: 13.5px; line-height: 1.7; color: #cdb9c6; margin: 0; }
+  .m-desc .hl { background: linear-gradient(180deg, #ffe27a, #e6a94a); color: #2a1400; font-weight: 900; border-radius: 5px; padding: 0 4px; }
   .m-pts {
     display: inline-flex; align-items: center; gap: 4px;
     margin-top: 10px;
@@ -101,6 +102,10 @@
     try { return decodeURIComponent(escape(atob(t))); } catch (e) { return null; }
   }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  /* 实时高亮关键信息：把「+1 分 / 1 分」这类分数表述标记出来（文本可被随意修改，渲染时自动识别） */
+  function hl(s) {
+    return esc(s).replace(/([+＋]?\s*\d+\s*分)/g, '<mark class="hl">$1</mark>');
+  }
 
   var token = location.hash ? location.hash.slice(1) : "";
   var raw = b64d(token);
@@ -129,7 +134,7 @@
     var pts = parseInt(m.points, 10) || 0;
     return '<section class="mission">'
       + '<h2 class="m-title">' + esc(m.title || "任务") + '</h2>'
-      + (m.desc ? '<p class="m-desc">' + esc(m.desc) + '</p>' : '')
+      + (m.desc ? '<p class="m-desc">' + hl(m.desc) + '</p>' : '')
       + (pts > 0 ? '<div class="m-pts">完成 +' + pts + ' 分</div>' : '')
       + '</section>';
   }).join("");
