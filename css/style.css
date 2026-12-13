@@ -4615,7 +4615,7 @@ html[data-theme="pop"] .spy-chip { border: 2px solid #231942; }
   transform: translateX(-50%);
   top: 44px;
   bottom: 42px;
-  width: min(516px, 80%);
+  width: min(600px, 86%);
   height: calc(100% - 86px);
   z-index: 1;
   pointer-events: none;
@@ -5144,5 +5144,47 @@ html[data-theme="bakery"] .py-waif-tag { color: #B5445E; }
 }
 
 /* 三角形随金字塔层数收拢（不同屏宽再收一点） */
-@media (max-width: 1024px) { .pyramid-frame { width: min(420px, 90%); } }
-@media (max-width: 560px) { .pyramid-frame { width: min(320px, 94%); top: 40px; } }
+@media (max-width: 1024px) { .pyramid-frame { width: min(500px, 92%); } }
+@media (max-width: 560px) { .pyramid-frame { width: min(360px, 96%); top: 40px; } }
+
+/* ============================================================
+   暗夜霓虹主题 · C 位改用青/品红霓虹光效（不用金色，贴合暗色整体）
+   ============================================================ */
+html[data-theme="neon"] .py-card.is-champ {
+  background: radial-gradient(circle at 50% 0%, rgba(255, 61, 139, 0.30), rgba(16, 12, 36, 0.96) 70%);
+  border-color: #00E5FF;
+  box-shadow: 0 0 0 2px rgba(0, 229, 255, 0.5), 0 0 26px rgba(0, 229, 255, 0.45), 0 0 46px rgba(255, 61, 139, 0.35);
+}
+html[data-theme="neon"] .py-card.is-champ::after {
+  box-shadow: 0 0 30px 8px rgba(255, 61, 139, 0.55);
+  animation: champPulseNeon 2.2s ease-in-out infinite;
+}
+@keyframes champPulseNeon {
+  0%, 100% { opacity: 0.5; box-shadow: 0 0 22px 5px rgba(0, 229, 255, 0.45); }
+  50% { opacity: 1; box-shadow: 0 0 48px 14px rgba(255, 61, 139, 0.7); }
+}
+html[data-theme="neon"] .py-card.is-champ .py-ava-wrap::before {
+  background: conic-gradient(from 0deg,
+    rgba(0, 229, 255, 0.95),
+    rgba(255, 61, 139, 0.15) 25%,
+    rgba(0, 229, 255, 0.95) 50%,
+    rgba(255, 61, 139, 0.15) 75%,
+    rgba(0, 229, 255, 0.95));
+}
+html[data-theme="neon"] .py-card.is-champ .avatar.py-avatar {
+  box-shadow: 0 0 0 3px rgba(0, 229, 255, 0.55), 0 0 18px rgba(0, 229, 255, 0.7);
+}
+html[data-theme="neon"] .py-card.is-champ .py-ava-wrap::after {
+  color: #7DF2FF;
+  text-shadow: 0 0 8px rgba(0, 229, 255, 0.9);
+}
+html[data-theme="neon"] .py-card.is-champ .py-rank {
+  background: linear-gradient(180deg, #7DF2FF, #00E5FF);
+  color: #05121a;
+}
+/* 霓虹主题下的冠军皇冠也改成青/品红，不用金色 */
+html[data-theme="neon"] .crown-svg--1 .cr-body { fill: rgba(0, 229, 255, 0.28); stroke: #00E5FF; }
+html[data-theme="neon"] .crown-svg--1 .cr-band { fill: rgba(0, 229, 255, 0.62); stroke: #00E5FF; }
+html[data-theme="neon"] .crown-svg--1 .cr-tip { fill: #00E5FF; stroke: #00E5FF; }
+html[data-theme="neon"] .crown-svg--1 .cr-gem-main { fill: #FF3D8B; stroke: #FFFFFF; }
+html[data-theme="neon"] .crown-svg--1 .cr-gem-side { fill: #FFD166; stroke: #FFFFFF; }
