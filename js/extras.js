@@ -1377,6 +1377,11 @@
    ============================================================ */
   var MISSION_KEY = 'bday_spy_mission';
   var DEFAULT_INTRO = '以下是你需要秘密完成的任务。请低调行事、别被发现；每完成一项，即有相应加分。被抓包或被举报，奖励可能归举报者哦。';
+  /* 预置任务文案（分享链接压缩：与默认文案一致时只存引用，不再整段塞进链接） */
+  var DEFAULT_MISSION_TEXTS = {
+    '拼爱心': '*卧底A* 与 *卧底B* 各持有一半爱心，寻找不被注意的时机把它拼成一个完整爱心，并藏到客厅视野不容易被察觉的地方。若能一直坚持到活动结束都没人发现，两位卧底各 +1 分；中途若被发现，举报者 +1 分。',
+    '印章': '*卧底A* 需在自己手腕上盖下 *卧底B* 的印章，*卧底B* 需在自己手腕上盖上 *卧底A* 的印章，两人各自完成即可各 +1 分（需悄悄配合，别被发现）。'
+  };
   var missionOverlay = null;
   var missionState = loadMission();
 
@@ -1452,20 +1457,21 @@
   function slotPlayerId(slot) { var p = slotPlayer(slot); return p ? p.id : ''; }
   function b64e(str) { return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   function buildSpyCardUrl(slot) {
-    var label = '卧底' + ['A', 'B', 'C'][slot];
-    var payload = {
-      label: label,
-      name: slotPlayerName(slot),
-      names: [slotPlayerName(0), slotPlayerName(1), slotPlayerName(2)],
-      intro: missionState.intro || DEFAULT_INTRO,
-      missions: missionState.missions
-        .filter(function (m) { return m.spies.indexOf(slot) !== -1; })
-        .map(function (m) { return { title: m.title, desc: m.desc, points: m.points }; })
-    };
-    var token = b64e(JSON.stringify(payload));
+    /* 紧凑打包：只放必要信息；默认文案用引用（1），改过的文案才内嵌，尽量缩短链接 */
+    var names = [slotPlayerName(0), slotPlayerName(1), slotPlayerName(2)];
+    var owner = slotPlayerName(slot);
+    var introCompact = (missionState.intro === DEFAULT_INTRO || !missionState.intro) ? 1 : missionState.intro;
+    var missions = missionState.missions
+      .filter(function (m) { return m.spies.indexOf(slot) !== -1; })
+      .map(function (m) {
+        var isDef = (DEFAULT_MISSION_TEXTS[m.title] !== undefined && DEFAULT_MISSION_TEXTS[m.title] === m.desc);
+        return [m.title, isDef ? 1 : m.desc, parseInt(m.points, 10) || 0];
+      });
+    var inner = { o: owner, n: names, i: introCompact, m: missions };
+    var token = b64e(JSON.stringify(inner));
     var base;
     try { base = new URL('spy-card.html', location.href).href; } catch (e) { base = 'spy-card.html'; }
-    return base + '?v=20261213k#' + token;
+    return base + '?v=20261213m#' + token;
   }
   function copyText(text) {
     try {
@@ -1525,6 +1531,17 @@
     var listEl = ov.querySelector('#sm-list');
     var cardsEl = ov.querySelector('#sm-cards');
 
+    /* 文本域随内容自适应高度（去掉手动拖动把手） */
+    function autoGrow(el) {
+      if (!el || el.tagName !== 'TEXTAREA') return;
+      el.style.height = 'auto';
+      el.style.height = (el.scrollHeight + 2) + 'px';
+    }
+    function autoGrowAll() {
+      var tas = ov.querySelectorAll('textarea.sm-desc, textarea.js-sm-intro');
+      for (var i = 0; i < tas.length; i++) autoGrow(tas[i]);
+    }
+
     function spyN() { return clampSpyCount((spyState.rules || {}).spyCount); }
     function slotIdx() { var a = []; for (var s = 0; s < spyN(); s++) a.push(s); return a; }
     function renderSlots() {
@@ -1569,6 +1586,7 @@
           + '</div>'
           + '</div>';
       }).join('');
+      autoGrowAll();
     }
     function syncFromDom() {
       var rows = [].slice.call(listEl.querySelectorAll('.sm-row'));
@@ -1646,6 +1664,7 @@
       if (e.target && e.target.classList && e.target.classList.contains('js-sm-intro')) {
         missionState.intro = e.target.value;
       }
+      if (e.target && e.target.tagName === 'TEXTAREA') autoGrow(e.target);
     });
     ov.querySelector('.js-sm-add').addEventListener('click', function () {
       syncFromDom();
@@ -1676,6 +1695,10 @@
     ov.hidden = false;
     void ov.offsetWidth;
     ov.classList.add('is-open');
+    /* 弹窗显示后再按真实宽度重算文本域高度（隐藏时 scrollHeight 为 0） */
+    autoGrowAll();
+    if (window.requestAnimationFrame) requestAnimationFrame(autoGrowAll);
+    setTimeout(autoGrowAll, 60);
   }
 
   function requestSpyMission() {
@@ -1727,6 +1750,7 @@
   window.CelebrityGame = CelebrityGame;
   window.SpyPanel = SpyPanel;
 })();
+
 
 
 

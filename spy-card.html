@@ -124,30 +124,46 @@
     return;
   }
 
+  var DEFAULT_INTRO = "以下是你需要秘密完成的任务。请低调行事、别被发现；每完成一项，即有相应加分。被抓包或被举报，奖励可能归举报者哦。";
+  var DEFAULT_CATALOG = {
+    "拼爱心": "*卧底A* 与 *卧底B* 各持有一半爱心，寻找不被注意的时机把它拼成一个完整爱心，并藏到客厅视野不容易被察觉的地方。若能一直坚持到活动结束都没人发现，两位卧底各 +1 分；中途若被发现，举报者 +1 分。",
+    "印章": "*卧底A* 需在自己手腕上盖下 *卧底B* 的印章，*卧底B* 需在自己手腕上盖上 *卧底A* 的印章，两人各自完成即可各 +1 分（需悄悄配合，别被发现）。"
+  };
+
+  /* 兼容两种格式：紧凑格式 {o,n,i,m}；旧格式 {name,names,intro,missions} */
+  var names = data.n || data.names || [];
+  var ownerName = data.o || data.name || "";
+  var intro = (data.i === 1 || data.i === undefined || data.i === "") ? (data.intro || DEFAULT_INTRO) : data.i;
+  var rawMissions = data.m || data.missions || [];
+  var missions = rawMissions.map(function (m) {
+    if (Array.isArray(m)) {
+      var t = m[0], dref = m[1], pts = m[2];
+      var desc = (dref === 1) ? (DEFAULT_CATALOG[t] || "") : dref;
+      return { title: t, desc: desc, points: pts };
+    }
+    return m;
+  });
+
   /* 人名占位替换：*卧底A* / *卧底B* / *卧底C* → 实际玩家名；本人显示“你”，其他卧底高亮 */
-  var nameMap = { A: (data.names && data.names[0]) || "", B: (data.names && data.names[1]) || "", C: (data.names && data.names[2]) || "" };
-  var ownerName = data.name || "";
+  var nameMap = { A: names[0] || "", B: names[1] || "", C: names[2] || "" };
   function renderText(raw) {
     var s = esc(raw == null ? "" : raw);
-    /* 先做姓名占位替换（本人→你；他人→高亮 span） */
     s = s.replace(/\*\s*卧底\s*([ABC])\s*\*/g, function (m, L) {
       var nm = nameMap[L];
       if (!nm) return "卧底" + L;
       if (ownerName && nm === ownerName) return '<span class="you">你</span>';
       return '<span class="nm">' + esc(nm) + '</span>';
     });
-    /* 再把「+N 分」等分数表述用金色高亮（与姓名高亮区分） */
     s = s.replace(/([+＋]?\s*\d+\s*分)/g, '<mark class="hl">$1</mark>');
     return s;
   }
 
   /* 大字就是本人名字 */
-  labelEl.textContent = data.name || "任务卡";
+  labelEl.textContent = ownerName || "任务卡";
   helloEl.textContent = "你好，快来迎接只属于你的秘密任务";
   var introEl = document.getElementById("intro");
-  if (introEl) introEl.textContent = data.intro || "以下是你需要秘密完成的任务。请低调行事、别被发现；每完成一项，即有相应加分。被抓包或被举报，奖励可能归举报者哦。";
+  if (introEl) introEl.textContent = intro || DEFAULT_INTRO;
 
-  var missions = Array.isArray(data.missions) ? data.missions : [];
   if (!missions.length) {
     box.innerHTML = '<p class="empty">你暂时还没有被分配任务。</p>';
     return;

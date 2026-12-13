@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    老哆老泥诞辰日 · 主布局、吸顶派对中控条、6 大舞台模块样式
    所有色彩与材质均通过 css/themes.css 的 CSS 变量驱动
    ============================================================ */
@@ -5379,9 +5379,11 @@ html[data-theme="pop"] .sm-map { border: 2px solid #231942; }
 #party-modal-overlay { z-index: 5000; }
 
 /* 卧底任务：描述用多行文本域（完整显示不截断）+ 人数选择 */
-textarea.sm-desc { min-height: 66px; resize: vertical; line-height: 1.55; white-space: pre-wrap; overflow: auto; }
+textarea.sm-desc { width: 100%; box-sizing: border-box; min-height: 40px; resize: none; line-height: 1.55; white-space: pre-wrap; overflow: hidden; }
 .wr-count { display: flex; align-items: center; gap: 8px; }
 .wr-count .num-input { width: 120px; }
 
 /* 卧底卡片顶部说明输入 */
 .sm-intro-label { display: block; font-size: 12px; font-weight: 800; color: var(--muted); margin: 2px 0 6px; }
+
+
