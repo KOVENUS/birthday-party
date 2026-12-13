@@ -65,6 +65,8 @@
   .m-title { font-size: 17px; font-weight: 900; color: #f7e4d6; margin: 0 0 6px; }
   .m-desc { font-size: 13.5px; line-height: 1.7; color: #cdb9c6; margin: 0; }
   .m-desc .hl { background: linear-gradient(180deg, #ffe27a, #e6a94a); color: #2a1400; font-weight: 900; border-radius: 5px; padding: 0 4px; }
+  .m-desc .nm { color: #8ce0ff; font-weight: 900; background: rgba(0, 190, 255, 0.16); border-radius: 5px; padding: 0 4px; }
+  .m-desc .you { color: #ffd9a8; font-weight: 900; }
   .m-pts {
     display: inline-flex; align-items: center; gap: 4px;
     margin-top: 10px;
@@ -88,9 +90,9 @@
   <span class="tag">TOP SECRET · 卧底任务</span>
   <p class="hello" id="hello"></p>
   <h1 class="spy-name" id="spyLabel">卧底任务卡</h1>
-  <p class="intro">以下是你需要秘密完成的任务。请低调行事、别被发现；每完成一项，主持人会在后台为你加分。被抓包或被举报，奖励可能归举报者哦。</p>
+  <p class="intro" id="intro">以下是你需要秘密完成的任务。请低调行事、别被发现；每完成一项，即有相应加分。被抓包或被举报，奖励可能归举报者哦。</p>
   <div id="missions"></div>
-  <div class="foot">本页仅显示你的任务 · 请勿转发给其他人 · 完成后等待主持人结算加分</div>
+  <div class="foot">请悄咪咪查看，不要转发给其他人哦</div>
 </main>
 <script>
 (function () {
@@ -122,17 +124,28 @@
     return;
   }
 
-  /* 人名占位替换：*卧底A* / *卧底B* / *卧底C* → 实际抽中的玩家名字 */
+  /* 人名占位替换：*卧底A* / *卧底B* / *卧底C* → 实际玩家名；本人显示“你”，其他卧底高亮 */
   var nameMap = { A: (data.names && data.names[0]) || "", B: (data.names && data.names[1]) || "", C: (data.names && data.names[2]) || "" };
-  function fillNames(s) {
-    return String(s == null ? "" : s).replace(/\*\s*卧底\s*([ABC])\s*\*/g, function (m, L) {
-      return nameMap[L] || ("卧底" + L);
+  var ownerName = data.name || "";
+  function renderText(raw) {
+    var s = esc(raw == null ? "" : raw);
+    /* 先做姓名占位替换（本人→你；他人→高亮 span） */
+    s = s.replace(/\*\s*卧底\s*([ABC])\s*\*/g, function (m, L) {
+      var nm = nameMap[L];
+      if (!nm) return "卧底" + L;
+      if (ownerName && nm === ownerName) return '<span class="you">你</span>';
+      return '<span class="nm">' + esc(nm) + '</span>';
     });
+    /* 再把「+N 分」等分数表述用金色高亮（与姓名高亮区分） */
+    s = s.replace(/([+＋]?\s*\d+\s*分)/g, '<mark class="hl">$1</mark>');
+    return s;
   }
 
   /* 大字就是本人名字 */
   labelEl.textContent = data.name || "任务卡";
-  helloEl.textContent = "只属于你，请保密执行 · 别被发现";
+  helloEl.textContent = "你好，快来迎接只属于你的秘密任务";
+  var introEl = document.getElementById("intro");
+  if (introEl) introEl.textContent = data.intro || "以下是你需要秘密完成的任务。请低调行事、别被发现；每完成一项，即有相应加分。被抓包或被举报，奖励可能归举报者哦。";
 
   var missions = Array.isArray(data.missions) ? data.missions : [];
   if (!missions.length) {
@@ -140,11 +153,9 @@
     return;
   }
   box.innerHTML = missions.map(function (m) {
-    var pts = parseInt(m.points, 10) || 0;
     return '<section class="mission">'
-      + '<h2 class="m-title">' + hl(fillNames(m.title || "任务")) + '</h2>'
-      + (m.desc ? '<p class="m-desc">' + hl(fillNames(m.desc)) + '</p>' : '')
-      + (pts > 0 ? '<div class="m-pts">完成 +' + pts + ' 分</div>' : '')
+      + '<h2 class="m-title">' + renderText(m.title || "任务") + '</h2>'
+      + (m.desc ? '<p class="m-desc">' + renderText(m.desc) + '</p>' : '')
       + '</section>';
   }).join("");
 })();

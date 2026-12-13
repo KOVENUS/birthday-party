@@ -5382,3 +5382,6 @@ html[data-theme="pop"] .sm-map { border: 2px solid #231942; }
 textarea.sm-desc { min-height: 66px; resize: vertical; line-height: 1.55; white-space: pre-wrap; overflow: auto; }
 .wr-count { display: flex; align-items: center; gap: 8px; }
 .wr-count .num-input { width: 120px; }
+
+/* 卧底卡片顶部说明输入 */
+.sm-intro-label { display: block; font-size: 12px; font-weight: 800; color: var(--muted); margin: 2px 0 6px; }

@@ -1,4 +1,4 @@
-/* ============================================================
+﻿/* ============================================================
    扩展模块：人物 QUIZ（看脸猜明星）+ 卧底身份管理台
    - 人物 QUIZ：题目（图片 + 答案）存本地，可上传、编辑答案、勾选保留、排序
    - 卧底管理：从「队伍与计分」的玩家中点选每队卧底，可在大屏显示/隐藏标记
@@ -1376,6 +1376,7 @@
    卧底任务 · 配置台（仅主持人）：任务清单 + 指派卧底 + 完成加分 + 生成卧底卡片链接
    ============================================================ */
   var MISSION_KEY = 'bday_spy_mission';
+  var DEFAULT_INTRO = '以下是你需要秘密完成的任务。请低调行事、别被发现；每完成一项，即有相应加分。被抓包或被举报，奖励可能归举报者哦。';
   var missionOverlay = null;
   var missionState = loadMission();
 
@@ -1395,7 +1396,7 @@
       }
     ];
   }
-  function defaultMission() { return { slots: { 0: '', 1: '', 2: '' }, missions: defaultMissions(), seeded: true, seedVer: 2 }; }
+  function defaultMission() { return { slots: { 0: '', 1: '', 2: '' }, missions: defaultMissions(), seeded: true, seedVer: 2, intro: DEFAULT_INTRO }; }
   function normMission(m) {
     return {
       id: String(m.id || ('m' + Math.random().toString(36).slice(2, 8))),
@@ -1418,6 +1419,7 @@
           if (Array.isArray(s.missions)) d.missions = s.missions.map(normMission);
           d.seeded = !!s.seeded;
           d.seedVer = parseInt(s.seedVer, 10) || 0;
+          if (typeof s.intro === 'string' && s.intro.trim()) d.intro = s.intro;
         }
         /* 迁移：老存档缺预置任务 / 旧预置文案（无 *卧底X* 占位）时，补齐并升级为最新默认文案；之后删除不再复活 */
         if (!d.seeded || d.seedVer < 2) {
@@ -1455,6 +1457,7 @@
       label: label,
       name: slotPlayerName(slot),
       names: [slotPlayerName(0), slotPlayerName(1), slotPlayerName(2)],
+      intro: missionState.intro || DEFAULT_INTRO,
       missions: missionState.missions
         .filter(function (m) { return m.spies.indexOf(slot) !== -1; })
         .map(function (m) { return { title: m.title, desc: m.desc, points: m.points }; })
@@ -1462,7 +1465,7 @@
     var token = b64e(JSON.stringify(payload));
     var base;
     try { base = new URL('spy-card.html', location.href).href; } catch (e) { base = 'spy-card.html'; }
-    return base + '?v=20261213j#' + token;
+    return base + '?v=20261213k#' + token;
   }
   function copyText(text) {
     try {
@@ -1507,6 +1510,8 @@
       + '  </div>'
       + '  <div class="sm-sec">'
       + '    <div class="sm-sec-title">③ 分发卧底卡片 <span>（生成链接发给对应卧底，手机上打开只看到自己的任务）</span></div>'
+      + '    <label class="sm-intro-label">卡片顶部说明（每张卡片都会显示，可修改）</label>'
+      + '    <textarea class="sm-desc js-sm-intro" rows="2" placeholder="卡片顶部说明">' + esc(missionState.intro || DEFAULT_INTRO) + '</textarea>'
       + '    <div class="sm-cards" id="sm-cards"></div>'
       + '  </div>'
       + '</div>'
@@ -1580,6 +1585,8 @@
         });
         m.spies = spies;
       });
+      var introEl2 = ov.querySelector('.js-sm-intro');
+      if (introEl2) missionState.intro = introEl2.value.trim() || DEFAULT_INTRO;
     }
 
     function applyScore(m, rowEl) {
@@ -1634,6 +1641,11 @@
       if (!e.target.closest('.js-sm-del')) return;
       var row = e.target.closest('.sm-row'); var i = Number(row.getAttribute('data-i'));
       syncFromDom(); missionState.missions.splice(i, 1); saveMission(); renderList(); playSfx('switch');
+    });
+    ov.addEventListener('input', function (e) {
+      if (e.target && e.target.classList && e.target.classList.contains('js-sm-intro')) {
+        missionState.intro = e.target.value;
+      }
     });
     ov.querySelector('.js-sm-add').addEventListener('click', function () {
       syncFromDom();
@@ -1715,5 +1727,6 @@
   window.CelebrityGame = CelebrityGame;
   window.SpyPanel = SpyPanel;
 })();
+
 
 
