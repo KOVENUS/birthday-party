@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="zh-CN" data-theme="pop" data-mode="all">
 <head>
 <meta charset="UTF-8">
@@ -18,7 +18,7 @@
   })();
 </script>
 <link rel="stylesheet" href="css/themes.css?v=20261212f">
-<link rel="stylesheet" href="css/style.css?v=20261214c">
+<link rel="stylesheet" href="css/style.css?v=20261214d">
 </head>
 <body>
 
@@ -343,6 +343,7 @@
     <div class="card-body">
       <div class="toolbar">
         <button class="btn btn--sm" id="kr-mode">📖 跟读模式</button>
+        <select id="kr-pick" class="num-input kr-pick" title="从题库选择要学习的句子" hidden></select>
         <button class="btn btn--ghost btn--sm" id="kr-prev">← 上一句</button>
         <button class="btn btn--ghost btn--sm" id="kr-random">🎲 随机</button>
         <button class="btn btn--ghost btn--sm" id="kr-next">下一句 →</button>
@@ -355,6 +356,7 @@
           <div class="kr-ko" id="kr-ko">—</div>
           <div class="kr-ro" id="kr-ro"></div>
           <div class="kr-zh" id="kr-zh"></div>
+          <div class="kr-learn" id="kr-learn" hidden></div>
         </div>
         <div class="stage-actions">
           <button class="btn btn--ghost btn--sm" id="kr-speak">🔊 朗读</button>
@@ -371,7 +373,7 @@
           <div class="kr-jamo-grid" id="kr-vow"></div>
         </div>
       </div>
-      <p class="hint">学习模式：点下方任意音节即在舞台显示并朗读；跟读模式：展示题库整句并朗读。可「隐藏音节」临时收起下方音节（保留占位不改变卡片大小），可切换「音节：全部 / 仅高亮」只显示当前句子涉及的音；「中文：开/关」控制舞台是否显示中文意思（默认关）。右上角「⚙ 配置句子」可增删改题库。</p>
+      <p class="hint">学习模式：先在左上「选择题库句子」里选一句（或用上/下一句切换），舞台上会显示该句并高亮它用到的音节；再点下方音节即可听读法、看音标（句子保留在舞台上）。跟读模式：展示题库整句并朗读。可「隐藏音节」临时收起下方音节（保留占位不改变卡片大小），可切换「音节：全部 / 仅高亮」；「中文：开/关」控制舞台是否显示中文意思（默认关）。右上角「⚙ 配置句子」可增删改题库。</p>
     </div>
   </section>
 
@@ -477,6 +479,7 @@ window.addEventListener("load", function () {
 </script>
 </body>
 </html>
+
 
 
 

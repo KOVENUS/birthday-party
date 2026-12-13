@@ -101,21 +101,21 @@
     return bank[idx] || { ko: "—", ro: "", zh: "" };
   }
   function renderStage() {
-    if (state.mode === "learn") {
-      var lj = state.learnJamo;
-      if (els.ko) els.ko.textContent = lj ? lj.glyph : "点击下方音节学习";
-      if (els.ro) els.ro.textContent = lj ? (lj.roman ? "[" + lj.roman + "]" : "") : "";
-      if (els.zh) els.zh.textContent = lj ? lj.name : "";
-      if (els.counter) els.counter.textContent = "学习模式";
-      if (lj) markSingle(lj.glyph); else clearHighlight();
-    } else {
-      var cur = current();
-      if (els.ko) els.ko.textContent = cur.ko || "—";
-      if (els.ro) els.ro.textContent = cur.ro || "";
-      if (els.zh) els.zh.textContent = cur.zh || "";
-      if (els.counter) els.counter.textContent = (bank.length ? (idx + 1) : 0) + " / " + bank.length;
-      applyHighlight(cur.ko);
-    }
+    var cur = current();
+    if (els.ko) els.ko.textContent = cur.ko || "—";
+    if (els.ro) els.ro.textContent = cur.ro || "";
+    if (els.zh) els.zh.textContent = cur.zh || "";
+    if (els.counter) els.counter.textContent = (bank.length ? (idx + 1) : 0) + " / " + bank.length;
+    applyHighlight(cur.ko);
+    if (els.pick) { try { els.pick.value = String(idx); } catch (e) { } }
+    if (els.learn && state.mode !== "learn") els.learn.hidden = true;
+  }
+  function buildPicker() {
+    if (!els.pick) return;
+    els.pick.innerHTML = bank.map(function (it, i) {
+      return '<option value="' + i + '">' + esc(it.ko) + '</option>';
+    }).join("");
+    try { els.pick.value = String(idx); } catch (e) { }
   }
 
   /* 分析句子里出现了哪些辅音/元音（拆解韩文音节：初声/中声/终声） */
@@ -183,6 +183,9 @@
   }
   function updateMode() {
     if (els.modeBtn) els.modeBtn.textContent = state.mode === "learn" ? "🎓 学习模式" : "📖 跟读模式";
+    if (els.pick) els.pick.hidden = state.mode !== "learn";
+    if (state.mode === "learn") buildPicker();
+    if (els.learn && state.mode !== "learn") els.learn.hidden = true;
   }
   function go(d) {
     if (!bank.length) return;
@@ -216,13 +219,11 @@
     speak(say);
     btn.classList.add("is-hit");
     setTimeout(function () { btn.classList.remove("is-hit"); }, 320);
-    if (state.mode === "learn") {
-      state.learnJamo = {
-        glyph: btn.getAttribute("data-jamo"),
-        name: say,
-        roman: btn.getAttribute("data-roman")
-      };
-      renderStage();
+    if (state.mode === "learn" && els.learn) {
+      var glyph = btn.getAttribute("data-jamo");
+      var roman = btn.getAttribute("data-roman");
+      els.learn.textContent = "🔊 " + glyph + " · " + say + (roman ? " · [" + roman + "]" : "");
+      els.learn.hidden = false;
     }
   }
 
@@ -320,6 +321,7 @@
       saveBank();
       idx = 0; custom = null;
       renderStage();
+      if (state.mode === "learn") buildPicker();
       playSfx("reveal");
       close();
     });
@@ -345,6 +347,8 @@
     els.scopeBtn = document.getElementById("kr-scope");
     els.hideBtn = document.getElementById("kr-hide-jamo");
     els.zhBtn = document.getElementById("kr-zh-toggle");
+    els.pick = document.getElementById("kr-pick");
+    els.learn = document.getElementById("kr-learn");
 
     bank = loadBank();
     idx = 0; custom = null;
@@ -361,13 +365,22 @@
     if (consBox) consBox.addEventListener("click", onJamoClick);
     if (vowBox) vowBox.addEventListener("click", onJamoClick);
 
-    function toFollow() { if (state.mode !== "follow") { state.mode = "follow"; state.learnJamo = null; updateMode(); } }
     var prev = document.getElementById("kr-prev");
     var next = document.getElementById("kr-next");
     var rand = document.getElementById("kr-random");
-    if (prev) prev.addEventListener("click", function () { toFollow(); go(-1); });
-    if (next) next.addEventListener("click", function () { toFollow(); go(1); });
-    if (rand) rand.addEventListener("click", function () { toFollow(); goRandom(); });
+    function hideLearn() { if (els.learn) els.learn.hidden = true; }
+    if (prev) prev.addEventListener("click", function () { hideLearn(); go(-1); });
+    if (next) next.addEventListener("click", function () { hideLearn(); go(1); });
+    if (rand) rand.addEventListener("click", function () { hideLearn(); goRandom(); });
+
+    if (els.pick) els.pick.addEventListener("change", function () {
+      var v = parseInt(els.pick.value, 10);
+      if (isNaN(v)) return;
+      idx = Math.max(0, Math.min(bank.length - 1, v));
+      hideLearn();
+      playSfx("switch");
+      renderStage();
+    });
 
     if (els.modeBtn) els.modeBtn.addEventListener("click", function () {
       state.mode = state.mode === "learn" ? "follow" : "learn";
@@ -388,10 +401,7 @@
     });
 
     var speakBtn = document.getElementById("kr-speak");
-    if (speakBtn) speakBtn.addEventListener("click", function () {
-      if (state.mode === "learn" && state.learnJamo) speak(state.learnJamo.name);
-      else speak(current().ko);
-    });
+    if (speakBtn) speakBtn.addEventListener("click", function () { speak(current().ko); });
 
     var cfgBtn = document.getElementById("kr-config-btn");
     if (cfgBtn) cfgBtn.addEventListener("click", function () { playSfx("switch"); openConfig(); });

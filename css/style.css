@@ -5410,3 +5410,7 @@ textarea.sm-desc { width: 100%; box-sizing: border-box; min-height: 40px; resize
 /* 卧底身份 hidden 需覆盖 .sm-slots 的 display:flex */
 .sm-slots[hidden] { display: none !important; }
 .wr-count-num { font-weight: 900; font-size: 18px; color: var(--primary); }
+
+/* 韩语学习模式：句子选择器 + 学习提示行 */
+.kr-pick { max-width: 240px; }
+.kr-learn { margin-top: 6px; font-size: 15px; font-weight: 900; color: #fff; opacity: 0.95; letter-spacing: 0.5px; }
