@@ -735,12 +735,11 @@
       + '  <div class="mgr-section-head">'
       + '    <span class="mgr-section-num">2</span>'
       + '    <h4 class="mgr-section-title">规则设定</h4>'
-      + '    <span class="mgr-section-sub">默认隐藏 · 点开才显示（防止玩家看到抽卧底规则）</span>'
+      + '    <span class="mgr-section-sub">点击展开后可查看与修改</span>'
       + '    <span class="mgr-section-tip" id="spy-inline-tip" hidden></span>'
       + '  </div>'
       + '  <div class="sm-reveal" id="spy-rules-gate">'
-      + '    <button type="button" class="btn btn--ghost btn--sm js-reveal-rules">🔒 显示规则（点击展开）</button>'
-      + '    <span class="sm-reveal-hint">为避免被玩家看到，抽卧底相关规则默认收起。</span>'
+      + '    <button type="button" class="btn btn--ghost btn--sm js-reveal-rules">展开规则设定</button>'
       + '  </div>'
       + '  <div id="spy-rules-body" hidden></div>'
       + '</div>'
@@ -1356,7 +1355,7 @@
       }
     ];
   }
-  function defaultMission() { return { slots: { 0: '', 1: '', 2: '' }, missions: defaultMissions() }; }
+  function defaultMission() { return { slots: { 0: '', 1: '', 2: '' }, missions: defaultMissions(), seeded: true }; }
   function normMission(m) {
     return {
       id: String(m.id || ('m' + Math.random().toString(36).slice(2, 8))),
@@ -1376,8 +1375,16 @@
         var s = JSON.parse(raw);
         if (s && typeof s === 'object') {
           if (s.slots) { d.slots[0] = String(s.slots[0] || ''); d.slots[1] = String(s.slots[1] || ''); d.slots[2] = String(s.slots[2] || ''); }
-          if (Array.isArray(s.missions) && s.missions.length) d.missions = s.missions.map(normMission);
-          /* 若历史存档里任务为空，则回落到预置的两个任务（可再修改） */
+          if (Array.isArray(s.missions)) d.missions = s.missions.map(normMission);
+          d.seeded = !!s.seeded;
+        }
+        /* 旧存档（无 seeded 标记）：补齐两个预置任务，保证打开就能看到；补一次后标记，之后删除不再复活 */
+        if (!d.seeded) {
+          var have = {};
+          d.missions.forEach(function (m) { have[m.id] = true; });
+          defaultMissions().forEach(function (m) { if (!have[m.id]) d.missions.push(normMission(m)); });
+          d.seeded = true;
+          try { localStorage.setItem(MISSION_KEY, JSON.stringify(d)); } catch (e2) { /* 忽略 */ }
         }
       }
     } catch (e) { /* 忽略 */ }

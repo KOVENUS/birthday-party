@@ -5374,3 +5374,6 @@ html[data-theme="pop"] .sm-float { -webkit-text-stroke: 1px #231942; }
 html[data-theme="pop"] .sm-map { border: 2px solid #231942; }
 .sm-reveal { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .sm-reveal-hint { font-size: 12px; font-weight: 700; color: var(--muted); }
+
+/* 提示/确认弹窗置顶：任何弹窗（卧底任务台、管理台等）之上都可见 */
+#party-modal-overlay { z-index: 5000; }
