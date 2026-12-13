@@ -203,16 +203,14 @@
         + '</div>';
     }).join('');
 
-    /* 空闲时预加载并解码「下一题/上一题」，切题时命中缓存即可快速显示 */
+    /* 只在页面加载完成后、空闲时预取「下一题」，减少首屏额外图片请求（切题仍命中缓存） */
     if (bank.length > 1) {
       var nIdx = (idx + 1) % bank.length;
-      var pIdx = (idx - 1 + bank.length) % bank.length;
-      var n2Idx = (idx + 2) % bank.length;
-      idle(function () {
-        preloadQuestion(bank[nIdx]);
-        preloadQuestion(bank[pIdx]);
-        preloadQuestion(bank[n2Idx]);
-      });
+      var runPreload = function () {
+        idle(function () { preloadQuestion(bank[nIdx]); });
+      };
+      if (document.readyState === 'complete') runPreload();
+      else window.addEventListener('load', runPreload, { once: true });
     }
   }
 

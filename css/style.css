@@ -5312,3 +5312,57 @@ html[data-theme="pop"] .sm-float { -webkit-text-stroke: 1px #231942; }
   100% { opacity: 0; transform: translateY(-44px) scale(1); }
 }
 .mgr-card-btns { display: flex; flex-wrap: wrap; gap: 8px; }
+
+/* ============================================================
+   手机端整体收口（≤600px）
+   ============================================================ */
+@media (max-width: 600px) {
+  html, body { overflow-x: hidden; }
+
+  /* 顶栏：药丸单行横向滚动 + 第二行紧凑工具，避免挤成多行 */
+  .party-bar-inner { padding: 8px 10px; gap: 8px; flex-wrap: wrap; }
+  .bar-nav { flex-wrap: nowrap; overflow-x: auto; width: 100%; -webkit-overflow-scrolling: touch; }
+  .bar-nav::-webkit-scrollbar { display: none; }
+  .nav-pill { flex: 0 0 auto; }
+  .bar-controls { width: 100%; justify-content: flex-start; flex-wrap: wrap; gap: 6px; }
+  .theme-btn { font-size: 0; padding: 6px 7px; gap: 0; }
+  .theme-btn .swatch { margin: 0; }
+  .ctrl-btn .ctrl-label { display: none; }
+  .ctrl-btn { padding: 7px 9px; }
+
+  /* 左侧工具：改为「图标竖排」窄轨，占用左侧留白，不再压住卡片内容 */
+  #spy-manage-tab, #spy-mission-tab, #party-flow-tab, #spy-wheel-tab {
+    left: 8px !important;
+    top: auto !important;
+    bottom: auto !important;
+    width: 40px;
+    padding: 10px 0;
+    border-radius: 12px;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .spy-manage-tab-label { display: none; }
+  .spy-manage-tab-ico { width: 20px; height: 20px; }
+  #spy-manage-tab { top: 150px !important; }
+  #spy-mission-tab { top: 206px !important; }
+  #party-flow-tab { top: 262px !important; }
+  #spy-wheel-tab { top: 318px !important; }
+
+  /* 给左侧图标轨让出空间，正文整体右移 */
+  main { padding-left: 56px !important; padding-right: 12px !important; }
+
+  /* 弹窗更贴边、留白更省 */
+  .party-modal-overlay { padding: 10px; }
+  .party-modal-box { border-radius: 16px; max-height: 90vh; }
+  .party-modal-body { max-height: 66vh; }
+
+  /* 工具条与字段更紧凑 */
+  .toolbar { gap: 6px; }
+  .toolbar .btn { padding: 8px 12px; font-size: 13px; }
+  .toolbar .field { font-size: 12.5px; }
+  .head-edit-btn { padding: 5px 9px; font-size: 12px; }
+
+  /* 拼图配置裁剪层适配 */
+  .crop-box { width: 100%; }
+  .crop-actions .btn { font-size: 13px; }
+}
