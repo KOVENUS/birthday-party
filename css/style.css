@@ -5414,3 +5414,13 @@ textarea.sm-desc { width: 100%; box-sizing: border-box; min-height: 40px; resize
 /* 韩语学习模式：句子选择器 + 学习提示行 */
 .kr-pick { max-width: 240px; }
 .kr-learn { margin-top: 6px; font-size: 15px; font-weight: 900; color: #fff; opacity: 0.95; letter-spacing: 0.5px; }
+
+/* 卧底身份：显示按钮与身份块之间留缝 */
+.sm-reveal { margin-bottom: 10px; }
+
+/* 抽奖设定：轮次与“添加一轮”按钮之间留缝 */
+.wr-rounds { margin-bottom: 10px; }
+
+/* 长弹窗滚动防闪屏：降低背景模糊、稳定滚动条、阻断滚动链 */
+.party-modal-overlay { backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+.spy-mgr-box, .sm-box { overscroll-behavior: contain; scrollbar-gutter: stable; }
