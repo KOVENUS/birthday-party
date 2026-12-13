@@ -1,4 +1,4 @@
-﻿/* ============================================================
+/* ============================================================
    老哆老泥诞辰日 · 主布局、吸顶派对中控条、6 大舞台模块样式
    所有色彩与材质均通过 css/themes.css 的 CSS 变量驱动
    ============================================================ */
@@ -5026,11 +5026,12 @@ html[data-theme="pop"] .crop-viewport { border-color: #231942; }
 @media (max-width: 760px) {
   .flow-sheet-card { width: 96vw; height: 92vh; }
   .flow-sheet-close { top: 8px; right: 8px; padding: 6px 11px; font-size: 12px; }
-  /* 四个左侧浮标在手机上纵向错开（顺序：管理台→流程单→卧底任务→抽卧底） */
-  #spy-manage-tab { bottom: 208px; }
-  #party-flow-tab { bottom: 158px; }
-  #spy-mission-tab { bottom: 108px; }
-  #spy-wheel-tab { bottom: 58px; }
+  /* 五个左侧浮标在手机上纵向错开（顺序：管理台→流程单→卧底任务→抽卧底→积分） */
+  #spy-manage-tab { bottom: 258px; }
+  #party-flow-tab { bottom: 208px; }
+  #spy-mission-tab { bottom: 158px; }
+  #spy-wheel-tab { bottom: 108px; }
+  #party-score-tab { bottom: 58px; }
 }
 
 /* ============================================================
@@ -5469,3 +5470,17 @@ html[data-theme="pop"] .sd-pop { -webkit-text-stroke: 1px #231942; }
   100% { opacity: 0; transform: translate(-50%, -200%) scale(1); }
 }
 @media (max-width: 600px) { .sd-score { flex-direction: column; } .sd-vs { display: none; } }
+
+/* 积分快调弹窗 */
+.score-box { width: min(560px, 100%); }
+.score-pk { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; border-radius: 12px; background: var(--surface-sub); border: 1.5px solid var(--line-soft); }
+.score-side { display: flex; align-items: center; gap: 8px; font-weight: 900; color: var(--ink); }
+.score-side b { font-size: 15px; }
+.score-side i { font-style: normal; font-size: 20px; font-weight: 900; color: var(--primary); }
+.score-vs { font-weight: 900; color: var(--muted); }
+.score-cols { display: flex; gap: 12px; margin-top: 12px; }
+.score-team { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; border: 1.5px solid var(--line-soft); background: var(--surface); align-items: center; }
+.score-team-name { font-weight: 900; color: var(--ink); }
+.score-team-total { font-size: 13px; color: var(--muted); font-weight: 700; }
+.score-team-ctrl { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+@media (max-width: 600px) { .score-cols { flex-direction: column; } }

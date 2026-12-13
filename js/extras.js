@@ -567,6 +567,13 @@
       wtab.style.left = tab.style.left;
       wtab.style.top = nextTop + 'px';
       wtab.classList.add('is-positioned');
+      nextTop += (wtab.offsetHeight || 64) + gap;
+    }
+    var stab = document.getElementById('party-score-tab');
+    if (stab) {
+      stab.style.left = tab.style.left;
+      stab.style.top = nextTop + 'px';
+      stab.classList.add('is-positioned');
     }
   }
 
@@ -1814,6 +1821,77 @@
     });
   }
 
+  /* ============================================================
+   积分快调：弹出队伍总分对比 + 全队 ±1（不跳转模块，无玩家管理）
+   ============================================================ */
+  var scoreOverlay = null;
+  function openScoreModal() {
+    if (scoreOverlay) { scoreOverlay.remove(); scoreOverlay = null; }
+    var ov = document.createElement('div');
+    ov.className = 'party-modal-overlay';
+    ov.hidden = true;
+    ov.innerHTML =
+      '<div class="party-modal-box score-box">'
+      + '<span class="party-modal-washi" aria-hidden="true"></span>'
+      + '<div class="party-modal-head">'
+      + '<span class="party-modal-ico" data-theme-icon="players" aria-hidden="true"></span>'
+      + '<h3 class="party-modal-title">积分快调</h3>'
+      + '<button type="button" class="party-modal-close js-score-close" aria-label="关闭">✕</button>'
+      + '</div>'
+      + '<div class="party-modal-body" id="score-body"></div>'
+      + '<div class="party-modal-actions"><button type="button" class="btn js-score-done">完成</button></div>'
+      + '</div>';
+    document.body.appendChild(ov);
+    scoreOverlay = ov;
+    if (window.PartyUI && PartyUI.refreshIcons) PartyUI.refreshIcons();
+
+    var body = ov.querySelector('#score-body');
+    function teamSum(t) { var s = 0; (t && t.players ? t.players : []).forEach(function (p) { s += (p.score || 0); }); return s; }
+    function render() {
+      var teams = (window.Players && Players.getTeams && Players.getTeams()) || [];
+      var s0 = teamSum(teams[0]), s1 = teamSum(teams[1]);
+      body.innerHTML =
+        '<div class="score-pk">'
+        + '<span class="score-side score-side--a"><b>' + esc((teams[0] && teams[0].name) || '队伍一') + '</b><i>' + s0 + '</i></span>'
+        + '<span class="score-vs">PK</span>'
+        + '<span class="score-side score-side--b"><i>' + s1 + '</i><b>' + esc((teams[1] && teams[1].name) || '队伍二') + '</b></span>'
+        + '</div>'
+        + '<div class="score-cols">' + [0, 1].map(function (ti) {
+          var t = teams[ti] || {};
+          var n = (t.players || []).length;
+          return '<div class="score-team"><div class="score-team-name">' + esc(t.name || ('队伍' + (ti + 1))) + '</div>'
+            + '<div class="score-team-total">总分 ' + teamSum(t) + ' · ' + n + ' 人</div>'
+            + '<div class="score-team-ctrl">'
+            + '<button type="button" class="btn btn--sm js-score-team" data-team="' + ti + '" data-delta="1">全队 +1</button>'
+            + '<button type="button" class="btn btn--ghost btn--sm js-score-team" data-team="' + ti + '" data-delta="-1">全队 −1</button>'
+            + '</div></div>';
+        }).join('') + '</div>';
+    }
+    body.addEventListener('click', function (e) {
+      var b = e.target.closest('.js-score-team');
+      if (!b) return;
+      var ti = Number(b.getAttribute('data-team'));
+      var d = Number(b.getAttribute('data-delta')) || 1;
+      var teams = (window.Players && Players.getTeams && Players.getTeams()) || [];
+      var t = teams[ti];
+      if (!t || !t.players || !t.players.length) { return; }
+      t.players.forEach(function (p) { if (window.Players && Players.addScore) Players.addScore(p.id, d); });
+      playSfx(d >= 0 ? 'plus' : 'minus');
+      render();
+    });
+    function close() {
+      ov.classList.remove('is-open');
+      setTimeout(function () { ov.hidden = true; if (scoreOverlay === ov) { ov.remove(); scoreOverlay = null; } }, 180);
+    }
+    ov.querySelector('.js-score-close').addEventListener('click', close);
+    ov.querySelector('.js-score-done').addEventListener('click', close);
+    ov.addEventListener('click', function (e) { if (e.target === ov) close(); });
+    render();
+    ov.hidden = false;
+    void ov.offsetWidth;
+    ov.classList.add('is-open');
+  }
+
   var SpyPanel = {
     init: function () {
       applyTitlesToDom();
@@ -1831,6 +1909,11 @@
       if (mtab && !mtab.dataset.bound) {
         mtab.dataset.bound = '1';
         mtab.addEventListener('click', function () { playSfx('switch'); requestSpyMission(); });
+      }
+      var stab = document.getElementById('party-score-tab');
+      if (stab && !stab.dataset.bound) {
+        stab.dataset.bound = '1';
+        stab.addEventListener('click', function () { playSfx('switch'); openScoreModal(); });
       }
       var ftab = document.getElementById('party-flow-tab');
       if (ftab && !ftab.dataset.bound) {

@@ -18,7 +18,7 @@
   })();
 </script>
 <link rel="stylesheet" href="css/themes.css?v=20261212f">
-<link rel="stylesheet" href="css/style.css?v=20261214i">
+<link rel="stylesheet" href="css/style.css?v=20261214j">
 </head>
 <body>
 
@@ -172,6 +172,17 @@
     </svg>
   </span>
   <span class="spy-manage-tab-label">抽卧底</span>
+</button>
+
+<!-- 积分快调入口（左侧下方，弹出队伍加减分弹窗，不跳转模块） -->
+<button type="button" class="spy-manage-tab party-score-tab" id="party-score-tab" title="积分快调（弹出加减分弹窗）" aria-label="打开积分快调弹窗">
+  <span class="spy-manage-tab-ico" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="8.5"/>
+      <path d="M12 8v8M8 12h8"/>
+    </svg>
+  </span>
+  <span class="spy-manage-tab-label">积分</span>
 </button>
 
 <!-- 聚会流程单入口（点击弹出大尺寸弹窗，内嵌可切换风格/编辑的流程单） -->
@@ -476,7 +487,7 @@
 <script src="js/game-puzzle.js?v=20261212P"></script>
 <script src="js/game-speeddraw.js?v=20261214i"></script>
 <script src="js/game-korean.js?v=20261213c"></script>
-<script src="js/extras.js?v=20261214f"></script>
+<script src="js/extras.js?v=20261214j"></script>
 <script src="js/app.js?v=20261213a"></script>
 <script>
 /* 字体延迟到页面加载完成后注入：首屏用系统字体，避免 Google Fonts 阻塞导致刷新卡顿 */
@@ -492,6 +503,7 @@ window.addEventListener("load", function () {
 </script>
 </body>
 </html>
+
 
 
 
