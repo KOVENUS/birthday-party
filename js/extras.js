@@ -362,7 +362,7 @@
       celeb: '人物 QUIZ',
       speeddraw: '画图速记',
       korean: '韩语跟读',
-      puzzle: '拼图猜卧底',
+      puzzle: '拼图猜皇族',
       players: '队伍与计分',
       leaderboard: '排行榜'
     }
@@ -1917,6 +1917,7 @@
       window.addEventListener('scroll', placeSpyTab, { passive: true });
       window.addEventListener('mode-changed', function () { setTimeout(placeSpyTab, 30); });
       window.addEventListener('theme-changed', function () { setTimeout(placeSpyTab, 30); });
+      window.addEventListener('font-resize', function () { placeSpyTab(); setTimeout(placeSpyTab, 30); });
       setTimeout(placeSpyTab, 80);
       setTimeout(placeSpyTab, 350);
     },

@@ -1,5 +1,5 @@
 /* ============================================================
-   拼图猜卧底（双队版 · 真拼图形状）
+   拼图猜皇族（双队版 · 真拼图形状）
    升级：
    - 移除面板常驻扭蛋机；点击抽奖时在页面正中央弹出扭蛋滚落动效，
      随后伴随持续旋转闪烁的金光特效揭晓本次抽出的拼图块
@@ -335,7 +335,7 @@
         + '  <img class="crop-img" alt="">'
         + '  <div class="crop-grid" aria-hidden="true"></div>'
         + '</div>'
-        + '<div class="crop-zoom"><span>缩放</span><input type="range" class="crop-range" min="1" max="4" step="0.01" value="1"><span class="crop-zoom-val">100%</span></div>'
+        + '<div class="crop-zoom"><span>缩放</span><input type="range" class="crop-range" min="1" max="8" step="0.01" value="1"><span class="crop-zoom-val">100%</span></div>'
         + '<div class="crop-actions">'
         + '  <button type="button" class="btn btn--ghost crop-cancel">取消</button>'
         + '  <button type="button" class="btn crop-ok">使用这张</button>'
@@ -362,7 +362,7 @@
         imgEl.style.top = oy + 'px';
       }
       function setZoom(nz, focusX, focusY) {
-        nz = Math.max(1, Math.min(4, nz));
+        nz = Math.max(1, Math.min(8, nz));
         var fx = focusX == null ? V / 2 : focusX;
         var fy = focusY == null ? V / 2 : focusY;
         var cx = (fx - ox) / scale;
@@ -670,7 +670,7 @@
       + '    <p class="cfg-tip">修改块数后会重新生成两队切割与进度（两队已获得的抽奖机会会保留）。</p>'
       + '  </div>'
       + '  <div class="cfg-group">'
-      + '    <div class="cfg-label">两队线索图片（非正方形将自动居中裁剪为 1:1 正方形）</div>'
+      + '    <div class="cfg-label">卧底线索图片（非正方形将自动居中裁剪为 1:1 正方形）</div>'
       + '    <div class="cfg-img-grid">'
       + '      <div class="cfg-img-card" data-ti="0">'
       + '        <div class="cfg-img-head"><span class="cfg-dot cfg-dot--a"></span><span class="js-cfg-tname">老哆队</span></div>'

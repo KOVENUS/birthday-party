@@ -23,7 +23,7 @@
     celeb: '人物 QUIZ',
     speeddraw: '画图速记',
     korean: '韩语跟读',
-    puzzle: '拼图猜卧底',
+    puzzle: '拼图猜皇族',
     players: '队伍与计分',
     leaderboard: '排行榜'
   };
@@ -900,7 +900,10 @@
     var scale = 1;
     try { var r = localStorage.getItem(KEY); if (r) { var v = parseFloat(r); if (!isNaN(v)) scale = v; } } catch (e) { }
     var main = document.getElementById('main-sections');
-    function apply() { if (main) main.style.zoom = scale; }
+    function apply() {
+      if (main) main.style.zoom = scale;
+      try { window.dispatchEvent(new Event('font-resize')); } catch (e) { }
+    }
     apply();
     if (document.getElementById('font-ctrl')) return;
     var ctrl = document.createElement('div');
