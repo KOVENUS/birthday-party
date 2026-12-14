@@ -458,8 +458,24 @@
             def.rules.spyCount = clampSpyCount(s.rules.spyCount);
             if (Array.isArray(s.rules.rounds)) {
               def.rules.rounds = s.rules.rounds.map(function (r) {
-                return { win: parseInt(r && r.win, 10) || 1, show: parseInt(r && r.show, 10) || 1 };
+                var tp = (r && r.type === 'royal') ? 'royal' : 'love';
+                return { win: parseInt(r && r.win, 10) || 1, show: parseInt(r && r.show, 10) || 1, type: tp };
               });
+            }
+            if (s.rules.drawnType && typeof s.rules.drawnType === 'object') {
+              var dt = {};
+              Object.keys(s.rules.drawnType).forEach(function (k) { dt[String(k)] = s.rules.drawnType[k] === 'royal' ? 'royal' : 'love'; });
+              def.rules.drawnType = dt;
+            }
+            if (s.rules.drawnShownType && typeof s.rules.drawnShownType === 'object') {
+              var dst = {};
+              Object.keys(s.rules.drawnShownType).forEach(function (k) { dst[String(k)] = s.rules.drawnShownType[k] === 'royal' ? 'royal' : 'love'; });
+              def.rules.drawnShownType = dst;
+            }
+            if (s.rules.caught && typeof s.rules.caught === 'object') {
+              var ct = {};
+              Object.keys(s.rules.caught).forEach(function (k) { if (s.rules.caught[k]) ct[String(k)] = true; });
+              def.rules.caught = ct;
             }
             def.rules.roundIdx = parseInt(s.rules.roundIdx, 10) || 0;
             if (s.rules.numbers && typeof s.rules.numbers === 'object') {
@@ -481,8 +497,8 @@
   }
   function defaultRules() {
     return {
-      noRepeat: true, noDraw: [], drawn: [], drawnShown: [], pairs: [], numbers: {}, roundIdx: 0,
-      rounds: [{ win: 1, show: 1 }, { win: 1, show: 1 }, { win: 1, show: 1 }],
+      noRepeat: true, noDraw: [], drawn: [], drawnShown: [], drawnType: {}, drawnShownType: {}, caught: {}, pairs: [], numbers: {}, roundIdx: 0,
+      rounds: [{ win: 1, show: 1, type: 'love' }, { win: 1, show: 1, type: 'love' }, { win: 1, show: 1, type: 'royal' }],
       spyCount: 3
     };
   }
@@ -496,13 +512,14 @@
   /* 抽奖轮次由用户增删；卧底人数 = 各轮「中奖人数」之和（自动计算） */
   function ensureRounds(rules) {
     if (!Array.isArray(rules.rounds) || !rules.rounds.length) {
-      rules.rounds = [{ win: 1, show: 1 }, { win: 1, show: 1 }, { win: 1, show: 1 }];
+      rules.rounds = [{ win: 1, show: 1, type: 'love' }, { win: 1, show: 1, type: 'love' }, { win: 1, show: 1, type: 'royal' }];
     }
     rules.rounds.forEach(function (r) {
       var w = parseInt(r.win, 10); if (isNaN(w) || w < 1) w = 1;
       var s = parseInt(r.show, 10); if (isNaN(s) || s < 1) s = 1;
       if (s > w) s = w;
       r.win = w; r.show = s;
+      if (r.type !== 'royal' && r.type !== 'love') r.type = 'love';
     });
     var total = 0;
     rules.rounds.forEach(function (r) { total += r.win; });
@@ -699,16 +716,29 @@
       .map(function (it) { return '<span class="wr-num-item"><b>' + it.n + '</b>' + esc(it.name) + '</span>'; }).join('');
     var drawnValid = (rules.drawn || []).filter(function (id) { return byId[id]; });
     var drawnHtml = drawnValid.map(function (id) {
-      return '<span class="wr-drawn-item">第 ' + byId[id].num + ' 号 · ' + esc(byId[id].name) + '</span>';
+      var tp = (rules.drawnType && rules.drawnType[id]) || 'love';
+      var badge = tp === 'royal' ? '👑 皇族' : '💗 恋爱咖';
+      var caughtBtn = '';
+      if (tp === 'love') {
+        var isCaught = rules.caught && rules.caught[id];
+        caughtBtn = ' <button type="button" class="mini-btn js-wr-caught" data-id="' + id + '"' + (isCaught ? ' disabled' : '') + ' title="恋爱咖被抓：扣5分">' + (isCaught ? '已扣5分' : '被抓-5') + '</button>';
+      }
+      return '<span class="wr-drawn-item">第 ' + byId[id].num + ' 号 · ' + esc(byId[id].name)
+        + ' <span class="wr-type-badge wr-type--' + tp + '">' + badge + '</span>' + caughtBtn + '</span>';
     }).join('');
     var rounds = ensureRounds(rules);
     var totalPlayers = flat.length;
     var spyNeed = rules.spyCount; /* = 各轮中奖人数之和 */
     var roundsHtml = rounds.map(function (r, i) {
+      var sel = r.type === 'royal' ? 'royal' : 'love';
       return '<div class="wr-round" data-i="' + i + '">'
         + '<span class="wr-round-no">第 ' + (i + 1) + ' 轮</span>'
         + '<label class="wr-round-field">中奖<input type="number" class="js-wr-win num-input" min="1" max="' + totalPlayers + '" step="1" value="' + r.win + '"></label>'
         + '<label class="wr-round-field">展示<input type="number" class="js-wr-show num-input" min="1" max="' + totalPlayers + '" step="1" value="' + r.show + '"></label>'
+        + '<label class="wr-round-field">类型<select class="js-wr-type num-input">'
+        + '<option value="love"' + (sel === 'love' ? ' selected' : '') + '>💗 恋爱咖</option>'
+        + '<option value="royal"' + (sel === 'royal' ? ' selected' : '') + '>👑 皇族</option>'
+        + '</select></label>'
         + '<button type="button" class="mini-btn js-wr-delround" title="删除这一轮">✕</button>'
         + '</div>';
     }).join('');
@@ -884,6 +914,16 @@
           refreshRulesBody();
           return;
         }
+        if (e.target.classList.contains('js-wr-type')) {
+          var rowT = e.target.closest('.wr-round');
+          var rt = Number(rowT.getAttribute('data-i'));
+          var roundsT = ensureRounds(spyState.rules);
+          if (roundsT[rt]) { roundsT[rt].type = e.target.value === 'royal' ? 'royal' : 'love'; }
+          saveSpy();
+          playSfx('switch');
+          refreshRulesBody();
+          return;
+        }
         if (!e.target.classList.contains('js-wr-norepeat')) return;
         spyState.rules.noRepeat = e.target.checked;
         saveSpy();
@@ -950,9 +990,24 @@
           saveSpy(); playSfx('switch'); refreshRulesBody();
           return;
         }
+        var caughtBtn = e.target.closest('.js-wr-caught');
+        if (caughtBtn && !caughtBtn.disabled) {
+          var cpid = caughtBtn.getAttribute('data-id');
+          if (!spyState.rules.caught) spyState.rules.caught = {};
+          if (!spyState.rules.caught[cpid]) {
+            spyState.rules.caught[cpid] = true;
+            if (window.Players && Players.addScore) Players.addScore(cpid, -5);
+            saveSpy(); playSfx('minus'); refreshRulesBody();
+            flashTip('恋爱咖被抓出谈恋爱，已扣 5 分');
+          }
+          return;
+        }
         if (e.target.closest('.js-wr-reset')) {
           spyState.rules.drawn = [];
           spyState.rules.drawnShown = [];
+          spyState.rules.drawnType = {};
+          spyState.rules.drawnShownType = {};
+          spyState.rules.caught = {};
           spyState.rules.roundIdx = 0;
           saveSpy(); playSfx('switch'); refreshRulesBody(); flashTip('已重置抽卧底记录');
           return;
@@ -1229,6 +1284,9 @@
     spyState.rules.numbers = obj;
     spyState.rules.drawn = [];
     spyState.rules.drawnShown = [];
+    spyState.rules.drawnType = {};
+    spyState.rules.drawnShownType = {};
+    spyState.rules.caught = {};
     spyState.rules.roundIdx = 0;
     saveSpy();
   }
@@ -1286,13 +1344,16 @@
     var spinBtn = ov.querySelector('#wheel-spin');
 
     var SPY_COLOR = '#0B0716';
+    var ROYAL_COLOR = '#F5B301';
+    var LOVE_COLOR = '#FF5C93';
 
-    /* 转盘：所有人匿名，显示「打乱后的号码」1..N；已抽中那块变幽光兜帽剪影 */
+    /* 转盘：所有人匿名，显示「打乱后的号码」1..N；已抽中那块按类型变色（皇族金/恋爱咖粉） */
     function paintWheel() {
       var all = allPlayersFlat();
       var rules = spyState.rules || defaultRules();
       var drawn = rules.drawn || [];
       var drawnShown = rules.drawnShown || drawn; /* 转盘只显示“已展示”的卧底，隐藏中奖者不露兜帽 */
+      var shownType = rules.drawnShownType || {};
       var n = all.length;
       if (!n) {
         disc.innerHTML = '<div class="wheel-empty">还没有可分队的玩家<br><span>请先在「队伍与计分」把玩家分到队伍</span></div>';
@@ -1314,7 +1375,8 @@
       var stops = [];
       for (var i = 0; i < n; i++) {
         var isSpy = drawnShown.indexOf(all[i].id) !== -1;
-        var c = isSpy ? SPY_COLOR : WHEEL_COLORS[i % WHEEL_COLORS.length];
+        var stp = shownType[all[i].id];
+        var c = isSpy ? (stp === 'royal' ? ROYAL_COLOR : LOVE_COLOR) : WHEEL_COLORS[i % WHEEL_COLORS.length];
         var e0 = i * seg, e1 = (i + 1) * seg;
         stops.push(c + ' ' + e0 + 'deg ' + e1 + 'deg');
         /* 扇区分隔线，增强区分度 */
@@ -1326,12 +1388,14 @@
       var radiusPx = Math.max(66, Math.round((disc.offsetWidth || 360) * 0.32));
       all.forEach(function (p, i) {
         var isSpy = drawnShown.indexOf(p.id) !== -1;
+        var stp = shownType[p.id];
         var angle = i * seg + seg / 2;
         var num = numbers[p.id] || (i + 1);
+        var icon = stp === 'royal' ? '👑' : '💗';
         var inner = isSpy
-          ? '<span class="wl-hood">' + SPY_HOOD_SVG + '</span><b class="wl-num">' + num + '</b>'
+          ? '<span class="wl-type wl-type--' + (stp === 'royal' ? 'royal' : 'love') + '">' + icon + '</span><b class="wl-num">' + num + '</b>'
           : '<b class="wl-num">' + num + '</b><i class="wl-dot">号</i>';
-        labelsHtml += '<span class="wheel-label' + (isSpy ? ' is-spy' : '') + '" style="transform:translate(-50%,-50%) rotate(' + angle + 'deg) translateY(-' + radiusPx + 'px) rotate(' + (-angle) + 'deg)">'
+        labelsHtml += '<span class="wheel-label' + (isSpy ? ' is-spy' : '') + (stp === 'royal' ? ' is-royal' : (isSpy ? ' is-love' : '')) + '" style="transform:translate(-50%,-50%) rotate(' + angle + 'deg) translateY(-' + radiusPx + 'px) rotate(' + (-angle) + 'deg)">'
           + inner + '</span>';
       });
       var labelWrap = document.createElement('div');
@@ -1362,6 +1426,7 @@
       var round = rules.rounds[rules.roundIdx || 0] || { win: 1, show: 1 };
       var winN = Math.max(1, Math.min(round.win, eligible.length));
       var showN = Math.max(1, Math.min(round.show, winN));
+      var curType = round.type === 'royal' ? 'royal' : 'love';
 
       /* 洗牌后按不重复/互斥规则顺序挑选 winN 名（水下：可能多于展示数） */
       var pool = eligible.slice();
@@ -1413,10 +1478,14 @@
           if (spyState.rules.drawn.indexOf(w.id) === -1) spyState.rules.drawn.push(w.id);
           if (spyState.sel[w.team] && spyState.sel[w.team].indexOf(w.id) === -1) spyState.sel[w.team].push(w.id);
         });
-        /* 只有被“展示”的赢家才在转盘上露兜帽/变色；隐藏中奖者仅记录为卧底 */
+        if (!spyState.rules.drawnType) spyState.rules.drawnType = {};
+        chosen.forEach(function (w) { spyState.rules.drawnType[w.id] = curType; });
+        /* 只有被“展示”的赢家才在转盘上露标识/变色；隐藏中奖者仅记录 */
         if (!Array.isArray(spyState.rules.drawnShown)) spyState.rules.drawnShown = [];
+        if (!spyState.rules.drawnShownType) spyState.rules.drawnShownType = {};
         chosen.slice(0, showN).forEach(function (w) {
           if (spyState.rules.drawnShown.indexOf(w.id) === -1) spyState.rules.drawnShown.push(w.id);
+          spyState.rules.drawnShownType[w.id] = curType;
         });
         spyState.rules.roundIdx = (spyState.rules.roundIdx || 0) + 1;
         saveSpy();
@@ -1425,11 +1494,14 @@
         var nums = chosen.slice(0, showN).map(function (w) {
           return (meta.numbers && meta.numbers[w.id]) || (meta.all.indexOf(w) + 1);
         });
-        resultEl.className = 'wheel-result is-win is-mystic';
+        var isRoyal = curType === 'royal';
+        var icon = isRoyal ? '👑' : '💗';
+        var roleName = isRoyal ? '皇族' : '恋爱咖';
+        resultEl.className = 'wheel-result is-win is-mystic ' + (isRoyal ? 'is-royal' : 'is-love');
         resultEl.innerHTML =
-          '<span class="wr-win-label">命运已选定 ——</span>'
-          + '<span class="wr-win-secret"><b>第 ' + nums.join('、') + ' 号</b> 成为本回合卧底</span>'
-          + '<span class="wr-win-tip">请悄悄记住你的号码，隐藏任务，直到最后再揭晓</span>';
+          '<span class="wr-win-label">' + (isRoyal ? '皇族已现身' : '缘分已定') + ' ——</span>'
+          + '<span class="wr-win-secret"><b>第 ' + nums.join('、') + ' 号</b> 是本回合的 ' + icon + roleName + '</span>'
+          + '<span class="wr-win-tip">' + (isRoyal ? '悄悄收好你的皇族身份，别被发现' : '悄悄收好你的秘密，别被发现') + '</span>';
         playSfx('reveal');
         if (window.App && App.confetti) { try { App.confetti(); } catch (e) {} }
       }, 5600);

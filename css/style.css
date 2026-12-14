@@ -5522,3 +5522,13 @@ html[data-theme="pop"] .font-ctrl-btn { border: 2px solid #231942; box-shadow: 2
 /* 积分快调：加宽弹窗，避免玩家名/按钮被挤压 */
 .score-box { width: min(920px, 96vw); }
 .score-embed .team { min-width: 300px; }
+
+/* 抽卧底分型：恋爱咖(粉)/皇族(金) */
+.wl-type { font-size: 20px; line-height: 1; display: block; }
+.wr-type-badge { font-size: 11px; font-weight: 900; border-radius: 999px; padding: 1px 8px; margin-left: 4px; }
+.wr-type-badge.wr-type--royal { background: #F5B301; color: #231942; }
+.wr-type-badge.wr-type--love { background: #FF5C93; color: #fff; }
+.wheel-result.is-royal { background: linear-gradient(180deg, #FFF7DE, #FFE9A8) !important; border-color: #F5B301 !important; box-shadow: 0 0 26px rgba(245,179,1,0.5) !important; }
+.wheel-result.is-royal .wr-win-secret b { color: #8a5400; }
+.wheel-result.is-love { background: linear-gradient(180deg, #FFEAF2, #FFD2E2) !important; border-color: #FF5C93 !important; box-shadow: 0 0 26px rgba(255,92,147,0.45) !important; }
+.wheel-result.is-love .wr-win-secret b { color: #b8004e; }
