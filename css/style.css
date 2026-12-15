@@ -5572,3 +5572,22 @@ html[data-theme="pop"] .font-ctrl-btn { border: 2px solid #231942; box-shadow: 2
 /* 人物 QUIZ：雪碧图（所有内置题目合并为一张图，一次请求、切换瞬时） */
 .celeb-sprite { width: min(100%, 420px); aspect-ratio: 1 / 1; background-repeat: no-repeat; border-radius: 12px; background-color: var(--surface-alt); }
 .celeb-cfg-thumb-sprite { width: 100%; height: 100%; background-repeat: no-repeat; border-radius: 8px; }
+
+
+/* 人物 QUIZ：时间到蒙版背板 */
+.celeb-frame { position: relative; }
+.celeb-cover {
+  position: absolute; inset: 0; z-index: 5; border-radius: 14px;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  text-align: center; font-weight: 900; color: #231942;
+  background: radial-gradient(circle at 30% 20%, #FFF3C0, #FFD13B 45%, #FF8A5B 100%);
+  box-shadow: inset 0 0 0 4px rgba(255, 255, 255, .45), 0 8px 24px rgba(0, 0, 0, .16);
+  animation: celebCoverIn .28s ease;
+}
+.celeb-cover::before { content: ""; position: absolute; inset: 12px; border: 2px dashed currentColor; opacity: .3; border-radius: 10px; pointer-events: none; }
+.celeb-cover-ico { font-size: 48px; line-height: 1; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .18)); }
+.celeb-cover b { font-size: 30px; letter-spacing: 4px; }
+.celeb-cover span:last-child { font-size: 13px; font-weight: 800; opacity: .82; }
+html[data-theme="neon"] .celeb-cover { background: radial-gradient(circle at 30% 20%, #2A1B5F, #1B143A 55%, #0E0A22); color: #FFD166; box-shadow: inset 0 0 0 3px rgba(0, 229, 255, .35), 0 0 28px rgba(0, 229, 255, .28); }
+html[data-theme="bakery"] .celeb-cover { background: radial-gradient(circle at 30% 20%, #FFF6EA, #F7E3CC 55%, #E8C7A6); color: #7A553A; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .55), 0 6px 18px rgba(122, 85, 58, .18); }
+@keyframes celebCoverIn { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }

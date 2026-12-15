@@ -90,7 +90,7 @@
   }
   /* 首次进入（从未保存过题库）时，用内置种子题目填充；旧版文字线索种子自动升级为图片题库 */
   var CELEB_VER_KEY = 'bday_celeb_seed_ver';
-  var CELEB_VER = 'sprite-v1';
+  var CELEB_VER = 'sprite-v2';
   function seedCelebIfNeeded() {
     var seed = window.CELEB_SEED;
     if (!Array.isArray(seed) || !seed.length) return;
@@ -145,13 +145,18 @@
     if (cIdx >= act.length) cIdx = 0;
     if (cIdx < 0) cIdx = act.length - 1;
     var it = act[cIdx];
+    var frameHtml;
     if (it.img) {
-      cEls.frame.innerHTML = '<img class="celeb-img" src="' + it.img + '" alt="猜猜TA是谁">';
+      frameHtml = '<img class="celeb-img" src="' + it.img + '" alt="猜猜TA是谁">';
     } else if (it.sprite !== null && it.sprite !== undefined) {
-      cEls.frame.innerHTML = '<div class="celeb-img celeb-sprite" aria-label="猜猜TA是谁" style="' + celebSpriteCss(it.sprite) + '"></div>';
+      frameHtml = '<div class="celeb-img celeb-sprite" aria-label="猜猜TA是谁" style="' + celebSpriteCss(it.sprite) + '"></div>';
     } else {
-      cEls.frame.innerHTML = '<div class="celeb-empty">这道题缺少图片<br><span>点右上角「⚙ 配置题目」上传人物图片</span></div>';
+      frameHtml = '<div class="celeb-empty">这道题缺少图片<br><span>点右上角「⚙ 配置题目」上传人物图片</span></div>';
     }
+    if (cTimeUp) {
+      frameHtml += '<div class="celeb-cover" aria-live="polite"><span class="celeb-cover-ico">⏰</span><b>时间到</b><span>本题已蒙版 · 点「下一题」继续</span></div>';
+    }
+    cEls.frame.innerHTML = frameHtml;
     if (cEls.counter) cEls.counter.textContent = (cIdx + 1) + ' / ' + act.length;
     if (cRevealed) {
       cEls.answer.hidden = false;
@@ -190,13 +195,14 @@
   function celebReveal() {
     if (!activeCeleb().length) return;
     cRevealed = !cRevealed;
-    if (cRevealed) cTimerStop();
+    if (cRevealed) { cTimerStop(); cTimeUp = false; }
     playSfx(cRevealed ? 'reveal' : 'switch');
     celebRender();
   }
 
   /* ---------- 猜人计时（类似画图速记：可设限时秒数，开始/暂停/重置 + 倒计时条） ---------- */
-  var cTimer = { total: 30, left: 30, running: false, handle: null, endAt: 0 };
+  var cTimer = { total: 3, left: 3, running: false, handle: null, endAt: 0 };
+  var cTimeUp = false;
   var cTimerEls = {};
   function cTimerStop() {
     if (cTimer.handle) { clearInterval(cTimer.handle); cTimer.handle = null; }
@@ -211,8 +217,8 @@
     if (cTimerEls.pause) cTimerEls.pause.disabled = !cTimer.running;
   }
   function cTimerReadLimit() {
-    var sec = cTimerEls.limit ? parseInt(cTimerEls.limit.value, 10) : 30;
-    if (isNaN(sec) || sec < 5) sec = 30;
+    var sec = cTimerEls.limit ? parseInt(cTimerEls.limit.value, 10) : 3;
+    if (isNaN(sec) || sec < 3) sec = 3;
     return sec;
   }
   function cTimerStart() {
@@ -229,7 +235,9 @@
         cTimerStop();
         cTimerPaint();
         if (cTimerEls.text) cTimerEls.text.textContent = '⏰ 时间到';
-        if (!cRevealed) { cRevealed = true; celebRender(); }
+        cTimeUp = true;
+        cRevealed = false;
+        celebRender();
         playSfx('reveal');
         return;
       }
@@ -246,10 +254,25 @@
   }
   function cTimerReset() {
     cTimerStop();
+    cTimeUp = false;
     var sec = cTimerReadLimit();
     cTimer.total = sec;
     cTimer.left = sec;
     cTimerPaint();
+    if (cEls.frame && cEls.frame.querySelector('.celeb-cover')) celebRender();
+  }
+
+  function celebShuffle() {
+    if (cItems.length < 2) return;
+    for (var i = cItems.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = cItems[i]; cItems[i] = cItems[j]; cItems[j] = t;
+    }
+    saveCeleb();
+    cIdx = 0; cRevealed = false;
+    cTimerReset();
+    playSfx('switch');
+    celebRender();
   }
 
   function celebEnsureFileInput(onPick) {
@@ -286,6 +309,8 @@
       + '<div class="party-modal-body">'
       + '  <div class="celeb-cfg-top">'
       + '    <span>共 <b id="celeb-cfg-total">0</b> 题</span>'
+      + '    <button type="button" class="btn btn--ghost btn--sm js-ce-all">全选</button>'
+      + '    <button type="button" class="btn btn--ghost btn--sm js-ce-none">全不选</button>'
       + '    <button type="button" class="btn btn--sm js-ce-add">＋ 上传图片新增题目</button>'
       + '  </div>'
       + '  <div class="celeb-cfg-list" id="celeb-cfg-list"></div>'
@@ -363,6 +388,13 @@
       }
     });
 
+    function setAllOn(on) {
+      for (var ci = 0; ci < cItems.length; ci++) cItems[ci].on = on;
+      saveCeleb(); renderList(); celebRender();
+    }
+    ov.querySelector('.js-ce-all').addEventListener('click', function () { setAllOn(true); playSfx('switch'); });
+    ov.querySelector('.js-ce-none').addEventListener('click', function () { setAllOn(false); playSfx('switch'); });
+
     ov.querySelector('.js-ce-add').addEventListener('click', function () {
       celebEnsureFileInput(function (file) {
         compressImage(file, function (dataUrl) {
@@ -414,6 +446,8 @@
       if (cEls.random) cEls.random.addEventListener('click', celebRandom);
       if (cEls.reveal) cEls.reveal.addEventListener('click', celebReveal);
       if (cEls.config) cEls.config.addEventListener('click', function () { playSfx('switch'); celebOpenConfig(); });
+      var shuffleBtn = document.getElementById('celeb-shuffle');
+      if (shuffleBtn) shuffleBtn.addEventListener('click', celebShuffle);
       /* 猜人计时器 */
       cTimerEls.limit = document.getElementById('celeb-limit');
       cTimerEls.fill = document.getElementById('celeb-bar-fill');
