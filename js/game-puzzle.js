@@ -13,6 +13,9 @@
   var MARGIN = 24;         /* 卡扣伸出单元的余量 */
   var STORAGE_KEY = 'ldlnd-puzzle-v2';
   var CONFIG_KEY = 'bday_puzzle_cfg';
+  /* 每份拼图的默认名称（可在配置工具里改） */
+  var DEFAULT_LABEL = '皇位之争，向来激烈...';
+  var OLD_DEFAULT_LABEL = '可恶的皇族💢';
 
   var config = loadConfig();
   var SIZE = config.size;
@@ -54,7 +57,7 @@
 
   /* ---------- 配置存取（块数 9/16/25 + 两队自定义线索图） ---------- */
   function loadConfig() {
-    var def = { size: 3, count: 1, labels: ['可恶的皇族💢'], images: [''] };
+    var def = { size: 3, count: 1, labels: [DEFAULT_LABEL], images: [''] };
     try {
       var raw = localStorage.getItem(CONFIG_KEY);
       if (raw) {
@@ -71,7 +74,10 @@
           def.images = []; def.labels = [];
           for (var i = 0; i < cnt; i++) {
             def.images.push(String(imgs[i] || ''));
-            def.labels.push(String(labs[i] || '可恶的皇族💢'));
+            var lb = String(labs[i] || '').trim();
+            /* 旧默认名（及空名）迁移为新默认名；自定义名称保持不变 */
+            if (!lb || lb === OLD_DEFAULT_LABEL) lb = DEFAULT_LABEL;
+            def.labels.push(lb);
           }
         }
       }
@@ -179,7 +185,7 @@
   function teamNames() {
     var out = [];
     for (var i = 0; i < config.count; i++) {
-      out.push((config.labels && config.labels[i]) || '可恶的皇族💢');
+      out.push((config.labels && config.labels[i]) || DEFAULT_LABEL);
     }
     return out;
   }
@@ -685,7 +691,7 @@
       + '    <div class="cfg-count-row"><input type="number" id="cfg-count" class="num-input" min="1" max="4" step="1" value="1"> 份</div>'
       + '  </div>'
       + '  <div class="cfg-group">'
-      + '    <div class="cfg-label">卧底线索图片（每份一张；名称为图片上方显示的文字，默认「可恶的皇族💢」可改）</div>'
+      + '    <div class="cfg-label">卧底线索图片（每份一张；名称为图片上方显示的文字，默认「皇位之争，向来激烈...」可改）</div>'
       + '    <div class="cfg-img-grid" id="cfg-img-grid"></div>'
       + '  </div>'
       + '</div>'
@@ -725,7 +731,7 @@
     var croppedFlags = [];
     for (var di = 0; di < draftCount; di++) {
       draftImages.push((config.images && config.images[di]) || '');
-      draftLabels.push((config.labels && config.labels[di]) || '可恶的皇族💢');
+      draftLabels.push((config.labels && config.labels[di]) || DEFAULT_LABEL);
       croppedFlags.push(false);
     }
     var grid = ov.querySelector('#cfg-img-grid');
@@ -794,7 +800,7 @@
         if (isNaN(n) || n < 1) n = 1;
         if (n > 4) n = 4;
         draftCount = n; countInput.value = n;
-        while (draftImages.length < n) { draftImages.push(''); draftLabels.push('可恶的皇族💢'); croppedFlags.push(false); }
+        while (draftImages.length < n) { draftImages.push(''); draftLabels.push(DEFAULT_LABEL); croppedFlags.push(false); }
         draftImages.length = n; draftLabels.length = n; croppedFlags.length = n;
         playSfx('switch'); buildGrid();
       };
@@ -810,7 +816,7 @@
       config.size = draftSize;
       config.count = draftCount;
       config.images = draftImages.slice(0, draftCount);
-      config.labels = draftLabels.slice(0, draftCount).map(function (x) { return String(x || '可恶的皇族💢'); });
+      config.labels = draftLabels.slice(0, draftCount).map(function (x) { return String(x || DEFAULT_LABEL); });
       var savedOk = saveConfig();
 
       if (sizeChanged || countChanged) {
@@ -879,7 +885,7 @@
       for (var ti = 0; ti < teams.length; ti++) {
         var panel = els.container.querySelector('.puzzle-team[data-ti="' + ti + '"]');
         var title = panel && panel.querySelector('.pt-title-text');
-        if (title) title.textContent = names[ti] + ' 拼图';
+        if (title) title.textContent = names[ti];
       }
     });
   }
@@ -895,7 +901,7 @@
 
     var atCap = st.chances >= TOTAL;
     var head = '<div class="pt-head">'
-      + '<h3><span class="team-dot"></span><span class="pt-title-text">' + esc(names[ti]) + ' 拼图</span></h3>'
+      + '<h3><span class="team-dot"></span><span class="pt-title-text">' + esc(names[ti]) + '</span></h3>'
       + '<span class="chance-chip" title="每赢一局给该队 +1 次抽奖机会（上限 ' + TOTAL + ' 次，等于拼图块数）">机会 ×<b>' + st.chances + '</b>'
       + '<button class="mini-round js-chance-minus" title="−1 次机会">−</button>'
       + '<button class="mini-round js-chance-plus"' + (atCap ? ' disabled title="已达机会上限（' + TOTAL + ' 次）"' : ' title="+1 次机会（赢一局点一次）"') + '>+</button></span>'
