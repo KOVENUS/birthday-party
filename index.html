@@ -18,7 +18,7 @@
   })();
 </script>
 <link rel="stylesheet" href="css/themes.css?v=20261212f">
-<link rel="stylesheet" href="css/style.css?v=20261217b">
+<link rel="stylesheet" href="css/style.css?v=20261218a">
 </head>
 <body>
 
@@ -283,13 +283,23 @@
         <button class="btn btn--ghost btn--sm" id="celeb-random">🎲 随机</button>
         <button class="btn btn--ghost btn--sm" id="celeb-next">下一题 →</button>
         <span class="spacer"></span>
+        <label class="field">猜人限时
+          <input type="number" id="celeb-limit" class="num-input" value="30" min="5" max="300" step="5"> 秒
+        </label>
+        <button class="btn btn--ghost btn--sm" id="celeb-timer-start">▶ 开始计时</button>
+        <button class="btn btn--ghost btn--sm" id="celeb-timer-pause" disabled>⏸ 暂停</button>
+        <button class="btn btn--ghost btn--sm" id="celeb-timer-reset">重置计时</button>
         <button class="btn" id="celeb-reveal">揭晓名字</button>
       </div>
       <div class="celeb-stage">
         <div class="celeb-frame" id="celeb-frame"></div>
       </div>
+      <div class="celeb-timer-row">
+        <div class="celeb-bar"><span id="celeb-bar-fill"></span></div>
+        <span class="celeb-time-text" id="celeb-time-text">30 秒</span>
+      </div>
       <div class="celeb-answer" id="celeb-answer" hidden></div>
-      <p class="hint">两队比拼谁先喊出图片里的人物名字。建议放小时候的照片、侧脸或冷门角度，别用大家都秒认的正脸。点右上角「⚙ 配置题目」上传图片、填写答案、勾选保留与调整顺序。</p>
+      <p class="hint">看图猜人名：只显示人物图片，不再有文字线索。可设定猜人限时（默认 30 秒）→ 点「▶ 开始计时」，时间到会自动揭晓名字；也可手动点「揭晓名字」。点右上角「⚙ 配置题目」可上传图片、填写答案、勾选保留与调整顺序。注意：内置题库图片来自 Wikimedia Commons，仅用于内部派对娱乐。</p>
     </div>
   </section>
 
@@ -458,7 +468,7 @@
 
 <script src="js/data-logos.js?v=20261213f"></script>
 <script src="js/data.js?v=20261213d"></script>
-<script src="js/data-celeb.js?v=20261212e"></script>
+<script src="js/data-celeb.js?v=20261218a"></script>
 <script src="js/theme-ui.js?v=20261217a"></script>
 <script src="js/players.js?v=20261213d"></script>
 <script src="js/game-logo.js?v=20261217a"></script>
@@ -466,7 +476,7 @@
 <script src="js/game-puzzle.js?v=20261217d"></script>
 <script src="js/game-speeddraw.js?v=20261217a"></script>
 <script src="js/game-korean.js?v=20261217a"></script>
-<script src="js/extras.js?v=20261217b"></script>
+<script src="js/extras.js?v=20261218a"></script>
 <script src="js/app.js?v=20261217a"></script>
 <script>
 /* 字体延迟到页面加载完成后注入：首屏用系统字体，避免 Google Fonts 阻塞导致刷新卡顿 */

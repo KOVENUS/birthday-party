@@ -85,26 +85,39 @@
     try { localStorage.setItem(CELEB_KEY, JSON.stringify(cItems)); return true; }
     catch (e) { return false; }
   }
-  /* 首次进入（从未保存过题库）时，用内置种子题目填充 */
+  /* 首次进入（从未保存过题库）时，用内置种子题目填充；旧版文字线索种子自动升级为图片题库 */
+  var CELEB_VER_KEY = 'bday_celeb_seed_ver';
+  var CELEB_VER = 'img-v1';
   function seedCelebIfNeeded() {
     var seed = window.CELEB_SEED;
     if (!Array.isArray(seed) || !seed.length) return;
-    var exists = false;
-    try { exists = localStorage.getItem(CELEB_KEY) != null; } catch (e) { exists = false; }
-    if (exists) return;
-    cItems = seed.map(function (s, i) {
+    var exists = false, oldVer = null;
+    try {
+      exists = localStorage.getItem(CELEB_KEY) != null;
+      oldVer = localStorage.getItem(CELEB_VER_KEY);
+    } catch (e) { exists = false; }
+    if (exists && oldVer === CELEB_VER) return;
+    var seedItems = seed.map(function (s, i) {
       return {
         id: 'seed' + i,
-        img: '',
+        img: String(s.img || ''),
         answer: String(s.answer || ''),
-        hint: String(s.hint || ''),
+        hint: '',
         on: true
       };
     });
+    if (exists) {
+      /* 移除旧版（文字线索）种子题目，保留用户自己上传的题目 */
+      cItems = cItems.filter(function (it) { return !(String(it.id || '').indexOf('seed') === 0 && !it.img); });
+      cItems = seedItems.concat(cItems);
+    } else {
+      cItems = seedItems;
+    }
     saveCeleb();
+    try { localStorage.setItem(CELEB_VER_KEY, CELEB_VER); } catch (e) { /* 忽略 */ }
   }
   function activeCeleb() {
-    return cItems.filter(function (it) { return it.on && it.answer && (it.img || it.hint); });
+    return cItems.filter(function (it) { return it.on && it.answer && it.img; });
   }
 
   function celebRender() {
@@ -123,11 +136,7 @@
     if (it.img) {
       cEls.frame.innerHTML = '<img class="celeb-img" src="' + it.img + '" alt="猜猜TA是谁">';
     } else {
-      /* 无图片的题目：显示「猜猜 TA 是谁」线索卡（内置题库默认用此形态） */
-      cEls.frame.innerHTML = '<div class="celeb-clue">'
-        + '<span class="celeb-clue-q" aria-hidden="true">?</span>'
-        + '<span class="celeb-clue-hint">' + esc(it.hint || '根据提示猜出这位明星') + '</span>'
-        + '</div>';
+      cEls.frame.innerHTML = '<div class="celeb-empty">这道题缺少图片<br><span>点右上角「⚙ 配置题目」上传人物图片</span></div>';
     }
     if (cEls.counter) cEls.counter.textContent = (cIdx + 1) + ' / ' + act.length;
     if (cRevealed) {
@@ -147,6 +156,7 @@
     cIdx = (cIdx + d + act.length) % act.length;
     cRevealed = false;
     playSfx('switch');
+    cTimerReset();
     celebRender();
   }
   function celebRandom() {
@@ -160,13 +170,72 @@
     }
     cRevealed = false;
     playSfx('switch');
+    cTimerReset();
     celebRender();
   }
   function celebReveal() {
     if (!activeCeleb().length) return;
     cRevealed = !cRevealed;
+    if (cRevealed) cTimerStop();
     playSfx(cRevealed ? 'reveal' : 'switch');
     celebRender();
+  }
+
+  /* ---------- 猜人计时（类似画图速记：可设限时秒数，开始/暂停/重置 + 倒计时条） ---------- */
+  var cTimer = { total: 30, left: 30, running: false, handle: null, endAt: 0 };
+  var cTimerEls = {};
+  function cTimerStop() {
+    if (cTimer.handle) { clearInterval(cTimer.handle); cTimer.handle = null; }
+    cTimer.running = false;
+  }
+  function cTimerPaint() {
+    var pct = cTimer.total > 0 ? Math.max(0, Math.min(100, (cTimer.left / cTimer.total) * 100)) : 100;
+    if (cTimerEls.fill) cTimerEls.fill.style.width = pct + '%';
+    if (cTimerEls.text) {
+      cTimerEls.text.textContent = cTimer.running ? (Math.ceil(cTimer.left) + ' 秒') : (cTimer.left > 0 && cTimer.left < cTimer.total ? (Math.ceil(cTimer.left) + ' 秒') : (cTimer.total + ' 秒'));
+    }
+    if (cTimerEls.pause) cTimerEls.pause.disabled = !cTimer.running;
+  }
+  function cTimerReadLimit() {
+    var sec = cTimerEls.limit ? parseInt(cTimerEls.limit.value, 10) : 30;
+    if (isNaN(sec) || sec < 5) sec = 30;
+    return sec;
+  }
+  function cTimerStart() {
+    var sec = cTimerReadLimit();
+    if (sec !== cTimer.total) { cTimerStop(); cTimer.total = sec; cTimer.left = sec; }
+    if (cTimer.left <= 0) cTimer.left = cTimer.total;
+    cTimer.running = true;
+    cTimer.endAt = Date.now() + cTimer.left * 1000;
+    if (cTimer.handle) clearInterval(cTimer.handle);
+    cTimer.handle = setInterval(function () {
+      var left = (cTimer.endAt - Date.now()) / 1000;
+      if (left <= 0) {
+        cTimer.left = 0;
+        cTimerStop();
+        cTimerPaint();
+        if (cTimerEls.text) cTimerEls.text.textContent = '⏰ 时间到';
+        if (!cRevealed) { cRevealed = true; celebRender(); }
+        playSfx('reveal');
+        return;
+      }
+      cTimer.left = left;
+      cTimerPaint();
+    }, 100);
+    cTimerPaint();
+  }
+  function cTimerPause() {
+    if (!cTimer.running) return;
+    cTimer.left = Math.max(0, (cTimer.endAt - Date.now()) / 1000);
+    cTimerStop();
+    cTimerPaint();
+  }
+  function cTimerReset() {
+    cTimerStop();
+    var sec = cTimerReadLimit();
+    cTimer.total = sec;
+    cTimer.left = sec;
+    cTimerPaint();
   }
 
   function celebEnsureFileInput(onPick) {
@@ -232,8 +301,7 @@
           + '<div class="celeb-cfg-thumb">' + thumb + '</div>'
           + '<div class="celeb-cfg-meta">'
           + '  <button type="button" class="celeb-cfg-ans js-ce-ans" title="点击修改答案">' + (esc(it.answer) || '（未填写答案）') + '</button>'
-          + '  <button type="button" class="celeb-cfg-hint js-ce-hint" title="点击修改提示线索">' + (it.hint ? ('提示：' + esc(it.hint)) : '＋ 添加提示线索') + '</button>'
-          + '  <span class="celeb-cfg-idx">第 ' + (i + 1) + ' 题' + (it.img ? '' : ' · 线索卡') + '</span>'
+          + '  <span class="celeb-cfg-idx">第 ' + (i + 1) + ' 题</span>'
           + '</div>'
           + '<div class="celeb-cfg-ops">'
           + '  <label class="celeb-cfg-on"><input type="checkbox" class="js-ce-on"' + (it.on ? ' checked' : '') + '> 保留</label>'
@@ -255,14 +323,6 @@
         }).then(function (v) {
           if (v == null) return;
           cItems[i].answer = String(v).trim();
-          saveCeleb(); renderList(); celebRender();
-        });
-      } else if (e.target.closest('.js-ce-hint')) {
-        showPrompt('填写/修改这道题的提示线索：', cItems[i].hint || '', {
-          title: '提示线索', placeholder: '例如：华语天王，爱喝奶茶', maxLength: 40, okText: '保存', icon: 'star'
-        }).then(function (v) {
-          if (v == null) return;
-          cItems[i].hint = String(v).trim();
           saveCeleb(); renderList(); celebRender();
         });
       } else if (e.target.closest('.js-ce-up')) {
@@ -291,7 +351,7 @@
       celebEnsureFileInput(function (file) {
         compressImage(file, function (dataUrl) {
           if (!dataUrl) { showAlert('图片读取失败，请换一张常见格式的图片。', { title: '上传失败' }); return; }
-          showPrompt('这道题的人物答案（可写提示）：', '', {
+          showPrompt('这道题的人物答案：', '', {
             title: '新增题目', placeholder: '例如：周杰伦', maxLength: 30, okText: '保存',
             icon: 'star'
           }).then(function (ans) {
@@ -338,6 +398,18 @@
       if (cEls.random) cEls.random.addEventListener('click', celebRandom);
       if (cEls.reveal) cEls.reveal.addEventListener('click', celebReveal);
       if (cEls.config) cEls.config.addEventListener('click', function () { playSfx('switch'); celebOpenConfig(); });
+      /* 猜人计时器 */
+      cTimerEls.limit = document.getElementById('celeb-limit');
+      cTimerEls.fill = document.getElementById('celeb-bar-fill');
+      cTimerEls.text = document.getElementById('celeb-time-text');
+      cTimerEls.start = document.getElementById('celeb-timer-start');
+      cTimerEls.pause = document.getElementById('celeb-timer-pause');
+      cTimerEls.reset = document.getElementById('celeb-timer-reset');
+      if (cTimerEls.start) cTimerEls.start.addEventListener('click', function () { playSfx('switch'); cTimerStart(); });
+      if (cTimerEls.pause) cTimerEls.pause.addEventListener('click', function () { playSfx('switch'); cTimerPause(); });
+      if (cTimerEls.reset) cTimerEls.reset.addEventListener('click', function () { playSfx('switch'); cTimerReset(); });
+      if (cTimerEls.limit) cTimerEls.limit.addEventListener('change', function () { cTimerReset(); });
+      cTimerReset();
       celebRender();
     }
   };

@@ -1,23 +1,48 @@
-/* ============================================================
-   人物 QUIZ 内置题库种子（首次进入自动填充，可自由删改/增减）
-   每题用「提示线索」让两队抢答猜明星；想改成看照片，可在管理台替换上传真实照片。
-   线索尽量给特征、不给名字，方便抢答又不至于太难。
+﻿/* ============================================================
+   人物 QUIZ 内置题库种子（看图猜人名）
+   - 只给人物图片，不给文字线索；答案在「揭晓名字」时显示
+   - 图片来自 Wikimedia Commons（公开人物照片，仅用于本次内部派对游戏）
    ============================================================ */
 window.CELEB_SEED = [
-  { answer: '周杰伦', hint: '华语流行天王，爱喝奶茶，会变魔术，口头禅"哎哟不错哦"' },
-  { answer: '刘德华', hint: '香港四大天王之一，被大家亲切叫"华仔"' },
-  { answer: '成龙', hint: '功夫喜剧巨星，招牌大鼻子，坚持不用替身' },
-  { answer: '周星驰', hint: '"喜剧之王"，无厘头电影开创者，演过至尊宝' },
-  { answer: '赵本山', hint: '东北小品王，春晚常客，"黑土"就是他' },
-  { answer: '沈腾', hint: '开心麻花一哥，票房福星，演过"郝建"' },
-  { answer: '贾玲', hint: '喜剧女演员兼导演，后来成功瘦身，拍了《热辣滚烫》' },
-  { answer: '吴京', hint: '动作演员，《战狼》系列导演兼主演' },
-  { answer: '邓超', hint: '综艺队长，演技派，太太是甄嬛传里的娘娘' },
-  { answer: '黄渤', hint: '实力派影帝，情商高，青岛人，演过《疯狂的石头》' },
-  { answer: '何炅', hint: '《快乐大本营》主持人，出道多年被叫"何老师"' },
-  { answer: '谢娜', hint: '综艺女主持，外号"太阳女神"，何炅的老搭档' },
-  { answer: '赵丽颖', hint: '圆脸古装女演员，成名作《花千骨》里的小骨' },
-  { answer: '胡歌', hint: '古装男神，《仙剑奇侠传》里的李逍遥，演过梅长苏' },
-  { answer: '王菲', hint: '华语天后，嗓音空灵，唱过《匆匆那年》' },
-  { answer: '张学友', hint: '"歌神"，唱过无数经典，也被网友做成表情包' }
+  { answer: '刘德华', img: 'assets/celeb/c01.jpg' },
+  { answer: '成龙', img: 'assets/celeb/c02.jpg' },
+  { answer: '周星驰', img: 'assets/celeb/c03.jpg' },
+  { answer: '沈腾', img: 'assets/celeb/c04.jpg' },
+  { answer: '吴京', img: 'assets/celeb/c05.jpg' },
+  { answer: '邓超', img: 'assets/celeb/c06.jpg' },
+  { answer: '黄渤', img: 'assets/celeb/c07.jpg' },
+  { answer: '何炅', img: 'assets/celeb/c08.jpg' },
+  { answer: '谢娜', img: 'assets/celeb/c09.jpg' },
+  { answer: '刘亦菲', img: 'assets/celeb/c10.jpg' },
+  { answer: '刘涛', img: 'assets/celeb/c11.jpg' },
+  { answer: '姚明', img: 'assets/celeb/c12.jpg' },
+  { answer: '刘翔', img: 'assets/celeb/c13.jpg' },
+  { answer: '孙俪', img: 'assets/celeb/c14.jpg' },
+  { answer: '张学友', img: 'assets/celeb/c15.jpg' },
+  { answer: '彭于晏', img: 'assets/celeb/c16.jpg' },
+  { answer: '易烊千玺', img: 'assets/celeb/c17.jpg' },
+  { answer: '李连杰', img: 'assets/celeb/c18.jpg' },
+  { answer: '杨幂', img: 'assets/celeb/c19.jpg' },
+  { answer: '杨紫', img: 'assets/celeb/c20.jpg' },
+  { answer: '林俊杰', img: 'assets/celeb/c21.jpg' },
+  { answer: '王一博', img: 'assets/celeb/c22.jpg' },
+  { answer: '王俊凯', img: 'assets/celeb/c23.jpg' },
+  { answer: '王源', img: 'assets/celeb/c24.jpg' },
+  { answer: '王菲', img: 'assets/celeb/c25.jpg' },
+  { answer: '甄子丹', img: 'assets/celeb/c26.jpg' },
+  { answer: '章子怡', img: 'assets/celeb/c27.jpg' },
+  { answer: '胡歌', img: 'assets/celeb/c28.jpg' },
+  { answer: '蔡依林', img: 'assets/celeb/c29.jpg' },
+  { answer: '赵本山', img: 'assets/celeb/c30.jpg' },
+  { answer: '郭富城', img: 'assets/celeb/c31.jpg' },
+  { answer: '鹿晗', img: 'assets/celeb/c32.jpg' },
+  { answer: '黄晓明', img: 'assets/celeb/c33.jpg' },
+  { answer: '古天乐', img: 'assets/celeb/c34.jpg' },
+  { answer: '张艺兴', img: 'assets/celeb/c35.jpg' },
+  { answer: '梁朝伟', img: 'assets/celeb/c36.jpg' },
+  { answer: '肖战', img: 'assets/celeb/c37.jpg' },
+  { answer: '赵丽颖', img: 'assets/celeb/c38.jpg' },
+  { answer: '迪丽热巴', img: 'assets/celeb/c39.jpg' },
+  { answer: '邓紫棋', img: 'assets/celeb/c40.jpg' },
+  { answer: '陈奕迅', img: 'assets/celeb/c41.jpg' }
 ];

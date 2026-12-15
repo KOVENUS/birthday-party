@@ -35,3 +35,8 @@
 ## 6. 字体与音效
 - **展示字体**：可选加载 [Google Fonts](https://fonts.google.com/) 免费开源字体（`ZCOOL KuaiLe`、`ZCOOL QingKe HuangYou`、`Noto Sans SC`，SIL Open Font License 1.1），并配置完整的本地中文字体兜底，离线或弱网时依然正常显示。
 - **现场短音效**：采用原生 Web Audio API 实时合成清脆短音效（叮咚、揭晓和弦、倒计时滴答、扭蛋滚落、拼图吸附咔哒、通关欢呼），零外部音频依赖、零加载延迟。
+
+## 4. 人物 QUIZ 人物图片（`assets/celeb/`）
+- **数量**：41 张（`c01.jpg` ~ `c41.jpg`），经等比缩放压缩（最长边 460px，JPEG）
+- **素材来源**：[Wikimedia Commons](https://commons.wikimedia.org/)（通过中文维基百科页面主图接口获取，均为公开人物公开活动照片）
+- **使用说明**：仅用于本站内部团建派对的「看图猜人名」娱乐问答；图片版权/授权归各原作者，具体授权以 Wikimedia Commons 对应文件页标注为准。如不希望某张照片被使用，可在「人物 QUIZ → ⚙ 配置题目」中删除/替换。

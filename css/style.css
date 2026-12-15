@@ -5561,3 +5561,9 @@ html[data-theme="pop"] .font-ctrl-btn { border: 2px solid #231942; box-shadow: 2
 
 /* 抽奖设定：类型下拉框加宽，避免「💗 恋爱咖 / 👑 皇族」被裁切 */
 .wr-round-field select.js-wr-type { width: 118px; min-width: 118px; padding: 6px 6px; }
+
+/* 人物 QUIZ：猜人限时倒计时条 */
+.celeb-timer-row { display: flex; align-items: center; gap: 10px; width: min(100%, 460px); margin: 10px auto 0; }
+.celeb-bar { flex: 1 1 auto; height: 10px; border-radius: 999px; background: var(--surface-alt); border: 1.5px solid var(--line-soft); overflow: hidden; }
+.celeb-bar > span { display: block; height: 100%; width: 100%; background: var(--accent); transition: width .12s linear; }
+.celeb-time-text { flex: none; min-width: 64px; text-align: right; font-size: 13px; font-weight: 900; color: var(--ink); }
