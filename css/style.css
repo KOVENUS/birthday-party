@@ -5532,3 +5532,9 @@ html[data-theme="pop"] .font-ctrl-btn { border: 2px solid #231942; box-shadow: 2
 .wheel-result.is-royal .wr-win-secret b { color: #8a5400; }
 .wheel-result.is-love { background: linear-gradient(180deg, #FFEAF2, #FFD2E2) !important; border-color: #FF5C93 !important; box-shadow: 0 0 26px rgba(255,92,147,0.45) !important; }
 .wheel-result.is-love .wr-win-secret b { color: #b8004e; }
+
+/* 拼图配置：份数输入 + 名称输入 */
+.cfg-count-row { display: flex; align-items: center; gap: 8px; font-weight: 800; color: var(--ink); }
+.cfg-count-row .num-input { width: 80px; }
+.cfg-tname-input { font-weight: 900; font-size: 14px; color: var(--ink); border: 1.5px solid var(--line-soft); border-radius: 8px; padding: 3px 8px; background: var(--surface); font-family: inherit; width: 100%; min-width: 0; }
+.cfg-tname-input:focus { outline: none; border-color: var(--primary); }

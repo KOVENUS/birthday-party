@@ -19,7 +19,8 @@
   var TOTAL = SIZE * SIZE;
 
   var teams = load();
-  var busy = [false, false];
+  var busy = [];
+  for (var _bi = 0; _bi < config.count; _bi++) busy.push(false);
   var els = {};
   var svgSeq = 0;
   var gachaOverlay = null;
@@ -53,7 +54,7 @@
 
   /* ---------- 配置存取（块数 9/16/25 + 两队自定义线索图） ---------- */
   function loadConfig() {
-    var def = { size: 3, images: ['', ''] };
+    var def = { size: 3, count: 1, labels: ['可恶的皇族💢'], images: [''] };
     try {
       var raw = localStorage.getItem(CONFIG_KEY);
       if (raw) {
@@ -61,8 +62,16 @@
         if (c && typeof c === 'object') {
           var sz = parseInt(c.size, 10);
           if (VALID_SIZES.indexOf(sz) !== -1) def.size = sz;
-          if (Array.isArray(c.images)) {
-            def.images = [String(c.images[0] || ''), String(c.images[1] || '')];
+          var cnt = parseInt(c.count, 10);
+          if (isNaN(cnt) || cnt < 1) cnt = Array.isArray(c.images) ? c.images.length : 1;
+          cnt = Math.max(1, Math.min(4, cnt || 1));
+          var imgs = Array.isArray(c.images) ? c.images : [];
+          var labs = Array.isArray(c.labels) ? c.labels : [];
+          def.count = cnt;
+          def.images = []; def.labels = [];
+          for (var i = 0; i < cnt; i++) {
+            def.images.push(String(imgs[i] || ''));
+            def.labels.push(String(labs[i] || '可恶的皇族💢'));
           }
         }
       }
@@ -133,28 +142,27 @@
 
   /* ---------- 存取（保留原有 ldlnd-puzzle-v2 键名） ---------- */
   function load() {
+    var arr = null;
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        var arr = JSON.parse(raw);
-        if (Array.isArray(arr) && arr.length === 2) {
-          return arr.map(function (s) {
-            if (!s || !Array.isArray(s.order) || s.order.length !== TOTAL) return defaultTeam();
-            var st = {
-              chances: Math.max(0, parseInt(s.chances, 10) || 0),
-              order: s.order.slice(),
-              cuts: validCuts(s.cuts) ? s.cuts : genCuts(),
-              drawn: Math.min(TOTAL, Math.max(0, parseInt(s.drawn, 10) || 0)),
-              placed: Array.isArray(s.placed) ? s.placed.filter(function (x) { return x >= 0 && x < TOTAL; }) : [],
-              hidden: !!s.hidden
-            };
-            if (st.drawn < st.placed.length) st.drawn = st.placed.length;
-            return st;
-          });
-        }
-      }
-    } catch (e) { /* 损坏则重来 */ }
-    return [defaultTeam(), defaultTeam()];
+      if (raw) { arr = JSON.parse(raw); }
+    } catch (e) { arr = null; }
+    var out = [];
+    for (var ti = 0; ti < config.count; ti++) {
+      var s = Array.isArray(arr) ? arr[ti] : null;
+      if (!s || !Array.isArray(s.order) || s.order.length !== TOTAL) { out.push(defaultTeam()); continue; }
+      var st = {
+        chances: Math.max(0, parseInt(s.chances, 10) || 0),
+        order: s.order.slice(),
+        cuts: validCuts(s.cuts) ? s.cuts : genCuts(),
+        drawn: Math.min(TOTAL, Math.max(0, parseInt(s.drawn, 10) || 0)),
+        placed: Array.isArray(s.placed) ? s.placed.filter(function (x) { return x >= 0 && x < TOTAL; }) : [],
+        hidden: !!s.hidden
+      };
+      if (st.drawn < st.placed.length) st.drawn = st.placed.length;
+      out.push(st);
+    }
+    return out;
   }
 
   function save() {
@@ -169,8 +177,11 @@
   }
 
   function teamNames() {
-    var ts = (window.Players && Players.getTeams()) || [];
-    return [(ts[0] && ts[0].name) || 'A 队', (ts[1] && ts[1].name) || 'B 队'];
+    var out = [];
+    for (var i = 0; i < config.count; i++) {
+      out.push((config.labels && config.labels[i]) || '可恶的皇族💢');
+    }
+    return out;
   }
 
   /* 明显、色彩丰富、每块拼图都极具辨识度的双队专属派对插画占位图 */
@@ -667,30 +678,15 @@
       + '      <button type="button" class="cfg-size-btn" data-size="4"><b>16 块</b><span>4 × 4 · 进阶</span></button>'
       + '      <button type="button" class="cfg-size-btn" data-size="5"><b>25 块</b><span>5 × 5 · 挑战</span></button>'
       + '    </div>'
-      + '    <p class="cfg-tip">修改块数后会重新生成两队切割与进度（两队已获得的抽奖机会会保留）。</p>'
+      + '    <p class="cfg-tip">修改块数后会重新生成各份切割与进度（已获得的抽奖机会会保留）。</p>'
       + '  </div>'
       + '  <div class="cfg-group">'
-      + '    <div class="cfg-label">卧底线索图片（非正方形将自动居中裁剪为 1:1 正方形）</div>'
-      + '    <div class="cfg-img-grid">'
-      + '      <div class="cfg-img-card" data-ti="0">'
-      + '        <div class="cfg-img-head"><span class="cfg-dot cfg-dot--a"></span><span class="js-cfg-tname">老哆队</span></div>'
-      + '        <div class="cfg-preview-wrap"><img class="js-cfg-preview" src="" alt="A 队线索图预览"><span class="cfg-crop-tag js-cfg-tag" hidden>已居中裁方</span></div>'
-      + '        <div class="cfg-img-btns">'
-      + '          <button type="button" class="btn btn--sm js-cfg-upload">上传图片</button>'
-      + '          <button type="button" class="btn btn--ghost btn--sm js-cfg-clear">恢复默认</button>'
-      + '        </div>'
-      + '        <input type="file" accept="image/*" class="js-cfg-file" hidden>'
-      + '      </div>'
-      + '      <div class="cfg-img-card" data-ti="1">'
-      + '        <div class="cfg-img-head"><span class="cfg-dot cfg-dot--b"></span><span class="js-cfg-tname">老泥队</span></div>'
-      + '        <div class="cfg-preview-wrap"><img class="js-cfg-preview" src="" alt="B 队线索图预览"><span class="cfg-crop-tag js-cfg-tag" hidden>已居中裁方</span></div>'
-      + '        <div class="cfg-img-btns">'
-      + '          <button type="button" class="btn btn--sm js-cfg-upload">上传图片</button>'
-      + '          <button type="button" class="btn btn--ghost btn--sm js-cfg-clear">恢复默认</button>'
-      + '        </div>'
-      + '        <input type="file" accept="image/*" class="js-cfg-file" hidden>'
-      + '      </div>'
-      + '    </div>'
+      + '    <div class="cfg-label">拼图份数（猜皇族：填几份就显示几份拼图，并生成同样数量的线索图上传入口）</div>'
+      + '    <div class="cfg-count-row"><input type="number" id="cfg-count" class="num-input" min="1" max="4" step="1" value="1"> 份</div>'
+      + '  </div>'
+      + '  <div class="cfg-group">'
+      + '    <div class="cfg-label">卧底线索图片（每份一张；名称为图片上方显示的文字，默认「可恶的皇族💢」可改）</div>'
+      + '    <div class="cfg-img-grid" id="cfg-img-grid"></div>'
       + '  </div>'
       + '</div>'
       + '<div class="party-modal-actions">'
@@ -722,75 +718,87 @@
 
   function openConfigModal() {
     var ov = ensureConfigModal();
-    var names = teamNames();
     var draftSize = SIZE;
-    var draftImages = [config.images[0] || '', config.images[1] || ''];
-    var croppedFlags = [false, false];
+    var draftCount = Math.max(1, Math.min(4, config.count || 1));
+    var draftImages = [];
+    var draftLabels = [];
+    var croppedFlags = [];
+    for (var di = 0; di < draftCount; di++) {
+      draftImages.push((config.images && config.images[di]) || '');
+      draftLabels.push((config.labels && config.labels[di]) || '可恶的皇族💢');
+      croppedFlags.push(false);
+    }
+    var grid = ov.querySelector('#cfg-img-grid');
+    var countInput = ov.querySelector('#cfg-count');
+    if (countInput) countInput.value = draftCount;
 
-    function syncDraftUi() {
+    function buildGrid() {
+      var cfgData = (window.PARTY_DATA && PARTY_DATA.puzzleImages) || [];
+      var html = '';
+      for (var ti = 0; ti < draftCount; ti++) {
+        var src = draftImages[ti] || cfgData[ti] || placeholderImage(ti % 2);
+        html += '<div class="cfg-img-card" data-ti="' + ti + '">'
+          + '<div class="cfg-img-head"><span class="cfg-dot cfg-dot--' + (ti === 0 ? 'a' : 'b') + '"></span>'
+          + '<input type="text" class="cfg-tname-input js-cfg-lname" data-ti="' + ti + '" maxlength="16" value="' + esc(draftLabels[ti]) + '" title="图片上方显示的名称">'
+          + '</div>'
+          + '<div class="cfg-preview-wrap"><img class="js-cfg-preview" src="' + esc(src) + '" alt="线索图预览"><span class="cfg-crop-tag js-cfg-tag"' + (croppedFlags[ti] ? '' : ' hidden') + '>已居中裁方</span></div>'
+          + '<div class="cfg-img-btns">'
+          + '<button type="button" class="btn btn--sm js-cfg-upload">上传图片</button>'
+          + '<button type="button" class="btn btn--ghost btn--sm js-cfg-clear"' + (draftImages[ti] ? '' : ' disabled') + '>恢复默认</button>'
+          + '</div>'
+          + '<input type="file" accept="image/*" class="js-cfg-file" hidden>'
+          + '</div>';
+      }
+      grid.innerHTML = html;
+      bindCards();
+    }
+    function bindCards() {
+      var cards = grid.querySelectorAll('.cfg-img-card');
+      for (var c = 0; c < cards.length; c++) {
+        (function (card) {
+          var ti = Number(card.getAttribute('data-ti'));
+          var fileInput = card.querySelector('.js-cfg-file');
+          var labelInput = card.querySelector('.js-cfg-lname');
+          if (labelInput) labelInput.oninput = function () { draftLabels[ti] = this.value; };
+          card.querySelector('.js-cfg-upload').onclick = function () { fileInput.value = ''; fileInput.click(); };
+          fileInput.onchange = function () {
+            var f = fileInput.files && fileInput.files[0];
+            if (!f) return;
+            openCropper(f, function (res) {
+              if (!res || !res.dataUrl) { showAlert('图片读取失败，请换一张常见格式的图片（PNG / JPG / WebP）。', { title: '上传失败', icon: 'puzzle' }); return; }
+              draftImages[ti] = res.dataUrl; croppedFlags[ti] = !!res.cropped;
+              playSfx('switch'); buildGrid();
+            });
+          };
+          card.querySelector('.js-cfg-clear').onclick = function () { draftImages[ti] = ''; croppedFlags[ti] = false; playSfx('switch'); buildGrid(); };
+        })(cards[c]);
+      }
+    }
+    function syncSizeUi() {
       var sizeBtns = ov.querySelectorAll('.cfg-size-btn');
       for (var i = 0; i < sizeBtns.length; i++) {
         var isCur = Number(sizeBtns[i].dataset.size) === draftSize;
         sizeBtns[i].classList.toggle('is-active', isCur);
         sizeBtns[i].setAttribute('aria-checked', isCur ? 'true' : 'false');
       }
-      [0, 1].forEach(function (ti) {
-        var card = ov.querySelector('.cfg-img-card[data-ti="' + ti + '"]');
-        if (!card) return;
-        card.querySelector('.js-cfg-tname').textContent = names[ti];
-        var cfgData = (window.PARTY_DATA && PARTY_DATA.puzzleImages) || [];
-        var src = draftImages[ti] || cfgData[ti] || placeholderImage(ti);
-        card.querySelector('.js-cfg-preview').src = src;
-        var tag = card.querySelector('.js-cfg-tag');
-        tag.hidden = !croppedFlags[ti];
-        card.querySelector('.js-cfg-clear').disabled = !draftImages[ti];
-      });
     }
+    function closeCfg() { ov.classList.remove('is-open'); setTimeout(function () { ov.hidden = true; }, 180); }
 
-    function closeCfg() {
-      ov.classList.remove('is-open');
-      setTimeout(function () { ov.hidden = true; }, 180);
-    }
-
-    /* 绑定块数选择 */
     var sizeBtns = ov.querySelectorAll('.cfg-size-btn');
     for (var i = 0; i < sizeBtns.length; i++) {
-      sizeBtns[i].onclick = function () {
-        draftSize = Number(this.dataset.size);
-        playSfx('switch');
-        syncDraftUi();
+      sizeBtns[i].onclick = function () { draftSize = Number(this.dataset.size); playSfx('switch'); syncSizeUi(); };
+    }
+    if (countInput) {
+      countInput.onchange = function () {
+        var n = parseInt(countInput.value, 10);
+        if (isNaN(n) || n < 1) n = 1;
+        if (n > 4) n = 4;
+        draftCount = n; countInput.value = n;
+        while (draftImages.length < n) { draftImages.push(''); draftLabels.push('可恶的皇族💢'); croppedFlags.push(false); }
+        draftImages.length = n; draftLabels.length = n; croppedFlags.length = n;
+        playSfx('switch'); buildGrid();
       };
     }
-
-    /* 绑定两队上传与清除 */
-    [0, 1].forEach(function (ti) {
-      var card = ov.querySelector('.cfg-img-card[data-ti="' + ti + '"]');
-      var fileInput = card.querySelector('.js-cfg-file');
-      card.querySelector('.js-cfg-upload').onclick = function () {
-        fileInput.value = '';
-        fileInput.click();
-      };
-      fileInput.onchange = function () {
-        var f = fileInput.files && fileInput.files[0];
-        if (!f) return;
-        openCropper(f, function (res) {
-          if (!res || !res.dataUrl) {
-            showAlert('图片读取失败，请换一张常见格式的图片（PNG / JPG / WebP）。', { title: '上传失败', icon: 'puzzle' });
-            return;
-          }
-          draftImages[ti] = res.dataUrl;
-          croppedFlags[ti] = !!res.cropped;
-          playSfx('switch');
-          syncDraftUi();
-        });
-      };
-      card.querySelector('.js-cfg-clear').onclick = function () {
-        draftImages[ti] = '';
-        croppedFlags[ti] = false;
-        playSfx('switch');
-        syncDraftUi();
-      };
-    });
 
     ov.querySelector('.js-cfg-close').onclick = function () { playSfx('switch'); closeCfg(); };
     ov.querySelector('.js-cfg-cancel').onclick = function () { playSfx('switch'); closeCfg(); };
@@ -798,29 +806,32 @@
 
     ov.querySelector('.js-cfg-save').onclick = function () {
       var sizeChanged = draftSize !== SIZE;
+      var countChanged = draftCount !== config.count;
       config.size = draftSize;
-      config.images = [draftImages[0], draftImages[1]];
+      config.count = draftCount;
+      config.images = draftImages.slice(0, draftCount);
+      config.labels = draftLabels.slice(0, draftCount).map(function (x) { return String(x || '可恶的皇族💢'); });
       var savedOk = saveConfig();
 
-      if (sizeChanged) {
+      if (sizeChanged || countChanged) {
         SIZE = config.size;
         TOTAL = SIZE * SIZE;
-        teams = teams.map(function (t) {
-          return {
-            chances: Math.min(t.chances, TOTAL),
-            order: makeOrder(TOTAL),
-            cuts: genCuts(),
-            drawn: 0,
-            placed: [],
-            hidden: t.hidden
-          };
-        });
+        var next = [];
+        for (var ti = 0; ti < draftCount; ti++) {
+          var old = teams[ti];
+          if (sizeChanged || !old) {
+            next.push({ chances: 0, order: makeOrder(TOTAL), cuts: genCuts(), drawn: 0, placed: [], hidden: old ? old.hidden : false });
+          } else {
+            next.push(old);
+          }
+        }
+        teams = next;
+        busy = teams.map(function () { return false; });
         save();
       }
 
       updateHeaderMeta();
-      renderTeam(0);
-      renderTeam(1);
+      renderAll();
       playSfx('reveal');
       closeCfg();
 
@@ -829,7 +840,8 @@
       }
     };
 
-    syncDraftUi();
+    syncSizeUi();
+    buildGrid();
     ov.hidden = false;
     void ov.offsetWidth;
     ov.classList.add('is-open');
@@ -840,11 +852,14 @@
     if (badge) badge.textContent = SIZE + '×' + SIZE + ' · ' + TOTAL + ' 块';
     var hint = document.getElementById('puzzle-hint');
     if (hint) {
-      hint.textContent = '每赢一局小游戏，给获胜队伍点「+」获得一次抽奖机会 → 抽一块拼图（' + TOTAL + ' 块不重复）→ 棋盘凹槽与拼块形状一一对应，拖到对应凹槽自动吸附。拼完整图即揭晓该队卧底图片；看完记得点击隐藏，防止另一队偷看。';
+      hint.textContent = '每赢一局小游戏，给对应拼图点「+」获得一次抽奖机会 → 抽一块拼图（' + TOTAL + ' 块不重复）→ 棋盘凹槽与拼块形状一一对应，拖到对应凹槽自动吸附。拼完整图即揭晓卧底线索图片（猜皇族）；看完记得点击隐藏，防止偷看。';
     }
   }
 
   /* ---------- 渲染 ---------- */
+  function renderAll() {
+    for (var i = 0; i < teams.length; i++) renderTeam(i);
+  }
   function init() {
     els.container = document.getElementById('puzzle-teams');
     var cfgBtn = document.getElementById('puzzle-config-btn');
@@ -855,15 +870,14 @@
       });
     }
     updateHeaderMeta();
-    renderTeam(0);
-    renderTeam(1);
+    renderAll();
     window.addEventListener('teams-changed', function () {
       var names = teamNames();
-      [0, 1].forEach(function (ti) {
+      for (var ti = 0; ti < teams.length; ti++) {
         var panel = els.container.querySelector('.puzzle-team[data-ti="' + ti + '"]');
         var title = panel && panel.querySelector('.pt-title-text');
         if (title) title.textContent = names[ti] + ' 拼图';
-      });
+      }
     });
   }
 
