@@ -858,6 +858,9 @@
 
   /* ---------- 渲染 ---------- */
   function renderAll() {
+    if (!els.container) return;
+    /* 先清空，份数从多变少时旧面板才会被移除 */
+    els.container.innerHTML = '';
     for (var i = 0; i < teams.length; i++) renderTeam(i);
   }
   function init() {
