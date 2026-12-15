@@ -30,8 +30,8 @@
 
   /* ---------- 模块多副本（同一游戏在瀑布流里出现多次，各自独立状态） ---------- */
   var INSTANCE_KEY = 'bday_instances_v1';
-  var REPEATABLE = { logo: true, quiz: true, speeddraw: true, korean: true };
-  var FACTORY_GLOBAL = { logo: 'LogoGame', quiz: 'QuizGame', speeddraw: 'SpeedDrawGame', korean: 'KoreanGame' };
+  var REPEATABLE = { logo: true, quiz: true, speeddraw: true, korean: true, celeb: true };
+  var FACTORY_GLOBAL = { logo: 'LogoGame', quiz: 'QuizGame', speeddraw: 'SpeedDrawGame', korean: 'KoreanGame', celeb: 'CelebrityGame' };
   var pristineSections = {};
   var instanceList = [];
 

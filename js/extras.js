@@ -53,6 +53,8 @@
   /* ============================================================
      人物 QUIZ
      ============================================================ */
+  function createCelebGame(scopedDocument) {
+    var document = scopedDocument || window.document;
   var CELEB_KEY = 'bday_celeb_items';
   var cEls = {};
   var cItems = [];
@@ -71,6 +73,7 @@
             return {
               id: String(it.id || ('c' + Math.random().toString(36).slice(2, 8))),
               img: String(it.img || ''),
+              sprite: (it.sprite !== undefined && it.sprite !== null && !isNaN(parseInt(it.sprite, 10))) ? parseInt(it.sprite, 10) : null,
               answer: String(it.answer || ''),
               hint: String(it.hint || ''),
               on: it.on !== false
@@ -87,7 +90,7 @@
   }
   /* 首次进入（从未保存过题库）时，用内置种子题目填充；旧版文字线索种子自动升级为图片题库 */
   var CELEB_VER_KEY = 'bday_celeb_seed_ver';
-  var CELEB_VER = 'img-v1';
+  var CELEB_VER = 'sprite-v1';
   function seedCelebIfNeeded() {
     var seed = window.CELEB_SEED;
     if (!Array.isArray(seed) || !seed.length) return;
@@ -100,15 +103,16 @@
     var seedItems = seed.map(function (s, i) {
       return {
         id: 'seed' + i,
-        img: String(s.img || ''),
+        img: '',
+        sprite: (typeof s.sprite === 'number') ? s.sprite : null,
         answer: String(s.answer || ''),
         hint: '',
         on: true
       };
     });
     if (exists) {
-      /* 移除旧版（文字线索）种子题目，保留用户自己上传的题目 */
-      cItems = cItems.filter(function (it) { return !(String(it.id || '').indexOf('seed') === 0 && !it.img); });
+      /* 移除旧版内置种子题目（文字版/单图版），保留用户自己上传的题目 */
+      cItems = cItems.filter(function (it) { return String(it.id || '').indexOf('seed') !== 0; });
       cItems = seedItems.concat(cItems);
     } else {
       cItems = seedItems;
@@ -117,9 +121,17 @@
     try { localStorage.setItem(CELEB_VER_KEY, CELEB_VER); } catch (e) { /* 忽略 */ }
   }
   function activeCeleb() {
-    return cItems.filter(function (it) { return it.on && it.answer && it.img; });
+    return cItems.filter(function (it) { return it.on && it.answer && (it.img || (it.sprite !== null && it.sprite !== undefined)); });
   }
 
+  function celebSpriteCss(idx) {
+    var SP = window.CELEB_SPRITE || { url: 'assets/celeb/sprite.webp', cols: 7, rows: 6, tile: 300 };
+    var cols = SP.cols || 7, rows = SP.rows || 6;
+    var col = idx % cols, row = Math.floor(idx / cols);
+    var px = cols > 1 ? (col / (cols - 1)) * 100 : 0;
+    var py = rows > 1 ? (row / (rows - 1)) * 100 : 0;
+    return "background-image:url('" + SP.url + "');background-size:" + (cols * 100) + "% " + (rows * 100) + "%;background-position:" + px.toFixed(2) + '% ' + py.toFixed(2) + '%;';
+  }
   function celebRender() {
     var act = activeCeleb();
     if (cEls.counter) cEls.counter.textContent = (act.length ? (Math.min(cIdx, act.length - 1) + 1) : 0) + ' / ' + act.length;
@@ -135,6 +147,8 @@
     var it = act[cIdx];
     if (it.img) {
       cEls.frame.innerHTML = '<img class="celeb-img" src="' + it.img + '" alt="猜猜TA是谁">';
+    } else if (it.sprite !== null && it.sprite !== undefined) {
+      cEls.frame.innerHTML = '<div class="celeb-img celeb-sprite" aria-label="猜猜TA是谁" style="' + celebSpriteCss(it.sprite) + '"></div>';
     } else {
       cEls.frame.innerHTML = '<div class="celeb-empty">这道题缺少图片<br><span>点右上角「⚙ 配置题目」上传人物图片</span></div>';
     }
@@ -296,7 +310,9 @@
       listEl.innerHTML = cItems.map(function (it, i) {
         var thumb = it.img
           ? '<img src="' + it.img + '" alt="">'
-          : '<span class="celeb-cfg-thumb-q" aria-hidden="true">?</span>';
+          : (it.sprite !== null && it.sprite !== undefined)
+            ? '<div class="celeb-cfg-thumb-sprite" style="' + celebSpriteCss(it.sprite) + '"></div>'
+            : '<span class="celeb-cfg-thumb-q" aria-hidden="true">?</span>';
         return '<div class="celeb-cfg-row' + (it.on ? '' : ' is-off') + '" data-i="' + i + '">'
           + '<div class="celeb-cfg-thumb">' + thumb + '</div>'
           + '<div class="celeb-cfg-meta">'
@@ -413,6 +429,11 @@
       celebRender();
     }
   };
+
+  return CelebrityGame;
+  }
+  var CelebrityGame = createCelebGame(window.document);
+  CelebrityGame.create = createCelebGame;
 
   /* ============================================================
      管理台：站点标题/模块名称自定义 + 卧底身份配置

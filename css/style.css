@@ -5567,3 +5567,8 @@ html[data-theme="pop"] .font-ctrl-btn { border: 2px solid #231942; box-shadow: 2
 .celeb-bar { flex: 1 1 auto; height: 10px; border-radius: 999px; background: var(--surface-alt); border: 1.5px solid var(--line-soft); overflow: hidden; }
 .celeb-bar > span { display: block; height: 100%; width: 100%; background: var(--accent); transition: width .12s linear; }
 .celeb-time-text { flex: none; min-width: 64px; text-align: right; font-size: 13px; font-weight: 900; color: var(--ink); }
+
+
+/* 人物 QUIZ：雪碧图（所有内置题目合并为一张图，一次请求、切换瞬时） */
+.celeb-sprite { width: min(100%, 420px); aspect-ratio: 1 / 1; background-repeat: no-repeat; border-radius: 12px; background-color: var(--surface-alt); }
+.celeb-cfg-thumb-sprite { width: 100%; height: 100%; background-repeat: no-repeat; border-radius: 8px; }
