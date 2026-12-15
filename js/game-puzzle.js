@@ -858,6 +858,9 @@
 
   /* ---------- 渲染 ---------- */
   function renderAll() {
+    if (!els.container) return;
+    els.container.innerHTML = '';
+    els.container.classList.toggle('is-single', teams.length === 1);
     for (var i = 0; i < teams.length; i++) renderTeam(i);
   }
   function init() {
@@ -876,7 +879,7 @@
       for (var ti = 0; ti < teams.length; ti++) {
         var panel = els.container.querySelector('.puzzle-team[data-ti="' + ti + '"]');
         var title = panel && panel.querySelector('.pt-title-text');
-        if (title) title.textContent = names[ti] + ' 拼图';
+        if (title) title.textContent = names[ti];
       }
     });
   }
@@ -892,8 +895,8 @@
 
     var atCap = st.chances >= TOTAL;
     var head = '<div class="pt-head">'
-      + '<h3><span class="team-dot"></span><span class="pt-title-text">' + esc(names[ti]) + ' 拼图</span></h3>'
-      + '<span class="chance-chip" title="每赢一局给该队 +1 次抽奖机会（上限 ' + TOTAL + ' 次，等于拼图块数）">机会 ×<b>' + st.chances + '</b>'
+      + '<h3><span class="team-dot"></span><span class="pt-title-text">' + esc(names[ti]) + '</span></h3>'
+      + '<span class="chance-chip" title="每赢一局点 + 获得 1 次抽奖机会（上限 ' + TOTAL + ' 次，等于拼图块数）">机会 ×<b>' + st.chances + '</b>'
       + '<button class="mini-round js-chance-minus" title="−1 次机会">−</button>'
       + '<button class="mini-round js-chance-plus"' + (atCap ? ' disabled title="已达机会上限（' + TOTAL + ' 次）"' : ' title="+1 次机会（赢一局点一次）"') + '>+</button></span>'
       + '<button class="btn btn--ghost btn--sm js-hide">' + (st.hidden ? '显示拼图' : '隐藏拼图') + '</button>'
@@ -903,15 +906,15 @@
     if (st.hidden) {
       body = '<div class="pt-hidden-tip">'
         + '<span class="secret-tape">TOP SECRET · 防偷看机密封条</span>'
-        + '<span class="secret-desc">当前队伍拼图已加密隐藏，点击右上角「显示拼图」即可恢复</span>'
+        + '<span class="secret-desc">当前拼图已加密隐藏，点击右上角「显示拼图」即可恢复</span>'
         + '</div>';
     } else {
-      /* 按钮文案固定为 DRAW_LABEL，左右两队完全一致；状态仅通过置灰与悬停提示表达 */
+      /* 按钮文案固定为 DRAW_LABEL；状态仅通过置灰与悬停提示表达 */
       var canDraw = !(st.drawn >= TOTAL) && !busy[ti] && st.chances > 0;
       var drawDisabled = canDraw ? '' : ' disabled';
       var drawTitle;
       if (st.drawn >= TOTAL) {
-        drawTitle = '本队拼图已全部抽出';
+        drawTitle = '拼图碎片已全部抽出';
       } else if (busy[ti]) {
         drawTitle = '扭蛋开启中，请稍候…';
       } else if (st.chances <= 0) {
@@ -923,6 +926,8 @@
       var pendingCount = Math.max(0, st.drawn - st.placed.length - (busy[ti] ? 1 : 0));
 
       body = '<div class="pt-body">'
+        + '<div class="pt-workspace">'
+        + '<div class="pt-side">'
         + '<div class="pt-controls-bar">'
         + '<button class="btn btn--lottery btn--sm js-draw"' + drawDisabled + ' title="' + drawTitle + '">'
         + DRAW_ICON + '<span>' + DRAW_LABEL + '</span>'
@@ -937,8 +942,12 @@
         + '</div>'
         + '<div class="tray tray--scattered js-tray"></div>'
         + '</div>'
+        + '</div>'
+        + '<div class="pt-board-wrap">'
         + '<div class="board js-board" data-ti="' + ti + '"></div>'
-        + (st.placed.length === TOTAL ? '<div class="finish-badge">拼图完成！可以开始猜卧底了</div>' : '')
+        + '</div>'
+        + '</div>'
+        + (st.placed.length === TOTAL ? '<div class="finish-badge">拼图完成！可以开始猜皇族了 👑</div>' : '')
         + '</div>';
     }
 
@@ -1054,7 +1063,10 @@
     }
 
     var count = pending.length;
-    var cols = SIZE === 3 ? 4 : (SIZE === 4 ? 5 : 6);
+    var isSingle = teams.length === 1;
+    var cols = isSingle
+      ? (SIZE === 3 ? 3 : (SIZE === 4 ? 4 : 5))
+      : (SIZE === 3 ? 4 : (SIZE === 4 ? 5 : 6));
     var rows = Math.max(1, Math.ceil(count / cols));
     pending.forEach(function (item, k) {
       var p = makePieceSvg(item.idx, ti, 'scattered-piece');
@@ -1067,8 +1079,8 @@
       var rowSlot = rows <= 1 ? 0.5 : (rIdx + 0.5) / rows;
       var jitterX = (seeded(seedBase + 1) - 0.5) * (SIZE === 5 ? 9 : 13);
       var jitterY = (seeded(seedBase + 2) - 0.5) * (rows >= 3 ? 10 : 16);
-      var leftPct = Math.max(10, Math.min(90, colSlot * 82 + 9 + jitterX));
-      var topPct = Math.max(20, Math.min(80, rowSlot * 76 + 12 + jitterY));
+      var leftPct = Math.max(12, Math.min(88, colSlot * 78 + 11 + jitterX));
+      var topPct = Math.max(15, Math.min(85, rowSlot * 76 + 12 + jitterY));
       var rotDeg = ((seeded(seedBase + 3) - 0.5) * 26).toFixed(1);
 
       p.style.left = leftPct.toFixed(1) + '%';

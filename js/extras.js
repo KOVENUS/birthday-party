@@ -362,7 +362,7 @@
       celeb: '人物 QUIZ',
       speeddraw: '画图速记',
       korean: '韩语跟读',
-      puzzle: '拼图猜皇族',
+      puzzle: '可恶的皇族💢',
       players: '队伍与计分',
       leaderboard: '排行榜'
     }
@@ -397,8 +397,11 @@
         }
       }
     } catch (e) { /* 忽略 */ }
-    /* 旧默认名迁移：把历史遗留的 "Logo 脑力挑战" 视为未改名，更新为 "真假Logo" */
+    /* 旧默认名迁移：把历史遗留默认名视为未改名，更新为最新默认名 */
     if (def.modules.logo === 'Logo 脑力挑战' || def.modules.logo === 'Logo 挑战') def.modules.logo = '真假Logo';
+    if (def.modules.puzzle === '拼图猜卧底' || def.modules.puzzle === '拼图猜皇族' || def.modules.puzzle === '拼图卧底') {
+      def.modules.puzzle = '可恶的皇族💢';
+    }
     return def;
   }
 

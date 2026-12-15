@@ -5542,3 +5542,18 @@ html[data-theme="pop"] .font-ctrl-btn { border: 2px solid #231942; box-shadow: 2
 .cfg-count-row .num-input { width: 80px; }
 .cfg-tname-input { font-weight: 900; font-size: 14px; color: var(--ink); border: 1.5px solid var(--line-soft); border-radius: 8px; padding: 3px 8px; background: var(--surface); font-family: inherit; width: 100%; min-width: 0; }
 .cfg-tname-input:focus { outline: none; border-color: var(--primary); }
+
+/* 拼图猜皇族：单份时改为左右横向布局（控制+碎片堆在左，拼图棋盘在右） */
+.pt-workspace { display: flex; flex-direction: column; gap: 14px; }
+.pt-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.pt-board-wrap { display: flex; justify-content: center; }
+.puzzle-teams.is-single .puzzle-team { flex-basis: 100%; max-width: 100%; }
+.puzzle-teams.is-single .pt-workspace { flex-direction: row; align-items: stretch; gap: 18px; }
+.puzzle-teams.is-single .pt-side { flex: 0 0 320px; max-width: 42%; }
+.puzzle-teams.is-single .pt-board-wrap { flex: 1 1 auto; min-width: 0; align-items: center; }
+.puzzle-teams.is-single .pt-board-wrap .board { max-width: 440px; }
+.puzzle-teams.is-single .tray--scattered { height: 220px; min-height: 220px; max-height: 220px; flex: 0 0 220px; }
+@media (max-width: 820px) {
+  .puzzle-teams.is-single .pt-workspace { flex-direction: column; }
+  .puzzle-teams.is-single .pt-side { flex-basis: auto; max-width: none; }
+}
