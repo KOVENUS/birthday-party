@@ -912,6 +912,48 @@
     ctrl.innerHTML = '<button type="button" class="font-ctrl-btn" data-d="1" title="放大全局字体">A+</button>'
       + '<button type="button" class="font-ctrl-btn" data-d="-1" title="缩小全局字体">A−</button>';
     document.body.appendChild(ctrl);
+
+    /* 贴靠游戏模块右侧（与左侧「管理台」浮标镜像定位），随滚动/缩放/模式变化重新贴靠 */
+    function placeFontCtrl() {
+      if (!ctrl || !main) return;
+      if (window.innerWidth <= 600) {
+        ctrl.style.left = ''; ctrl.style.top = ''; ctrl.style.right = ''; ctrl.style.transform = '';
+        ctrl.classList.remove('is-positioned');
+        return;
+      }
+      var cards = main.querySelectorAll('section.card:not(.module-hidden)');
+      var anchor = null;
+      for (var i = 0; i < cards.length; i++) {
+        var r = cards[i].getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) { anchor = r; break; }
+      }
+      var refRect = anchor || main.getBoundingClientRect();
+      var bar = document.querySelector('.party-bar');
+      var barBottom = bar ? bar.getBoundingClientRect().bottom : 64;
+      var ctrlW = ctrl.offsetWidth || 42;
+      var gap = 14;
+      var left = Math.round(refRect.right + gap);
+      var maxLeft = window.innerWidth - ctrlW - 10;
+      if (left > maxLeft) left = maxLeft;
+      ctrl.style.left = left + 'px';
+      ctrl.style.right = 'auto';
+      ctrl.style.transform = 'none';
+      var minTop = Math.round(barBottom + 20);
+      var desiredTop = Math.round(refRect.top + 16);
+      var maxTop = Math.max(minTop, window.innerHeight - 160);
+      var top = Math.max(minTop, Math.min(maxTop, desiredTop));
+      ctrl.style.top = top + 'px';
+      ctrl.classList.add('is-positioned');
+    }
+    window.addEventListener('resize', placeFontCtrl);
+    window.addEventListener('scroll', placeFontCtrl, { passive: true });
+    window.addEventListener('font-resize', placeFontCtrl);
+    window.addEventListener('mode-changed', function () { setTimeout(placeFontCtrl, 30); });
+    window.addEventListener('theme-changed', function () { setTimeout(placeFontCtrl, 30); });
+    placeFontCtrl();
+    setTimeout(placeFontCtrl, 80);
+    setTimeout(placeFontCtrl, 350);
+
     ctrl.addEventListener('click', function (e) {
       var b = e.target.closest('.font-ctrl-btn');
       if (!b) return;
