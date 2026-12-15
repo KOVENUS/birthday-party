@@ -5558,3 +5558,6 @@ html[data-theme="pop"] .font-ctrl-btn { border: 2px solid #231942; box-shadow: 2
 }
 .module-mgr-dup:hover { border-color: var(--primary); color: var(--primary); }
 .module-mgr-rm:hover { border-color: var(--danger); color: var(--danger); }
+
+/* 抽奖设定：类型下拉框加宽，避免「💗 恋爱咖 / 👑 皇族」被裁切 */
+.wr-round-field select.js-wr-type { width: 118px; min-width: 118px; padding: 6px 6px; }

@@ -465,7 +465,10 @@
           }
           if (s.rules && typeof s.rules === 'object') {
             def.rules.noRepeat = s.rules.noRepeat !== false;
-            def.rules.noDraw = Array.isArray(s.rules.noDraw) ? s.rules.noDraw.map(String) : [];
+            var legacyNo = Array.isArray(s.rules.noDraw) ? s.rules.noDraw.map(String) : [];
+            def.rules.noDraw = legacyNo;
+            def.rules.noDrawLove = Array.isArray(s.rules.noDrawLove) ? s.rules.noDrawLove.map(String) : legacyNo.slice();
+            def.rules.noDrawRoyal = Array.isArray(s.rules.noDrawRoyal) ? s.rules.noDrawRoyal.map(String) : legacyNo.slice();
             def.rules.drawn = Array.isArray(s.rules.drawn) ? s.rules.drawn.map(String) : [];
             def.rules.drawnShown = Array.isArray(s.rules.drawnShown) ? s.rules.drawnShown.map(String) : def.rules.drawn.slice();
             def.rules.spyCount = clampSpyCount(s.rules.spyCount);
@@ -510,7 +513,7 @@
   }
   function defaultRules() {
     return {
-      noRepeat: true, noDraw: [], drawn: [], drawnShown: [], drawnType: {}, drawnShownType: {}, caught: {}, pairs: [], numbers: {}, roundIdx: 0,
+      noRepeat: true, noDraw: [], noDrawLove: [], noDrawRoyal: [], drawn: [], drawnShown: [], drawnType: {}, drawnShownType: {}, caught: {}, pairs: [], numbers: {}, roundIdx: 0,
       rounds: [{ win: 1, show: 1, type: 'love' }, { win: 1, show: 1, type: 'love' }, { win: 1, show: 1, type: 'royal' }],
       spyCount: 3
     };
@@ -701,11 +704,17 @@
     var flat = allPlayersFlat();
     if (!flat.length) return '<p class="spy-empty">还没有玩家，先去「队伍与计分」添加</p>';
 
-    var chipHtml = flat.map(function (p) {
-      var off = rules.noDraw.indexOf(p.id) !== -1;
-      return '<button type="button" class="wr-chip' + (off ? ' is-off' : '') + '" data-id="' + p.id + '">'
-        + esc(p.name) + '</button>';
-    }).join('');
+    if (!Array.isArray(rules.noDrawLove)) rules.noDrawLove = [];
+    if (!Array.isArray(rules.noDrawRoyal)) rules.noDrawRoyal = [];
+    function chipsFor(kind, arr) {
+      return flat.map(function (p) {
+        var off = arr.indexOf(p.id) !== -1;
+        return '<button type="button" class="wr-chip' + (off ? ' is-off' : '') + '" data-id="' + p.id + '" data-kind="' + kind + '">'
+          + esc(p.name) + '</button>';
+      }).join('');
+    }
+    var chipLoveHtml = chipsFor('love', rules.noDrawLove);
+    var chipRoyalHtml = chipsFor('royal', rules.noDrawRoyal);
 
     var optA = '<option value="">选择 A</option>' + flat.map(function (p) {
       return '<option value="' + p.id + '">' + esc((p.team === 0 ? 'A·' : 'B·') + p.name) + '</option>';
@@ -775,8 +784,12 @@
       + '  <div class="wr-num-map">' + mapItems + '</div>'
       + '</div>'
       + '<div class="wr-block">'
-      + '  <div class="wr-block-title">禁抽名单 <span>（点选后此人不会被抽为卧底）</span></div>'
-      + '  <div class="wr-chips">' + chipHtml + '</div>'
+      + '  <div class="wr-block-title">禁抽名单 · 💗 恋爱咖 <span>（点选后此人不会被抽为恋爱咖）</span></div>'
+      + '  <div class="wr-chips">' + chipLoveHtml + '</div>'
+      + '</div>'
+      + '<div class="wr-block">'
+      + '  <div class="wr-block-title">禁抽名单 · 👑 皇族 <span>（点选后此人不会被抽为皇族）</span></div>'
+      + '  <div class="wr-chips">' + chipRoyalHtml + '</div>'
       + '</div>'
       + '<div class="wr-block">'
       + '  <div class="wr-block-title">互斥关系 <span>（抽中其一，则另一个本轮不可再被抽中）</span></div>'
@@ -976,7 +989,10 @@
         var chip = e.target.closest('.wr-chip');
         if (chip) {
           var id = chip.dataset.id;
-          var arr = spyState.rules.noDraw;
+          var kind = chip.dataset.kind === 'royal' ? 'royal' : 'love';
+          var key = kind === 'royal' ? 'noDrawRoyal' : 'noDrawLove';
+          if (!Array.isArray(spyState.rules[key])) spyState.rules[key] = [];
+          var arr = spyState.rules[key];
           var idx = arr.indexOf(id);
           if (idx === -1) arr.push(id); else arr.splice(idx, 1);
           saveSpy(); playSfx('switch'); refreshRulesBody();
@@ -1241,14 +1257,21 @@
     });
     return out;
   }
+  function currentRoundType(rules) {
+    ensureRounds(rules);
+    var r = rules.rounds[rules.roundIdx || 0];
+    return (r && r.type === 'royal') ? 'royal' : 'love';
+  }
   function wheelEligible() {
     var rules = spyState.rules || defaultRules();
     var drawn = rules.drawn || [];
     /* 抽满设定的轮次后不再允许抽取 */
     ensureRounds(rules);
     if ((rules.roundIdx || 0) >= clampSpyCount(rules.spyCount)) return [];
+    var curType = currentRoundType(rules);
+    var blocked = curType === 'royal' ? (rules.noDrawRoyal || []) : (rules.noDrawLove || []);
     return allPlayersFlat().filter(function (p) {
-      if (rules.noDraw.indexOf(p.id) !== -1) return false;
+      if (blocked.indexOf(p.id) !== -1) return false;
       if (rules.noRepeat && drawn.indexOf(p.id) !== -1) return false;
       var partners = partnersOf(p.id);
       for (var i = 0; i < partners.length; i++) {
@@ -1375,6 +1398,12 @@
         return null;
       }
       var numbers = ensureNumberMap(all);
+      var curType = currentRoundType(rules);
+      var noteEl = ov.querySelector('.wheel-note');
+      if (noteEl) {
+        noteEl.textContent = '当前第 ' + ((rules.roundIdx || 0) + 1) + ' 轮 · ' + (curType === 'royal' ? '👑 皇族' : '💗 恋爱咖')
+          + ' · 全员匿名编号，没人知道号码归属……';
+      }
       var eligible = wheelEligible();
       spinBtn.disabled = eligible.length === 0;
       if (eligible.length === 0) {
