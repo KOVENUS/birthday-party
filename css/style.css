@@ -5570,3 +5570,7 @@ html[data-theme="pop"] .font-ctrl-btn { border: 2px solid #231942; box-shadow: 2
   .puzzle-teams.is-single .pt-side { flex: 0 0 auto; width: 100%; max-width: none; }
   .puzzle-teams.is-single .pt-board-wrap { flex: 1 1 auto; }
 }
+
+/* 单份拼图：第一行控制栏宽度与下方「碎片区+棋盘」(260+20+440=720) 对齐，抽奖按钮不再过长 */
+.puzzle-teams.is-single .pt-controls-bar { max-width: 720px; width: 100%; margin: 0 auto; justify-content: space-between; }
+.puzzle-teams.is-single .pt-controls-bar .js-draw { flex: 0 0 auto; min-width: 180px; max-width: 240px; }
