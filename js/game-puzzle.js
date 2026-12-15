@@ -862,6 +862,12 @@
     els.container.innerHTML = '';
     els.container.classList.toggle('is-single', teams.length === 1);
     for (var i = 0; i < teams.length; i++) renderTeam(i);
+    var hb = document.getElementById('puzzle-hide-all-btn');
+    if (hb) {
+      var anyVisible = false;
+      for (var k = 0; k < teams.length; k++) if (!teams[k].hidden) { anyVisible = true; break; }
+      hb.textContent = anyVisible ? '隐藏拼图' : '显示拼图';
+    }
   }
   function init() {
     els.container = document.getElementById('puzzle-teams');
@@ -872,6 +878,21 @@
         requestConfigAccess();
       });
     }
+    var hideAllBtn = document.getElementById('puzzle-hide-all-btn');
+    if (hideAllBtn) hideAllBtn.addEventListener('click', function () {
+      var anyVisible = false;
+      for (var k = 0; k < teams.length; k++) if (!teams[k].hidden) { anyVisible = true; break; }
+      for (var j = 0; j < teams.length; j++) teams[j].hidden = anyVisible;
+      busy = teams.map(function () { return false; });
+      save(); playSfx('switch'); renderAll();
+    });
+    var rulesToggle = document.getElementById('puzzle-rules-toggle');
+    var rulesEl = document.getElementById('puzzle-rules');
+    if (rulesToggle && rulesEl) rulesToggle.addEventListener('click', function () {
+      var open = rulesEl.classList.toggle('is-open');
+      var arrow = rulesToggle.querySelector('.puzzle-rules-arrow');
+      if (arrow) arrow.textContent = open ? '收起 ▴' : '展开 ▾';
+    });
     updateHeaderMeta();
     renderAll();
     window.addEventListener('teams-changed', function () {
@@ -896,10 +917,10 @@
     var atCap = st.chances >= TOTAL;
     var head = '<div class="pt-head">'
       + '<h3><span class="team-dot"></span><span class="pt-title-text">' + esc(names[ti]) + '</span></h3>'
+      + '<span class="pt-progress-pill">已抽 <b>' + st.drawn + '</b>/' + TOTAL + ' · 已拼 <b>' + st.placed.length + '</b>/' + TOTAL + '</span>'
       + '<span class="chance-chip" title="每赢一局点 + 获得 1 次抽奖机会（上限 ' + TOTAL + ' 次，等于拼图块数）">机会 ×<b>' + st.chances + '</b>'
       + '<button class="mini-round js-chance-minus" title="−1 次机会">−</button>'
       + '<button class="mini-round js-chance-plus"' + (atCap ? ' disabled title="已达机会上限（' + TOTAL + ' 次）"' : ' title="+1 次机会（赢一局点一次）"') + '>+</button></span>'
-      + '<button class="btn btn--ghost btn--sm js-hide">' + (st.hidden ? '显示拼图' : '隐藏拼图') + '</button>'
       + '</div>';
 
     var body = '';
@@ -926,12 +947,10 @@
       var pendingCount = Math.max(0, st.drawn - st.placed.length - (busy[ti] ? 1 : 0));
 
       body = '<div class="pt-body">'
-        + '<div class="pt-controls-bar">'
-        + '<button class="btn btn--lottery btn--sm js-draw"' + drawDisabled + ' title="' + drawTitle + '">'
+        + '<div class="pt-action-row">'
+        + '<button class="btn btn--lottery js-draw"' + drawDisabled + ' title="' + drawTitle + '">'
         + DRAW_ICON + '<span>' + DRAW_LABEL + '</span>'
         + '</button>'
-        + '<span class="pt-progress-pill">已抽 <b>' + st.drawn + '</b>/' + TOTAL + ' · 已拼 <b>' + st.placed.length + '</b>/' + TOTAL + '</span>'
-        + '<button class="btn btn--ghost btn--sm js-reset">重新开始</button>'
         + '</div>'
         + '<div class="pt-workspace">'
         + '<div class="pt-side">'
@@ -947,6 +966,7 @@
         + '<div class="board js-board" data-ti="' + ti + '"></div>'
         + '</div>'
         + '</div>'
+        + '<div class="pt-footer"><button class="btn btn--ghost btn--sm js-reset">重新开始</button></div>'
         + (st.placed.length === TOTAL ? '<div class="finish-badge">拼图完成！可以开始猜皇族了 👑</div>' : '')
         + '</div>';
     }
@@ -1278,8 +1298,8 @@
   function bindPanel(panel, ti) {
     var st = teams[ti];
 
-    panel.querySelector('.js-hide').addEventListener('click', function () {
-      /* 直接切换显示/隐藏（无需密码） */
+    var hideBtn = panel.querySelector('.js-hide');
+    if (hideBtn) hideBtn.addEventListener('click', function () {
       st.hidden = !st.hidden;
       save();
       playSfx('switch');

@@ -18,7 +18,7 @@
   })();
 </script>
 <link rel="stylesheet" href="css/themes.css?v=20261212f">
-<link rel="stylesheet" href="css/style.css?v=20261215g">
+<link rel="stylesheet" href="css/style.css?v=20261215h">
 </head>
 <body>
 
@@ -387,11 +387,20 @@
       <span class="drag-handle" title="按住拖动调整顺序" data-ui-icon="grip"></span>
       <span class="card-icon-badge" data-theme-icon="puzzle" aria-hidden="true"></span>
       <h2>可恶的皇族💢</h2>
-      <span class="head-tip" id="puzzle-size-badge">3×3 · 9 块</span>
-      <button type="button" class="btn btn--ghost btn--sm head-edit-btn" id="puzzle-config-btn" title="配置拼图块数、份数与卧底线索图">⚙ 配置拼图</button>
+      <div class="puzzle-head-actions">
+        <span class="puzzle-size-tag" id="puzzle-size-badge">3×3 · 9 块</span>
+        <button type="button" class="btn btn--ghost btn--sm head-edit-btn" id="puzzle-hide-all-btn" title="隐藏/显示所有拼图（防偷看）">隐藏拼图</button>
+        <button type="button" class="btn btn--ghost btn--sm head-edit-btn" id="puzzle-config-btn" title="配置拼图块数、份数与卧底线索图">⚙ 配置拼图</button>
+      </div>
     </div>
     <div class="card-body">
-      <p class="hint" id="puzzle-hint">每赢一局小游戏，给获胜队伍点「+」获得一次抽奖机会 → 抽一块拼图（9 块不重复）→ 棋盘凹槽与拼块形状一一对应，拖到对应凹槽自动吸附。拼完整图即揭晓该队卧底图片；看完记得点击隐藏，防止另一队偷看。</p>
+      <div class="puzzle-rules" id="puzzle-rules">
+        <button type="button" class="puzzle-rules-toggle" id="puzzle-rules-toggle">
+          <span>📖 规则：赢小游戏得机会 → 扭蛋抽碎片 → 拖入凹槽，拼成「可恶的皇族💢」线索图</span>
+          <span class="puzzle-rules-arrow">展开 ▾</span>
+        </button>
+        <p class="hint" id="puzzle-hint">每赢一局小游戏，给对应拼图点「+」获得一次抽奖机会 → 抽一块拼图（9 块不重复）→ 棋盘凹槽与拼块形状一一对应，拖到对应凹槽自动吸附。拼完整图即揭晓卧底线索图片（猜皇族）；看完记得点击隐藏，防止偷看。</p>
+      </div>
       <div class="puzzle-teams" id="puzzle-teams"></div>
     </div>
   </section>
@@ -463,7 +472,7 @@
 <script src="js/players.js?v=20261213d"></script>
 <script src="js/game-logo.js?v=20261213e"></script>
 <script src="js/game-quiz.js?v=20261212"></script>
-<script src="js/game-puzzle.js?v=20261215d"></script>
+<script src="js/game-puzzle.js?v=20261215e"></script>
 <script src="js/game-speeddraw.js?v=20261214i"></script>
 <script src="js/game-korean.js?v=20261213c"></script>
 <script src="js/extras.js?v=20261215c"></script>
@@ -482,6 +491,7 @@ window.addEventListener("load", function () {
 </script>
 </body>
 </html>
+
 
 
 
