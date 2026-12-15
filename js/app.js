@@ -34,9 +34,17 @@
       }
     } catch (e) { /* 忽略 */ }
 
+    bindSortHandles();
+  }
+
+  /* 为尚未绑定的卡片把手绑定拖拽（新加的模块副本会走这里补绑） */
+  function bindSortHandles() {
+    var sections = Array.prototype.slice.call(main.querySelectorAll('section.sortable'));
     sections.forEach(function (sec) {
+      if (sec.dataset.sortBound === '1') return;
       var handle = sec.querySelector('.drag-handle');
       if (!handle) return;
+      sec.dataset.sortBound = '1';
       handle.addEventListener('pointerdown', function (e) {
         if (window.PartyUI && PartyUI.getMode && PartyUI.getMode() === 'focus') return;
         if (e.button !== undefined && e.button !== 0) return;
@@ -208,10 +216,11 @@
     }
   }
 
-  window.App = { confetti: confetti };
+  window.App = { confetti: confetti, rebindSort: bindSortHandles };
 
   /* ---------- 启动 ---------- */
   document.addEventListener('DOMContentLoaded', function () {
+    if (window.ModuleInstances && ModuleInstances.boot) ModuleInstances.boot();
     if (window.PartyUI && PartyUI.init) PartyUI.init();
     Players.init();
     LogoGame.init();
@@ -220,6 +229,7 @@
     SpeedDrawGame.init();
     if (window.KoreanGame && KoreanGame.init) KoreanGame.init();
     if (window.CelebrityGame && CelebrityGame.init) CelebrityGame.init();
+    if (window.ModuleInstances && ModuleInstances.initClones) ModuleInstances.initClones();
     if (window.SpyPanel && SpyPanel.init) SpyPanel.init();
     initSort();
     if (window.PartyUI && PartyUI.updateMiniScorebar) PartyUI.updateMiniScorebar();

@@ -7,6 +7,8 @@
    独立存储键：bday_logo_cfg = { mode: 'all'|'custom', disabled: [全局索引...] }
    ============================================================ */
 (function () {
+  function create(scopedDocument) {
+    var document = scopedDocument || window.document;
   var allBank = window.LOGO_QUESTIONS || [];
   var CFG_KEY = 'bday_logo_cfg';
   var bank = [];
@@ -379,5 +381,8 @@
     });
   }
 
-  window.LogoGame = { init: init };
+      return { init: init };
+  }
+  window.LogoGame = create(window.document);
+  window.LogoGame.create = create;
 })();

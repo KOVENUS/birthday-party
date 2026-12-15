@@ -5,6 +5,8 @@
    ============================================================ */
 (function () {
   "use strict";
+  function create(scopedDocument) {
+    var document = scopedDocument || window.document;
   var BANK_KEY = "bday_korean_bank";
 
   var DEFAULT_BANK = [
@@ -423,5 +425,8 @@
     pickVoice();
   }
 
-  window.KoreanGame = { init: init };
+      return { init: init };
+  }
+  window.KoreanGame = create(window.document);
+  window.KoreanGame.create = create;
 })();

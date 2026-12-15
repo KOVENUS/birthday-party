@@ -418,12 +418,22 @@
 
     MODULE_ORDER_FOR_TITLES.forEach(function (k) {
       var name = customTitles.modules[k] || DEFAULT_TITLES.modules[k];
-      var secH2 = document.querySelector('section.card[data-key="' + k + '"] .card-head h2');
-      if (secH2) secH2.textContent = name;
-      var pill = document.querySelector('.nav-pill[data-target="' + k + '"]');
-      if (pill) {
-        var spans = pill.querySelectorAll('span');
-        if (spans.length >= 2) spans[spans.length - 1].textContent = name;
+      var secs = document.querySelectorAll('section.card');
+      for (var si = 0; si < secs.length; si++) {
+        var dk = secs[si].getAttribute('data-key') || '';
+        var base = (window.ModuleInstances && ModuleInstances.baseKeyOf) ? ModuleInstances.baseKeyOf(dk) : dk;
+        if (base !== k) continue;
+        var secH2 = secs[si].querySelector('.card-head h2');
+        if (secH2) secH2.textContent = name;
+      }
+      var pills = document.querySelectorAll('.nav-pill');
+      for (var pi = 0; pi < pills.length; pi++) {
+        var dt = pills[pi].getAttribute('data-target') || '';
+        var pb = (window.ModuleInstances && ModuleInstances.baseKeyOf) ? ModuleInstances.baseKeyOf(dt) : dt;
+        if (pb !== k) continue;
+        var isDup = /__\d+$/.test(dt);
+        var spans = pills[pi].querySelectorAll('span');
+        if (spans.length >= 2) spans[spans.length - 1].textContent = name + (isDup ? ' ' + dt.slice(k.length).replace('__', '·') : '');
       }
     });
     window.dispatchEvent(new CustomEvent('titles-changed', { detail: customTitles }));

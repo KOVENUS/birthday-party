@@ -28,6 +28,212 @@
     leaderboard: '排行榜'
   };
 
+  /* ---------- 模块多副本（同一游戏在瀑布流里出现多次，各自独立状态） ---------- */
+  var INSTANCE_KEY = 'bday_instances_v1';
+  var REPEATABLE = { logo: true, quiz: true, speeddraw: true, korean: true };
+  var FACTORY_GLOBAL = { logo: 'LogoGame', quiz: 'QuizGame', speeddraw: 'SpeedDrawGame', korean: 'KoreanGame' };
+  var pristineSections = {};
+  var instanceList = [];
+
+  function baseKeyOf(k) { return String(k || '').split('__')[0]; }
+  function isInstanceKey(k) { return /__\d+$/.test(String(k || '')); }
+  function isKnownKey(k) { return MODULE_KEYS.indexOf(k) !== -1 || isInstanceKey(k); }
+  function instSuffix(id) { return String(id).slice(baseKeyOf(id).length); }
+  function moduleLabel(k) {
+    var custom = (window.SpyPanel && SpyPanel.getCustomTitles && SpyPanel.getCustomTitles().modules) || {};
+    return custom[k] || MODULE_LABELS[k] || k;
+  }
+  function readInstances() {
+    try {
+      var v = JSON.parse(localStorage.getItem(INSTANCE_KEY) || '[]');
+      return Array.isArray(v) ? v.filter(function (x) { return typeof x === 'string' && isInstanceKey(x); }) : [];
+    } catch (e) { return []; }
+  }
+  function saveInstances() {
+    try { localStorage.setItem(INSTANCE_KEY, JSON.stringify(instanceList)); } catch (e) { /* 忽略 */ }
+  }
+  function cssEsc(s) {
+    if (window.CSS && CSS.escape) return CSS.escape(String(s));
+    return String(s).replace(/([^a-zA-Z0-9_-])/g, '\\$1');
+  }
+  /* 副本的“作用域 document”：让单例写的模块代码天然绑定到自己的副本卡片 */
+  function makeScopedDoc(root, suffix) {
+    if (!window.Proxy) return document;
+    function byId(id) {
+      var mapped = String(id) + suffix;
+      if (root.id === mapped) return root;
+      return root.querySelector('#' + cssEsc(mapped));
+    }
+    return new Proxy(document, {
+      get: function (t, prop) {
+        if (prop === 'getElementById') return byId;
+        if (prop === 'querySelector') return function (sel) { return root.querySelector(sel); };
+        if (prop === 'querySelectorAll') return function (sel) { return root.querySelectorAll(sel); };
+        var v = t[prop];
+        return (typeof v === 'function') ? v.bind(t) : v;
+      }
+    });
+  }
+  function rewriteCloneIds(root, suffix) {
+    root.id = root.id + suffix;
+    var all = root.querySelectorAll('[id]');
+    for (var i = 0; i < all.length; i++) all[i].id = all[i].id + suffix;
+    var refAttrs = ['for', 'aria-labelledby', 'aria-describedby', 'aria-controls', 'aria-owns'];
+    for (var a = 0; a < refAttrs.length; a++) {
+      var els = root.querySelectorAll('[' + refAttrs[a] + ']');
+      for (var j = 0; j < els.length; j++) {
+        var val = els[j].getAttribute(refAttrs[a]);
+        if (!val) continue;
+        els[j].setAttribute(refAttrs[a], val.split(/\s+/).map(function (x) { return x + suffix; }).join(' '));
+      }
+    }
+    var links = root.querySelectorAll('a[href^="#"]');
+    for (var l = 0; l < links.length; l++) {
+      var h = links[l].getAttribute('href');
+      if (h && h.length > 1) links[l].setAttribute('href', '#' + h.slice(1) + suffix);
+    }
+  }
+  function cloneSection(baseKey, id) {
+    var tpl = pristineSections[baseKey];
+    if (!tpl) return null;
+    var wrap = document.createElement('div');
+    wrap.innerHTML = tpl;
+    var sec = wrap.firstElementChild;
+    if (!sec) return null;
+    rewriteCloneIds(sec, instSuffix(id));
+    sec.setAttribute('data-key', id);
+    sec.setAttribute('data-base-key', baseKey);
+    sec.removeAttribute('data-inst-inited');
+    var h2 = sec.querySelector('.card-head h2');
+    if (h2) h2.textContent = moduleLabel(baseKey);
+    return sec;
+  }
+  function nextInstanceId(baseKey) {
+    var n = 2, used = {};
+    var secs = document.querySelectorAll('#main-sections > section.card');
+    for (var i = 0; i < secs.length; i++) used[secs[i].getAttribute('data-key')] = true;
+    while (used[baseKey + '__' + n]) n++;
+    return baseKey + '__' + n;
+  }
+  function initClones() {
+    var secs = document.querySelectorAll('#main-sections > section.card[data-base-key]');
+    for (var i = 0; i < secs.length; i++) {
+      var sec = secs[i];
+      if (sec.getAttribute('data-inst-inited') === '1') continue;
+      var baseKey = sec.getAttribute('data-base-key');
+      var gname = FACTORY_GLOBAL[baseKey];
+      var mod = gname ? window[gname] : null;
+      if (mod && typeof mod.create === 'function') {
+        try {
+          var inst = mod.create(makeScopedDoc(sec, instSuffix(sec.getAttribute('data-key'))));
+          if (inst && inst.init) inst.init();
+          sec.setAttribute('data-inst-inited', '1');
+        } catch (e) { /* 忽略单个副本初始化异常 */ }
+      }
+    }
+  }
+  /* 让副本也有自己的导航胶囊，并按 DOM 顺序排列（不写回排序存档） */
+  function syncNav() {
+    var nav = document.querySelector('.bar-nav');
+    if (!nav) return;
+    var secs = document.querySelectorAll('#main-sections > section.card');
+    var pills = nav.querySelectorAll('.nav-pill');
+    for (var p = 0; p < pills.length; p++) {
+      var t = pills[p].getAttribute('data-target');
+      if (isInstanceKey(t) && !document.querySelector('#main-sections section.card[data-key="' + t + '"]')) pills[p].remove();
+    }
+    for (var i = 0; i < secs.length; i++) {
+      var key = secs[i].getAttribute('data-key');
+      if (!key || !isInstanceKey(key)) continue;
+      if (nav.querySelector('.nav-pill[data-target="' + key + '"]')) continue;
+      var baseKey = baseKeyOf(key);
+      var basePill = nav.querySelector('.nav-pill[data-target="' + baseKey + '"]');
+      if (!basePill) continue;
+      var pill = basePill.cloneNode(true);
+      pill.setAttribute('data-target', key);
+      pill.classList.remove('is-active');
+      var spans = pill.querySelectorAll('span');
+      if (spans.length >= 2) spans[spans.length - 1].textContent = moduleLabel(baseKey) + ' ' + instSuffix(key).replace('__', '·');
+      nav.insertBefore(pill, basePill.nextSibling);
+    }
+    /* 胶囊顺序跟随卡片顺序 */
+    var map = {};
+    var allPills = nav.querySelectorAll('.nav-pill');
+    for (var q = 0; q < allPills.length; q++) map[allPills[q].getAttribute('data-target')] = allPills[q];
+    for (var s = 0; s < secs.length; s++) {
+      var k = secs[s].getAttribute('data-key');
+      if (k && map[k]) nav.appendChild(map[k]);
+    }
+    if (window.PartyUI && PartyUI.refreshIcons) PartyUI.refreshIcons();
+  }
+  function bootInstances() {
+    MODULE_KEYS.forEach(function (k) {
+      var sec = document.getElementById('sec-' + k);
+      if (sec) pristineSections[k] = sec.outerHTML;
+    });
+    instanceList = readInstances();
+    var main = document.getElementById('main-sections');
+    instanceList.forEach(function (id) {
+      var baseKey = baseKeyOf(id);
+      if (MODULE_KEYS.indexOf(baseKey) === -1 || !pristineSections[baseKey]) return;
+      if (document.querySelector('#main-sections section.card[data-key="' + id + '"]')) return;
+      var sec = cloneSection(baseKey, id);
+      if (sec && main) main.appendChild(sec);
+    });
+    syncNav();
+  }
+  function addInstance(baseKey) {
+    if (!REPEATABLE[baseKey] || !pristineSections[baseKey]) return null;
+    var gname = FACTORY_GLOBAL[baseKey];
+    var mod = gname ? window[gname] : null;
+    if (!mod || typeof mod.create !== 'function') return null;
+    var id = nextInstanceId(baseKey);
+    var sec = cloneSection(baseKey, id);
+    if (!sec) return null;
+    var main = document.getElementById('main-sections');
+    var secs = document.querySelectorAll('#main-sections > section.card');
+    var anchor = null;
+    for (var i = 0; i < secs.length; i++) {
+      if (baseKeyOf(secs[i].getAttribute('data-key')) === baseKey) anchor = secs[i];
+    }
+    if (anchor && anchor.parentNode) anchor.parentNode.insertBefore(sec, anchor.nextSibling);
+    else if (main) main.appendChild(sec);
+    instanceList.push(id);
+    saveInstances();
+    syncNav();
+    initClones();
+    persistModuleOrder();
+    if (window.App && typeof App.rebindSort === 'function') App.rebindSort();
+    if (typeof refreshScrollSpy === 'function') refreshScrollSpy();
+    if (window.PartyUI && PartyUI.refreshIcons) PartyUI.refreshIcons();
+    return id;
+  }
+  function removeInstance(id) {
+    if (!isInstanceKey(id)) return false;
+    var sec = document.querySelector('#main-sections section.card[data-key="' + id + '"]');
+    if (sec) sec.remove();
+    instanceList = instanceList.filter(function (x) { return x !== id; });
+    saveInstances();
+    var hi = hiddenModules ? hiddenModules.indexOf(id) : -1;
+    if (hi !== -1) { hiddenModules.splice(hi, 1); saveHidden(); }
+    if (activeModule === id) { var vis = firstVisibleKey(); if (vis) applyFocusModule(vis, false); }
+    syncNav();
+    persistModuleOrder();
+    if (typeof refreshScrollSpy === 'function') refreshScrollSpy();
+    return true;
+  }
+  window.ModuleInstances = {
+    boot: bootInstances,
+    initClones: initClones,
+    add: addInstance,
+    remove: removeInstance,
+    syncNav: syncNav,
+    baseKeyOf: baseKeyOf,
+    isInstanceKey: isInstanceKey,
+    isKnownKey: isKnownKey,
+    isRepeatable: function (k) { return !!REPEATABLE[k]; }
+  };
+
   /* 各主题纸屑配色板 */
   var PALETTES = {
     pop: ['#FF4D5A', '#FFD13B', '#2D8CFF', '#1EC9A8', '#8B5CF6', '#FFFFFF'],
@@ -45,7 +251,7 @@
   var soundEnabled = readStorage(SOUND_KEY, 'on') !== 'off';
   var currentMode = readStorage(MODE_KEY, 'all') === 'focus' ? 'focus' : 'all';
   var activeModule = readStorage(ACTIVE_KEY, 'logo');
-  if (MODULE_KEYS.indexOf(activeModule) === -1) activeModule = 'logo';
+  if (!isKnownKey(activeModule)) activeModule = 'logo';
 
   /* ---------- 存储工具 ---------- */
   function readStorage(k, fallback) {
@@ -295,7 +501,7 @@
   }
 
   function applyFocusModule(key, shouldScroll) {
-    if (MODULE_KEYS.indexOf(key) === -1) key = 'logo';
+    if (!isKnownKey(key)) key = 'logo';
     if (isHidden(key)) { var vis = firstVisibleKey(); if (vis) key = vis; }
     activeModule = key;
     writeStorage(ACTIVE_KEY, key);
@@ -322,7 +528,7 @@
   function readHidden() {
     try {
       var v = JSON.parse(localStorage.getItem(HIDDEN_KEY) || '[]');
-      return Array.isArray(v) ? v.filter(function (k) { return MODULE_KEYS.indexOf(k) !== -1; }) : [];
+      return Array.isArray(v) ? v.filter(function (k) { return isKnownKey(k); }) : [];
     } catch (e) { return []; }
   }
   function saveHidden() {
@@ -408,7 +614,7 @@
       + '<button type="button" class="party-modal-close js-mgr-close" aria-label="关闭">✕</button>'
       + '</div>'
       + '<div class="party-modal-body">'
-      + '<p class="module-mgr-tip">删除不玩的模块、需要时再加回来（不影响数据存档）。</p>'
+      + '<p class="module-mgr-tip">删除不玩的模块、需要时再加回来（不影响数据存档）。带「＋ 再玩一次」的模块可添加多份独立副本，副本会按瀑布流顺序各自玩、互不影响。</p>'
       + '<div class="module-mgr-list" id="module-mgr-list"></div>'
       + '</div>'
       + '<div class="party-modal-actions">'
@@ -421,20 +627,24 @@
     var listEl = ov.querySelector('#module-mgr-list');
 
     function renderList() {
-      var customMods = (window.SpyPanel && SpyPanel.getCustomTitles && SpyPanel.getCustomTitles().modules) || {};
       var secs = document.querySelectorAll('#main-sections > section.card');
       var html = '';
       for (var i = 0; i < secs.length; i++) {
         var k = secs[i].getAttribute('data-key');
         if (!k) continue;
-        var label = customMods[k] || MODULE_LABELS[k] || k;
+        var baseKey = baseKeyOf(k);
+        var isDup = isInstanceKey(k);
+        var label = moduleLabel(baseKey) + (isDup ? ' · ' + instSuffix(k).replace('__', '') : '');
         var hidden = isHidden(k);
+        var canDup = !isDup && REPEATABLE[baseKey] && !!window[FACTORY_GLOBAL[baseKey]] && typeof window[FACTORY_GLOBAL[baseKey]].create === 'function';
         html += '<div class="module-mgr-row' + (hidden ? ' is-off' : '') + '">'
           + '<span class="module-mgr-move">'
           + '<button type="button" class="module-mgr-mv js-mgr-mv" data-key="' + k + '" data-dir="-1" title="上移">↑</button>'
           + '<button type="button" class="module-mgr-mv js-mgr-mv" data-key="' + k + '" data-dir="1" title="下移">↓</button>'
           + '</span>'
           + '<span class="module-mgr-name">' + label + '</span>'
+          + (canDup ? '<button type="button" class="module-mgr-dup js-mgr-dup" data-key="' + baseKey + '" title="在同一模块下再添加一份独立副本">＋ 再玩一次</button>' : '')
+          + (isDup ? '<button type="button" class="module-mgr-rm js-mgr-rm" data-key="' + k + '" title="移除这个副本">✕ 移除</button>' : '')
           + '<button type="button" class="module-mgr-toggle js-mgr-toggle" data-key="' + k + '">'
           + (hidden ? '＋ 加回' : '🗑 删除') + '</button>'
           + '</div>';
@@ -446,6 +656,19 @@
       var mv = e.target.closest('.js-mgr-mv');
       if (mv) {
         moveModule(mv.getAttribute('data-key'), Number(mv.getAttribute('data-dir')));
+        Sound.play('switch');
+        renderList();
+        return;
+      }
+      var dup = e.target.closest('.js-mgr-dup');
+      if (dup) {
+        var did = addInstance(dup.getAttribute('data-key'));
+        if (did) { Sound.play('switch'); renderList(); }
+        return;
+      }
+      var rm = e.target.closest('.js-mgr-rm');
+      if (rm) {
+        removeInstance(rm.getAttribute('data-key'));
         Sound.play('switch');
         renderList();
         return;
@@ -558,8 +781,11 @@
   }
 
   /* ---------- 全览模式滚动高亮当前导航胶囊 ---------- */
+  var scrollObserver = null;
+  function refreshScrollSpy() { initScrollSpy(); }
   function initScrollSpy() {
     if (!('IntersectionObserver' in window)) return;
+    if (scrollObserver) { scrollObserver.disconnect(); scrollObserver = null; }
     var secs = document.querySelectorAll('#main-sections > section.card');
     var observer = new IntersectionObserver(function (entries) {
       if (currentMode !== 'all') return;
@@ -577,6 +803,7 @@
         }
       }
     }, { rootMargin: '-18% 0px -55% 0px', threshold: [0.1, 0.35, 0.6] });
+    scrollObserver = observer;
 
     for (var i = 0; i < secs.length; i++) observer.observe(secs[i]);
   }

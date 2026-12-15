@@ -5,6 +5,8 @@
    - 可点击高亮开关切换是否标注标志句
    ============================================================ */
 (function () {
+  function create(scopedDocument) {
+    var document = scopedDocument || window.document;
   var bank = (window.PARTY_DATA && window.PARTY_DATA.quiz) || [];
   var idx = 0;
   var revealed = false;
@@ -173,5 +175,8 @@
     els.revealBtn.textContent = revealed ? '收起答案' : '揭晓答案';
   }
 
-  window.QuizGame = { init: init };
+      return { init: init };
+  }
+  window.QuizGame = create(window.document);
+  window.QuizGame.create = create;
 })();

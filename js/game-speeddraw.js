@@ -6,6 +6,8 @@
    词库在 js/data.js 的 wordBank；支持改词（✎）与词库替换（⇄）
    ============================================================ */
 (function () {
+  function create(scopedDocument) {
+    var document = scopedDocument || window.document;
   var bank = (window.PARTY_DATA && window.PARTY_DATA.wordBank) || [];
   var state = {
     words: [],
@@ -466,5 +468,8 @@
     }
   }
 
-  window.SpeedDrawGame = { init: init };
+      return { init: init };
+  }
+  window.SpeedDrawGame = create(window.document);
+  window.SpeedDrawGame.create = create;
 })();

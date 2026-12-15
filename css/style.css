@@ -993,17 +993,17 @@ html[data-theme="bakery"] .quote-mark {
 .quote::after { content: "”"; bottom: -10px; right: 18px; }
 
 /* 标志句高亮开关按钮激活态 */
-#quiz-toggle-hl.is-on {
+.quiz-hl-toggle.is-on {
   background: var(--accent-soft);
   color: var(--accent-ink);
   border-color: var(--accent);
 }
-html[data-theme="pop"] #quiz-toggle-hl.is-on {
+html[data-theme="pop"] .quiz-hl-toggle.is-on {
   background: #FFD13B;
   color: #231942;
   border-color: #231942;
 }
-html[data-theme="neon"] #quiz-toggle-hl.is-on {
+html[data-theme="neon"] .quiz-hl-toggle.is-on {
   background: rgba(255, 209, 102, 0.18);
   color: #FFD166;
   border-color: #FFD166;
@@ -3106,8 +3106,8 @@ html[data-theme="bakery"] .gacha-stage-card {
 /* ============================================================
    Logo 题库范围切换（全部 / 推荐）+ 配置弹窗
    ============================================================ */
-#sec-logo .card-head { flex-wrap: wrap; row-gap: 8px; }
-#sec-logo .head-tip { margin-left: 0; }
+#sec-logo .card-head, [id^="sec-logo__"] .card-head { flex-wrap: wrap; row-gap: 8px; }
+#sec-logo .head-tip, [id^="sec-logo__"] .head-tip { margin-left: 0; }
 .logo-mode-switch {
   display: inline-flex;
   align-items: center;
@@ -5542,3 +5542,19 @@ html[data-theme="pop"] .font-ctrl-btn { border: 2px solid #231942; box-shadow: 2
 .cfg-count-row .num-input { width: 80px; }
 .cfg-tname-input { font-weight: 900; font-size: 14px; color: var(--ink); border: 1.5px solid var(--line-soft); border-radius: 8px; padding: 3px 8px; background: var(--surface); font-family: inherit; width: 100%; min-width: 0; }
 .cfg-tname-input:focus { outline: none; border-color: var(--primary); }
+
+/* 模块管理：副本按钮 */
+.module-mgr-dup, .module-mgr-rm {
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 8px;
+  border: 1.5px solid var(--line-soft);
+  background: var(--surface-alt);
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.module-mgr-dup:hover { border-color: var(--primary); color: var(--primary); }
+.module-mgr-rm:hover { border-color: var(--danger); color: var(--danger); }
