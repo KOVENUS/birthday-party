@@ -1078,13 +1078,16 @@ html[data-theme="pop"] .answer-author { color: #231942; }
    模块 3：拼图猜卧底（红蓝双队阵营顶条 + 立体扭蛋机 + 机密封条）
    ============================================================ */
 .puzzle-teams {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
   gap: 20px;
-  align-items: start;
+  align-items: flex-start;
 }
 .puzzle-team {
   position: relative;
+  flex: 1 1 calc(50% - 10px);
+  max-width: calc(50% - 10px);
   min-width: 0;
   border: var(--card-border-w) var(--card-border-style) var(--line-soft);
   border-radius: 18px;
@@ -3593,7 +3596,8 @@ html[data-mode="focus"] .site-footer { display: none; }
   .bar-controls {
     gap: 6px;
   }
-  .puzzle-teams { grid-template-columns: 1fr; }
+  .puzzle-teams { flex-direction: column; }
+  .puzzle-team { flex-basis: auto; max-width: 100%; }
   .teams { grid-template-columns: 1fr; }
 }
 
