@@ -926,8 +926,6 @@
       var pendingCount = Math.max(0, st.drawn - st.placed.length - (busy[ti] ? 1 : 0));
 
       body = '<div class="pt-body">'
-        + '<div class="pt-workspace">'
-        + '<div class="pt-side">'
         + '<div class="pt-controls-bar">'
         + '<button class="btn btn--lottery btn--sm js-draw"' + drawDisabled + ' title="' + drawTitle + '">'
         + DRAW_ICON + '<span>' + DRAW_LABEL + '</span>'
@@ -935,6 +933,8 @@
         + '<span class="pt-progress-pill">已抽 <b>' + st.drawn + '</b>/' + TOTAL + ' · 已拼 <b>' + st.placed.length + '</b>/' + TOTAL + '</span>'
         + '<button class="btn btn--ghost btn--sm js-reset">重新开始</button>'
         + '</div>'
+        + '<div class="pt-workspace">'
+        + '<div class="pt-side">'
         + '<div class="tray-section">'
         + '<div class="tray-header">'
         + '<span class="tray-title">待拼碎片堆（' + pendingCount + ' 块）</span>'

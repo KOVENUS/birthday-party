@@ -5557,3 +5557,16 @@ html[data-theme="pop"] .font-ctrl-btn { border: 2px solid #231942; box-shadow: 2
   .puzzle-teams.is-single .pt-workspace { flex-direction: column; }
   .puzzle-teams.is-single .pt-side { flex-basis: auto; max-width: none; }
 }
+
+/* 拼图：控制栏移到整行置顶；单份时左「碎片堆」与右「棋盘」等高对齐，修复宽度错乱 */
+.pt-controls-bar { flex-wrap: wrap; }
+.puzzle-teams.is-single .pt-workspace { flex-direction: row; align-items: stretch; gap: 20px; justify-content: center; }
+.puzzle-teams.is-single .pt-side { flex: 0 0 260px; width: 260px; max-width: 260px; display: flex; flex-direction: column; }
+.puzzle-teams.is-single .tray-section { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.puzzle-teams.is-single .tray--scattered { flex: 1 1 auto; height: auto; min-height: 220px; max-height: none; }
+.puzzle-teams.is-single .pt-board-wrap { flex: 0 1 440px; min-width: 0; display: flex; justify-content: center; align-items: center; }
+.puzzle-teams.is-single .pt-board-wrap .board { width: 100%; max-width: 440px; }
+@media (max-width: 820px) {
+  .puzzle-teams.is-single .pt-side { flex: 0 0 auto; width: 100%; max-width: none; }
+  .puzzle-teams.is-single .pt-board-wrap { flex: 1 1 auto; }
+}
