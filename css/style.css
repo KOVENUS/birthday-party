@@ -5827,3 +5827,10 @@ html[data-theme="neon"] .pz-action-card { background: rgba(14, 12, 36, .72); bor
   .pz-action-row { grid-template-columns: 1fr; }
   .pz-action-card { flex-wrap: wrap; }
 }
+
+/* 拼图碎片收敛在虚线框内 + 拼图区与碎片堆顶部完全齐平 */
+.pz-pile-frag { width: 28px; height: 28px; }
+.pz-pile-frag:hover, .pz-pile-frag.is-selected { transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(1.1); }
+.pz-focus-frag { width: 84px; height: 84px; }
+.pz-focus-tray { border-style: dashed; }
+.pz-layout { align-items: flex-start; }
