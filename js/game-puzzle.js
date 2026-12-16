@@ -607,8 +607,9 @@
       var piles = document.querySelectorAll('.pz-pile');
       for (var i = 0; i < piles.length; i++) {
         if (piles[i].dataset.pid === tp.id) {
-          var rect = piles[i].getBoundingClientRect();
-          if (rect.width > 0) { tx = rect.left + rect.width / 2; ty = rect.top + Math.min(rect.height / 2, 46); }
+          var box = piles[i].querySelector('.pz-pile-box');
+          var rect = (box || piles[i]).getBoundingClientRect();
+          if (rect.width > 0) { tx = rect.left + rect.width / 2; ty = rect.top + rect.height / 2; }
           break;
         }
       }
