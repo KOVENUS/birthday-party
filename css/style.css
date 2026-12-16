@@ -5834,3 +5834,12 @@ html[data-theme="neon"] .pz-action-card { background: rgba(14, 12, 36, .72); bor
 .pz-focus-frag { width: 84px; height: 84px; }
 .pz-focus-tray { border-style: dashed; }
 .pz-layout { align-items: flex-start; }
+
+/* 开始拼图：标题变大、去掉拼图区外框、左右等大、过渡 */
+.pz-focus-title { font-size: 18px; }
+.pz-focus-head-row { margin-bottom: 12px; }
+.pz-focus-box-head { display: none; }
+.pz-focus-boardbox { border: none !important; background: transparent !important; padding: 0; overflow: visible; }
+.pz-focus-boardbox .board { max-width: 100%; width: 100%; margin: 0 auto; }
+.pz-focus:not([hidden]) .pz-focus-head-row { animation: pzFocusTitleIn .32s ease; }
+@keyframes pzFocusTitleIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

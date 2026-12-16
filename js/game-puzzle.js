@@ -733,7 +733,10 @@
     if (els.draw) {
       els.draw.disabled = locked || busy || state.chance <= 0 || remainingPieces().length === 0 || getTargetPlayers().length === 0;
     }
-    if (els.previewBtn) els.previewBtn.disabled = locked;
+    if (els.previewBtn) {
+      els.previewBtn.textContent = focus ? '⏹ 结束拼图' : '🧩 开始拼图';
+      els.previewBtn.disabled = !!state.hidden;
+    }
   }
   function makePileCard(p) {
     var pool = (state.pools[p.id] || []).filter(function (n) { return n >= 0 && n < TOTAL; });
@@ -817,9 +820,12 @@
     var pool = (state.pools[p.id] || []).filter(function (n) { return n >= 0 && n < TOTAL; }).slice();
     if (!pool.length) { showAlert('「' + p.name + '」还没有拼图碎片，先给 TA 发放碎片吧。', { title: '暂无碎片' }); return; }
     focus = { playerId: p.id, playerName: p.name, pool: pool, placed: {}, cheered: false };
+    var pileEl = null;
+    var pileEls = document.querySelectorAll('.pz-pile');
+    for (var pi = 0; pi < pileEls.length; pi++) { if (pileEls[pi].dataset.pid === p.id) { pileEl = pileEls[pi]; break; } }
+    var oldBoardRect = els.board ? els.board.getBoundingClientRect() : null;
+    var oldPileRect = pileEl ? pileEl.getBoundingClientRect() : null;
     if (els.focusName) els.focusName.textContent = p.name;
-    if (els.focusFragsHead) els.focusFragsHead.textContent = 'TA 的碎片（' + pool.length + ' 块）';
-    if (els.focusBoardHead) els.focusBoardHead.textContent = config.label || '拼图底板';
     if (els.layout) els.layout.hidden = true;
     if (els.focus) els.focus.hidden = false;
     if (els.focusBoardSlot && els.board) els.focusBoardSlot.appendChild(els.board);
@@ -827,17 +833,47 @@
     boardRender(focus.placed);
     renderFocusTray();
     updateStats();
+    flipIn(els.board, oldBoardRect);
+    flipIn(els.focusTray, oldPileRect);
     playSfx('switch');
+  }
+  /* 平滑过渡：从旧位置/旧尺寸过渡到新位置（FLIP） */
+  function flipIn(el, fromRect) {
+    if (!el || !fromRect || !fromRect.width || !fromRect.height) return;
+    var nr = el.getBoundingClientRect();
+    if (!nr.width || !nr.height) return;
+    var dx = fromRect.left - nr.left;
+    var dy = fromRect.top - nr.top;
+    var sx = fromRect.width / nr.width;
+    var sy = fromRect.height / nr.height;
+    el.style.transition = 'none';
+    el.style.transformOrigin = 'top left';
+    el.style.transform = 'translate(' + dx + 'px,' + dy + 'px) scale(' + sx + ',' + sy + ')';
+    el.style.opacity = '0.5';
+    void el.offsetWidth;
+    el.style.transition = 'transform .42s cubic-bezier(.22,.85,.3,1), opacity .42s ease';
+    el.style.transform = '';
+    el.style.opacity = '';
+    var done = function () {
+      el.style.transition = '';
+      el.style.transformOrigin = '';
+      el.style.transform = '';
+      el.style.opacity = '';
+      el.removeEventListener('transitionend', done);
+    };
+    el.addEventListener('transitionend', done);
   }
   function endFocus() {
     if (!focus) return;
+    var oldBoardRect = els.board ? els.board.getBoundingClientRect() : null;
     focus = null;
     boardRender(null);
-    if (els.boardHome && els.board && els.board.parentNode !== els.boardHome) els.boardHome.appendChild(els.board);
     if (els.focus) els.focus.hidden = true;
     if (els.layout) els.layout.hidden = !!state.hidden;
+    if (els.boardHome && els.board && els.board.parentNode !== els.boardHome) els.boardHome.appendChild(els.board);
     if (els.focusComplete) { els.focusComplete.hidden = true; els.focusComplete.textContent = ''; }
     updateStats();
+    flipIn(els.board, oldBoardRect);
   }
   function renderFocusTray() {
     var tray = els.focusTray;
@@ -1116,12 +1152,9 @@
     els.modeTabs = document.getElementById('pz-mode-tabs');
     els.focus = document.getElementById('pz-focus');
     els.focusName = document.getElementById('pz-focus-name');
-    els.focusFragsHead = document.getElementById('pz-focus-frags-head');
-    els.focusBoardHead = document.getElementById('pz-focus-board-head');
     els.focusTray = document.getElementById('pz-focus-tray');
     els.focusBoardSlot = document.getElementById('pz-focus-board-slot');
     els.focusComplete = document.getElementById('pz-focus-complete');
-    els.focusDone = document.getElementById('pz-focus-done');
     var cfgBtn = document.getElementById('puzzle-config-btn');
     if (cfgBtn) cfgBtn.addEventListener('click', function () { playSfx('switch'); requestConfigAccess(); });
     if (els.draw) els.draw.innerHTML = DRAW_ICON + '<span>' + DRAW_LABEL + '</span>';
@@ -1141,9 +1174,9 @@
     if (els.target) els.target.addEventListener('change', function () { updateStats(); });
     if (els.previewBtn) els.previewBtn.addEventListener('click', function () {
       playSfx('switch');
+      if (focus) { endFocus(); return; }
       openFocus(els.previewPlayer ? els.previewPlayer.value : '');
     });
-    if (els.focusDone) els.focusDone.addEventListener('click', function () { playSfx('switch'); endFocus(); });
     window.addEventListener('teams-changed', function () {
       if (focus) endFocus();
       renderAll();
