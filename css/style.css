@@ -5623,3 +5623,70 @@ html[data-theme="neon"] .mg-item { background: rgba(22, 18, 48, .72); border-col
 @media (max-width: 680px) {
   .celeb-frame { height: 340px; min-height: 340px; }
 }
+
+/* ===== 拼图猜皇族：个人碎片堆版 ===== */
+.pz-controls { display: flex; flex-direction: column; gap: 10px; margin-bottom: 14px; }
+.pz-status-row, .pz-action-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pz-spacer { flex: 1 1 auto; }
+.pz-field { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: var(--ink); }
+.pz-field select.num-input { width: auto; min-width: 96px; max-width: 240px; padding: 6px 8px; font-size: 13px; }
+.pz-sep { width: 1px; height: 24px; background: var(--line-soft); flex: none; }
+.pz-layout { display: flex; align-items: flex-start; justify-content: center; gap: 16px; }
+.pz-piles { flex: 0 1 190px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.pz-center { flex: 0 1 420px; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.pz-board-title { font-size: 15px; font-weight: 900; color: var(--ink); text-align: center; }
+.pz-board-wrap { display: flex; justify-content: center; width: 100%; }
+.pz-board-hint { font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; margin: 0; }
+.pz-pile { border: 1.5px solid var(--line-soft); border-radius: 12px; background: var(--surface-sub); padding: 8px; box-shadow: var(--card-shadow-sm); }
+html[data-theme="pop"] .pz-pile { border: 2px solid #231942; box-shadow: 2px 2px 0 #231942; background: #FFFFFF; }
+html[data-theme="neon"] .pz-pile { background: rgba(22, 18, 48, .72); border-color: rgba(157, 107, 255, .4); }
+.pz-pile-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 900; color: var(--ink); }
+.pz-pile-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.pz-pile-dot--a { background: var(--team-a); }
+.pz-pile-dot--b { background: var(--team-b); }
+.pz-pile-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.pz-pile-count { margin-left: auto; flex: none; font-size: 11px; font-weight: 900; background: var(--surface-alt); border: 1px solid var(--line-soft); border-radius: 999px; padding: 1px 7px; }
+.pz-pile-frags { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; padding-top: 6px; min-height: 36px; align-items: center; }
+.pz-pile-none { grid-column: 1 / -1; font-size: 11px; font-weight: 700; color: var(--muted); text-align: center; padding: 6px 0; }
+.pz-mini-frag { line-height: 0; display: block; }
+.pz-mini-frag svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .18)); }
+.pz-pile-empty { font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; line-height: 1.8; padding: 14px 8px; border: 1.5px dashed var(--line-soft); border-radius: 12px; }
+.pz-back-fill { fill: #FFD13B; }
+html[data-theme="neon"] .pz-back-fill { fill: #3A2C7A; }
+html[data-theme="bakery"] .pz-back-fill { fill: #F4CFC0; }
+.pz-back-outline { fill: none; stroke: #231942; stroke-width: 5; stroke-linejoin: round; }
+html[data-theme="neon"] .pz-back-outline { stroke: #9D6BFF; }
+html[data-theme="bakery"] .pz-back-outline { stroke: #B48A67; }
+.pz-back-q { font-size: 44px; font-weight: 900; fill: rgba(35, 25, 66, .38); font-family: sans-serif; }
+html[data-theme="neon"] .pz-back-q { fill: rgba(255, 255, 255, .35); }
+.pz-fly-layer { position: fixed; inset: 0; pointer-events: none; z-index: 5600; }
+.pz-flying-frag { position: fixed; width: 64px; height: 64px; pointer-events: none; transition: transform .62s cubic-bezier(.22, .9, .3, 1), opacity .62s ease; opacity: 1; filter: drop-shadow(0 6px 10px rgba(0, 0, 0, .28)); }
+.pz-flying-frag svg { width: 100%; height: 100%; display: block; }
+.pz-fixed-spec { font-weight: 900; color: var(--ink); font-size: 14px; background: var(--surface-alt); border: 1.5px solid var(--line-soft); border-radius: 10px; padding: 8px 12px; display: inline-block; }
+.pz-preview-overlay { position: fixed; inset: 0; z-index: 5200; background: rgba(12, 10, 25, .74); display: flex; align-items: center; justify-content: center; padding: 18px; }
+.pz-preview-box { width: min(1060px, 97vw); max-height: 94vh; overflow: auto; background: var(--surface); border-radius: 20px; padding: 18px 20px; box-shadow: 0 18px 50px rgba(0, 0, 0, .4); border: 2px solid var(--line-soft); }
+html[data-theme="pop"] .pz-preview-box { border: 2.5px solid #231942; box-shadow: 6px 6px 0 #231942; }
+.pz-preview-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.pz-preview-head h3 { margin: 0; font-size: 19px; font-weight: 900; color: var(--ink); }
+.pz-preview-tip { margin: 0 0 12px; font-size: 13px; font-weight: 700; color: var(--muted); line-height: 1.7; }
+.pz-preview-tip b { color: var(--primary); }
+.pz-preview-main { display: flex; gap: 18px; align-items: flex-start; flex-wrap: wrap; justify-content: center; }
+.pz-preview-tray-wrap { flex: 1 1 260px; min-width: 220px; max-width: 420px; display: flex; flex-direction: column; gap: 8px; }
+.pz-preview-tray-title { font-size: 13px; font-weight: 900; color: var(--ink); }
+.pz-preview-tray { display: flex; flex-wrap: wrap; gap: 8px; padding: 10px; border: 1.5px dashed var(--line-soft); border-radius: 14px; background: var(--surface-alt); min-height: 120px; max-height: 420px; overflow: auto; align-content: flex-start; }
+.pz-preview-empty { font-size: 12px; font-weight: 700; color: var(--muted); margin: auto; }
+.pz-preview-piece { width: 92px; height: 92px; flex: none; cursor: grab; touch-action: none; user-select: none; filter: drop-shadow(0 3px 6px rgba(0, 0, 0, .22)); }
+.pz-drag-ghost { opacity: .96; }
+.pz-preview-board-slot { flex: 0 0 auto; width: min(420px, 100%); display: flex; justify-content: center; }
+.pz-preview-board-slot .board { margin: 0 auto; max-width: 420px; }
+.pz-preview-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+.pz-preview-status { font-size: 13px; font-weight: 800; color: var(--ink); margin-right: auto; }
+.pz-preview-complete { margin-top: 10px; }
+@media (max-width: 820px) {
+  .pz-layout { flex-wrap: wrap; }
+  .pz-center { order: -1; flex: 1 1 100%; }
+  .pz-piles { flex: 1 1 42%; }
+  .pz-preview-main { flex-direction: column; align-items: center; }
+  .pz-preview-tray-wrap { max-width: none; width: 100%; }
+  .pz-preview-piece { width: 72px; height: 72px; }
+}

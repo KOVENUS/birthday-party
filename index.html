@@ -19,7 +19,7 @@
 </script>
 <link rel="stylesheet" href="css/themes.css?v=20261212f">
 <link rel="preload" as="image" href="assets/celeb/sprite.webp">
-  <link rel="stylesheet" href="css/style.css?v=20261219b">
+  <link rel="stylesheet" href="css/style.css?v=20261220a">
 </head>
 <body>
 
@@ -402,12 +402,55 @@
       <span class="drag-handle" title="按住拖动调整顺序" data-ui-icon="grip"></span>
       <span class="card-icon-badge" data-theme-icon="puzzle" aria-hidden="true"></span>
       <h2>拼图猜皇族</h2>
-      <span class="head-tip" id="puzzle-size-badge">3×3 · 9 块</span>
-      <button type="button" class="btn btn--ghost btn--sm head-edit-btn" id="puzzle-config-btn" title="配置拼图块数、份数与卧底线索图">⚙ 配置拼图</button>
+      <span class="head-tip" id="puzzle-size-badge">4×4 · 16 块</span>
+      <button type="button" class="btn btn--ghost btn--sm head-edit-btn" id="puzzle-config-btn" title="配置拼图线索图与名称">⚙ 配置拼图</button>
     </div>
     <div class="card-body">
-      <p class="hint" id="puzzle-hint">每赢一局小游戏，点「+」获得一次抽奖机会 → 抽一块拼图（9 块不重复）→ 棋盘凹槽与拼块形状一一对应，拖到对应凹槽自动吸附。拼完整图即揭晓卧底线索图片（猜皇族）；看完记得点击隐藏，防止偷看。</p>
-      <div class="puzzle-teams" id="puzzle-teams"></div>
+      <p class="hint" id="puzzle-hint">每赢一局小游戏可获得抽奖机会：先在「发放方式」选分组批量或单人定向，再点「扭蛋抽碎片」——碎片进入对应玩家的隐藏碎片堆（默认显示背面）。玩家可申请「单人临时预览」，用自己的碎片临时拼到底板查看线索；预览结束自动清空，碎片归属不变。</p>
+      <div class="pz-controls" id="pz-controls">
+        <div class="pz-status-row">
+          <span class="chance-chip" title="每赢一局点 + 获得 1 次抽奖机会">机会 ×<b id="pz-chances">0</b>
+            <button type="button" class="mini-round" id="pz-chance-minus" title="−1 次机会">−</button>
+            <button type="button" class="mini-round" id="pz-chance-plus" title="+1 次机会">+</button>
+          </span>
+          <span class="pt-progress-pill">已抽 <b id="pz-drawn">0</b>/16 · 已拼 <b id="pz-placed">0</b>/16</span>
+          <span class="pz-spacer"></span>
+          <button type="button" class="btn btn--ghost btn--sm" id="pz-hide">隐藏拼图</button>
+          <button type="button" class="btn btn--ghost btn--sm" id="pz-restart">重新开始</button>
+        </div>
+        <div class="pz-action-row">
+          <label class="pz-field">发放方式
+            <select id="pz-mode" class="num-input">
+              <option value="group">分组批量（组内每人同得一块）</option>
+              <option value="solo">单人定向（指定一位玩家）</option>
+            </select>
+          </label>
+          <label class="pz-field">对象
+            <select id="pz-target" class="num-input"></select>
+          </label>
+          <button type="button" class="btn btn--lottery" id="pz-draw">扭蛋抽碎片</button>
+          <span class="pz-sep" aria-hidden="true"></span>
+          <label class="pz-field">预览玩家
+            <select id="pz-preview-player" class="num-input"></select>
+          </label>
+          <button type="button" class="btn btn--ghost" id="pz-preview-btn">👁 单人预览</button>
+        </div>
+      </div>
+      <div class="pt-hidden-tip" id="pz-hidden-tip" hidden>
+        <span class="secret-tape">TOP SECRET · 防偷看机密封条</span>
+        <span class="secret-desc">拼图已加密隐藏，点击上方「显示拼图」即可恢复</span>
+      </div>
+      <div class="pz-layout" id="pz-layout">
+        <aside class="pz-piles pz-piles--left" id="pz-piles-left" aria-label="玩家碎片堆 · 左"></aside>
+        <div class="pz-center">
+          <div class="pz-board-title" id="pz-board-title">皇位之争，向来激烈...</div>
+          <div class="pz-board-wrap">
+            <div class="board" id="pz-board"></div>
+          </div>
+          <p class="pz-board-hint">4×4 拼图底板 · 单人预览时临时拼接，预览结束自动清空</p>
+        </div>
+        <aside class="pz-piles pz-piles--right" id="pz-piles-right" aria-label="玩家碎片堆 · 右"></aside>
+      </div>
     </div>
   </section>
 
@@ -494,7 +537,7 @@
 <script src="js/players.js?v=20261213d"></script>
 <script src="js/game-logo.js?v=20261217a"></script>
 <script src="js/game-quiz.js?v=20261217a"></script>
-<script src="js/game-puzzle.js?v=20261219b"></script>
+<script src="js/game-puzzle.js?v=20261220a"></script>
 <script src="js/game-speeddraw.js?v=20261217a"></script>
 <script src="js/game-korean.js?v=20261217a"></script>
 <script src="js/game-minigame.js?v=20261219b"></script>
