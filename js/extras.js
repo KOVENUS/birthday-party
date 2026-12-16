@@ -729,11 +729,18 @@
       nextTop += (mtab.offsetHeight || 64) + gap;
     }
     var wtab = document.getElementById('spy-wheel-tab');
-    if (wtab) {
+    if (wtab && !wtab.hidden) {
       wtab.style.left = tab.style.left;
       wtab.style.top = nextTop + 'px';
       wtab.classList.add('is-positioned');
       nextTop += (wtab.offsetHeight || 64) + gap;
+    }
+    var rwtab = document.getElementById('spy-role-wheel-tab');
+    if (rwtab) {
+      rwtab.style.left = tab.style.left;
+      rwtab.style.top = nextTop + 'px';
+      rwtab.classList.add('is-positioned');
+      nextTop += (rwtab.offsetHeight || 64) + gap;
     }
     var stab = document.getElementById('party-score-tab');
     if (stab) {
@@ -939,6 +946,205 @@
       + (drawnHtml ? '<div class="wr-drawn-list">' + drawnHtml + '</div>' : '<div class="wr-empty">还没有抽出卧底</div>');
   }
 
+  /* ---------- 角色抽卡（新）：角色卡数据 / 新卧底规则 / 抽卡记录 ---------- */
+  var ROLE_CARDS_KEY = 'bday_role_cards_v1';
+  var ROLE_RULES_KEY = 'bday_role_rules_v1';
+  var ROLE_DRAW_KEY = 'bday_role_draw_v1';
+
+  var ROLE_CARD_SEED = [
+    { id: 'A', code: 'A', text: '恭喜你，你是练习生里的队长。统筹排练、安排分工，带领团队配合舞台，把控整体节奏。' },
+    { id: 'B', code: 'B', text: '恭喜你，你是练习生里的主舞。舞蹈功底扎实，动作标准有力，负责带领大家抠舞蹈细节。' },
+    { id: 'C', code: 'C', text: '恭喜你，你是练习生里的主 Rap。说唱气场强，咬字清晰，舞台上负责输出 rap 段落。' },
+    { id: 'D', code: 'D', text: '恭喜你，你是练习生里的主唱。音色突出、高音稳定，是整首歌最核心的人声。' },
+    { id: 'E', code: 'E', text: '恭喜你，你是练习生里的领唱。音色柔和适配和声，衔接段落，丰富歌曲层次。' },
+    { id: 'F', code: 'F', text: '恭喜你，你是练习生里的门面。镜头感出众，外形亮眼，面对镜头表现力抓人。' },
+    { id: 'G', code: 'G', text: '恭喜你，你是练习生里的氛围担当。活泼放得开，带动现场气氛，综艺感很强。' },
+    { id: 'H', code: 'H', text: '恭喜你，你是练习生里的全能 ACE。唱跳都稳定均衡，哪里缺人就可以补哪里。' },
+    { id: 'I', code: 'I', text: '恭喜你，你是练习生里的演技表情担当。表情管理细腻，擅长用神态传递舞台情绪。' },
+    { id: 'J', code: 'J', text: '恭喜你，你是刚入社不久的新人，暂时还没有固定定位。还在摸索适合自己的风格，一直在努力学习各个板块，持续成长。' }
+  ];
+  function defaultRoleCards() {
+    return ROLE_CARD_SEED.map(function (r) { return { id: r.id, code: r.code, text: r.text }; });
+  }
+  function loadRoleCards() {
+    try {
+      var raw = localStorage.getItem(ROLE_CARDS_KEY);
+      if (raw) {
+        var arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length) {
+          var out = [], used = {};
+          arr.forEach(function (r, i) {
+            if (!r || typeof r !== 'object') return;
+            var id = String(r.id || ('role-' + i));
+            if (used[id]) id = id + '-' + i;
+            used[id] = true;
+            out.push({ id: id, code: String(r.code || id), text: String(r.text == null ? '' : r.text) });
+          });
+          if (out.length) return out;
+        }
+      }
+    } catch (e) { /* 忽略 */ }
+    return defaultRoleCards();
+  }
+  function saveRoleCards(list) {
+    try { localStorage.setItem(ROLE_CARDS_KEY, JSON.stringify(list)); } catch (e) { /* 忽略 */ }
+  }
+  function defaultRoleRules() {
+    return { rounds: [
+      { count: 1, type: 'love', roles: [] },
+      { count: 1, type: 'love', roles: [] },
+      { count: 1, type: 'royal', roles: [] }
+    ] };
+  }
+  function ensureRoleRounds(rules) {
+    if (!rules || typeof rules !== 'object') rules = defaultRoleRules();
+    if (!Array.isArray(rules.rounds) || !rules.rounds.length) rules.rounds = defaultRoleRules().rounds;
+    for (var i = 0; i < rules.rounds.length; i++) {
+      var r = rules.rounds[i];
+      if (!r || typeof r !== 'object') { r = {}; rules.rounds[i] = r; }
+      var c = parseInt(r.count, 10);
+      if (isNaN(c) || c < 1) c = 1;
+      if (c > 20) c = 20;
+      r.count = c;
+      if (r.type !== 'royal' && r.type !== 'love') r.type = 'love';
+      r.roles = Array.isArray(r.roles) ? r.roles.map(String) : [];
+    }
+    return rules;
+  }
+  function loadRoleRules() {
+    var rules = null;
+    try {
+      var raw = localStorage.getItem(ROLE_RULES_KEY);
+      if (raw) rules = JSON.parse(raw);
+    } catch (e) { rules = null; }
+    rules = ensureRoleRounds(rules || defaultRoleRules());
+    var cards = loadRoleCards();
+    var ids = {};
+    cards.forEach(function (c) { ids[c.id] = true; });
+    var used = {};
+    rules.rounds.forEach(function (r) {
+      r.roles = r.roles.filter(function (id) {
+        if (!ids[id] || used[id]) return false;
+        used[id] = true;
+        return true;
+      });
+      if (r.roles.length > r.count) r.count = r.roles.length;
+    });
+    return rules;
+  }
+  function saveRoleRules(rules) {
+    try { localStorage.setItem(ROLE_RULES_KEY, JSON.stringify(ensureRoleRounds(rules))); } catch (e) { /* 忽略 */ }
+  }
+  function loadRoleDraw() {
+    var st = { assignments: {} };
+    try {
+      var raw = localStorage.getItem(ROLE_DRAW_KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && typeof o === 'object' && o.assignments && typeof o.assignments === 'object') st.assignments = o.assignments;
+      }
+    } catch (e) { /* 忽略 */ }
+    return st;
+  }
+  function saveRoleDraw(st) {
+    try { localStorage.setItem(ROLE_DRAW_KEY, JSON.stringify(st)); } catch (e) { /* 忽略 */ }
+  }
+  function roleUndercoverMap() {
+    var rules = loadRoleRules();
+    var map = {};
+    rules.rounds.forEach(function (r) {
+      r.roles.forEach(function (id) { if (!map[id]) map[id] = (r.type === 'royal') ? 'royal' : 'love'; });
+    });
+    return map;
+  }
+
+  function buildRoleConfigHtml() {
+    var cards = loadRoleCards();
+    var rows = cards.map(function (r) {
+      return '<div class="rc-row" data-id="' + esc(r.id) + '">'
+        + '<input type="text" class="rc-code js-role-code" maxlength="3" value="' + esc(r.code) + '" aria-label="角色代号">'
+        + '<textarea class="rc-text js-role-text" rows="2" placeholder="角色卡片文案（玩家抽到时会看到）">' + esc(r.text) + '</textarea>'
+        + '<button type="button" class="mini-btn js-role-del" title="删除这个角色">✕</button>'
+        + '</div>';
+    }).join('');
+    return '<div class="rc-list">' + rows + '</div>'
+      + '<button type="button" class="btn btn--ghost btn--sm js-role-add">＋ 添加角色</button>'
+      + '<p class="rc-hint">共 ' + cards.length + ' 个角色 · 抽角色转盘按剩余角色抽取；角色代号与文案都可修改。</p>';
+  }
+
+  function buildRoleRulesHtml() {
+    var rules = loadRoleRules();
+    var cards = loadRoleCards();
+    var flat = allPlayersFlat();
+    var cardById = {};
+    cards.forEach(function (c) { cardById[c.id] = c; });
+    var map = roleUndercoverMap();
+    var draws = loadRoleDraw();
+
+    function usedInOtherRound(roleId, roundIdx) {
+      for (var i = 0; i < rules.rounds.length; i++) {
+        if (i !== roundIdx && rules.rounds[i].roles.indexOf(roleId) !== -1) return i + 1;
+      }
+      return 0;
+    }
+    var roundsHtml = rules.rounds.map(function (r, i) {
+      var picked = r.roles.filter(function (id) { return cardById[id]; });
+      var chips = cards.map(function (c) {
+        var on = picked.indexOf(c.id) !== -1;
+        var other = on ? 0 : usedInOtherRound(c.id, i);
+        return '<button type="button" class="rr-role-chip' + (on ? ' is-on' : '') + (other ? ' is-used' : '') + '" data-role="' + esc(c.id) + '" title="'
+          + (other ? ('该角色已配置在第 ' + other + ' 轮') : ('选择角色 ' + esc(c.code || c.id))) + '">' + esc(c.code || c.id) + '</button>';
+      }).join('');
+      var miss = Math.max(0, r.count - picked.length);
+      return '<div class="rr-round" data-i="' + i + '">'
+        + '<div class="rr-round-head">'
+        + '  <span class="wr-round-no">第 ' + (i + 1) + ' 轮</span>'
+        + '  <label class="wr-round-field">卧底数量<input type="number" class="js-rr-count num-input" min="1" max="' + cards.length + '" step="1" value="' + r.count + '"></label>'
+        + '  <label class="wr-round-field">卧底类型<select class="js-rr-type num-input">'
+        + '    <option value="love"' + (r.type === 'love' ? ' selected' : '') + '>💗 恋爱咖</option>'
+        + '    <option value="royal"' + (r.type === 'royal' ? ' selected' : '') + '>👑 皇族</option>'
+        + '  </select></label>'
+        + '  <span class="rr-picked">已选 ' + picked.length + ' / ' + r.count + '</span>'
+        + '  <button type="button" class="mini-btn js-rr-del" title="删除这一轮">✕</button>'
+        + '</div>'
+        + '<div class="rr-roles">' + chips + '</div>'
+        + (miss ? '<div class="rr-warn">还需要勾选 ' + miss + ' 个卧底角色</div>' : '')
+        + '</div>';
+    }).join('');
+
+    var loveRoles = [], royalRoles = [];
+    cards.forEach(function (c) {
+      if (map[c.id] === 'love') loveRoles.push(c.code || c.id);
+      else if (map[c.id] === 'royal') royalRoles.push(c.code || c.id);
+    });
+    var drawnValid = flat.filter(function (p) { return draws.assignments[p.id]; });
+    var drawnHtml = drawnValid.map(function (p) {
+      var a = draws.assignments[p.id];
+      var role = cardById[a.roleId];
+      var badge = !role ? '（角色已删除）' : (map[role.id] === 'royal' ? ' 👑 皇族' : (map[role.id] === 'love' ? ' 💗 恋爱咖' : ''));
+      return '<span class="wr-drawn-item">' + esc(p.name) + ' → ' + (role ? esc(role.code || role.id) : '?') + badge + '</span>';
+    }).join('');
+    var targetDraws = Math.min(cards.length, flat.length || cards.length);
+
+    return ''
+      + '<div class="wr-block rr-block">'
+      + '  <div class="wr-block-title">角色抽取 · 卧底设定 <span>（每轮配置：要抽出几个卧底、卧底类型（恋爱咖 / 皇族）、对应哪些卧底角色 A–J）</span></div>'
+      + '  <div class="rr-rounds">' + roundsHtml + '</div>'
+      + '  <button type="button" class="btn btn--ghost btn--sm js-rr-addround">＋ 添加一轮</button>'
+      + '</div>'
+      + '<div class="wr-block">'
+      + '  <div class="wr-block-title">卧底汇总 <span>（根据上面每轮所选角色自动汇总）</span></div>'
+      + '  <div class="rr-summary">'
+      + '    <div class="rr-sum-item"><b>共 ' + rules.rounds.length + ' 轮</b> · 合计卧底 <b>' + (loveRoles.length + royalRoles.length) + '</b> 人</div>'
+      + '    <div class="rr-sum-item">💗 恋爱咖角色：' + (loveRoles.length ? loveRoles.join('、') : '<span class="wr-empty">未配置</span>') + '</div>'
+      + '    <div class="rr-sum-item">👑 皇族角色：' + (royalRoles.length ? royalRoles.join('、') : '<span class="wr-empty">未配置</span>') + '</div>'
+      + '  </div>'
+      + '</div>'
+      + '<div class="wr-drawn">已抽角色：<b>' + drawnValid.length + ' / ' + targetDraws + '</b> 人'
+      + '  <button type="button" class="btn btn--ghost btn--sm js-rr-reset-draw">重置已抽角色</button></div>'
+      + (drawnHtml ? '<div class="wr-drawn-list">' + drawnHtml + '</div>' : '<div class="wr-empty">还没有玩家抽角色</div>');
+  }
+
   function buildTitlesSectionHtml() {
     var modRows = MODULE_ORDER_FOR_TITLES.map(function (k) {
       return '<label class="mgr-title-field">'
@@ -995,10 +1201,19 @@
       + '    <button type="button" class="btn btn--ghost btn--sm js-reveal-rules">展开规则设定</button>'
       + '  </div>'
       + '  <div id="spy-rules-body" hidden></div>'
+      + '  <div id="spy-role-rules-body" hidden></div>'
       + '</div>'
       + '<div class="mgr-section">'
       + '  <div class="mgr-section-head">'
       + '    <span class="mgr-section-num">3</span>'
+      + '    <h4 class="mgr-section-title">角色信息配置</h4>'
+      + '    <span class="mgr-section-sub">玩家抽到的角色卡文案（默认 A–J，可增删改）</span>'
+      + '  </div>'
+      + '  <div id="spy-role-cfg-body"></div>'
+      + '</div>'
+      + '<div class="mgr-section">'
+      + '  <div class="mgr-section-head">'
+      + '    <span class="mgr-section-num">4</span>'
       + '    <h4 class="mgr-section-title">卧底任务卡片</h4>'
       + '    <span class="mgr-section-sub">点一次复制全部卧底卡片链接（每条一行，分别发给对应卧底）</span>'
       + '  </div>'
@@ -1036,9 +1251,9 @@
     var revealRulesBtn = ov.querySelector('.js-reveal-rules');
     if (revealRulesBtn) {
       revealRulesBtn.addEventListener('click', function () {
-        if (rulesBody) rulesBody.hidden = false;
+        if (roleRulesBody) roleRulesBody.hidden = false;
         if (rulesGate) rulesGate.style.display = 'none';
-        refreshRulesBody();
+        refreshRoleRulesBody();
         playSfx('switch');
       });
     }
@@ -1172,6 +1387,153 @@
           spyState.rules.caught = {};
           spyState.rules.roundIdx = 0;
           saveSpy(); playSfx('switch'); refreshRulesBody(); flashTip('已重置抽卧底记录');
+          return;
+        }
+      });
+    }
+
+    /* ---- 新：角色抽取规则（旧抽奖规则保留但已下线，只在代码里保留） ---- */
+    var roleRulesBody = ov.querySelector('#spy-role-rules-body');
+    function refreshRoleRulesBody() {
+      if (!roleRulesBody) return;
+      roleRulesBody.innerHTML = buildRoleRulesHtml();
+    }
+    if (roleRulesBody && !roleRulesBody.hidden) refreshRoleRulesBody();
+    if (roleRulesBody) {
+      roleRulesBody.addEventListener('change', function (e) {
+        var rules = loadRoleRules();
+        if (e.target.classList.contains('js-rr-count')) {
+          var row = e.target.closest('.rr-round'); if (!row) return;
+          var ri = Number(row.getAttribute('data-i'));
+          var r = rules.rounds[ri]; if (!r) return;
+          var cards = loadRoleCards();
+          var v = parseInt(e.target.value, 10);
+          if (isNaN(v) || v < 1) v = 1;
+          if (v > cards.length) v = cards.length;
+          if (v < 1) v = 1;
+          r.count = v;
+          if (r.roles.length > v) r.roles = r.roles.slice(0, v);
+          saveRoleRules(rules); playSfx('switch'); refreshRoleRulesBody();
+          return;
+        }
+        if (e.target.classList.contains('js-rr-type')) {
+          var rowT = e.target.closest('.rr-round'); if (!rowT) return;
+          var rix = Number(rowT.getAttribute('data-i'));
+          var rt = rules.rounds[rix]; if (!rt) return;
+          rt.type = e.target.value === 'royal' ? 'royal' : 'love';
+          saveRoleRules(rules); playSfx('switch'); refreshRoleRulesBody();
+          return;
+        }
+      });
+      roleRulesBody.addEventListener('click', function (e) {
+        var rules = loadRoleRules();
+        if (e.target.closest('.js-rr-addround')) {
+          rules.rounds.push({ count: 1, type: 'love', roles: [] });
+          saveRoleRules(rules); playSfx('switch'); refreshRoleRulesBody();
+          return;
+        }
+        var delRound = e.target.closest('.js-rr-del');
+        if (delRound) {
+          if (rules.rounds.length > 1) {
+            var dri = Number(delRound.closest('.rr-round').getAttribute('data-i'));
+            rules.rounds.splice(dri, 1);
+          } else {
+            flashTip('至少保留一轮');
+          }
+          saveRoleRules(rules); playSfx('switch'); refreshRoleRulesBody();
+          return;
+        }
+        var chip = e.target.closest('.rr-role-chip');
+        if (chip) {
+          var rowC = chip.closest('.rr-round'); if (!rowC) return;
+          var ci = Number(rowC.getAttribute('data-i'));
+          var rc = rules.rounds[ci]; if (!rc) return;
+          var rid = chip.getAttribute('data-role');
+          var pos = rc.roles.indexOf(rid);
+          if (pos !== -1) {
+            rc.roles.splice(pos, 1);
+          } else {
+            var other = 0;
+            for (var oi = 0; oi < rules.rounds.length; oi++) {
+              if (oi !== ci && rules.rounds[oi].roles.indexOf(rid) !== -1) { other = oi + 1; break; }
+            }
+            if (other) { flashTip('该角色已配置在第 ' + other + ' 轮'); return; }
+            if (rc.roles.length >= rc.count) { flashTip('本轮卧底数量为 ' + rc.count + '，请先调整数量再选择更多角色'); return; }
+            rc.roles.push(rid);
+          }
+          saveRoleRules(rules); playSfx('switch'); refreshRoleRulesBody();
+          return;
+        }
+        if (e.target.closest('.js-rr-reset-draw')) {
+          saveRoleDraw({ assignments: {} });
+          playSfx('switch'); refreshRoleRulesBody(); flashTip('已重置所有已抽角色');
+          return;
+        }
+      });
+    }
+
+    /* ---- 新：角色信息配置（可增删改） ---- */
+    var roleCfgBody = ov.querySelector('#spy-role-cfg-body');
+    function refreshRoleCfgBody() {
+      if (!roleCfgBody) return;
+      roleCfgBody.innerHTML = buildRoleConfigHtml();
+    }
+    refreshRoleCfgBody();
+    if (roleCfgBody) {
+      roleCfgBody.addEventListener('input', function (e) {
+        var row = e.target.closest('.rc-row'); if (!row) return;
+        var id = row.getAttribute('data-id');
+        var cards = loadRoleCards();
+        var card = null;
+        for (var i = 0; i < cards.length; i++) if (cards[i].id === id) { card = cards[i]; break; }
+        if (!card) return;
+        if (e.target.classList.contains('js-role-text')) card.text = e.target.value;
+        else if (e.target.classList.contains('js-role-code')) card.code = e.target.value;
+        saveRoleCards(cards);
+      });
+      roleCfgBody.addEventListener('change', function (e) {
+        if (e.target.classList.contains('js-role-code') && roleRulesBody && !roleRulesBody.hidden) refreshRoleRulesBody();
+      });
+      roleCfgBody.addEventListener('click', function (e) {
+        if (e.target.closest('.js-role-add')) {
+          var cards = loadRoleCards();
+          var codes = {};
+          cards.forEach(function (c) { codes[String(c.code || '').toUpperCase()] = true; });
+          var alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+          var code = '';
+          for (var ai = 0; ai < alphabet.length; ai++) if (!codes[alphabet[ai]]) { code = alphabet[ai]; break; }
+          if (!code) code = '角' + (cards.length + 1);
+          var newId = 'role-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 1000);
+          cards.push({ id: newId, code: code, text: '' });
+          saveRoleCards(cards);
+          playSfx('switch');
+          refreshRoleCfgBody();
+          if (roleRulesBody && !roleRulesBody.hidden) refreshRoleRulesBody();
+          return;
+        }
+        var delBtn = e.target.closest('.js-role-del');
+        if (delBtn) {
+          var row = delBtn.closest('.rc-row'); if (!row) return;
+          var idDel = row.getAttribute('data-id');
+          var cards2 = loadRoleCards();
+          var next = cards2.filter(function (c) { return c.id !== idDel; });
+          if (!next.length) { flashTip('至少保留一个角色'); return; }
+          saveRoleCards(next);
+          var rules2 = loadRoleRules();
+          rules2.rounds.forEach(function (r) {
+            r.roles = r.roles.filter(function (rid) { return rid !== idDel; });
+            if (r.count > next.length) r.count = next.length;
+            if (r.count < 1) r.count = 1;
+          });
+          saveRoleRules(rules2);
+          var st = loadRoleDraw();
+          Object.keys(st.assignments).forEach(function (pid) {
+            if (st.assignments[pid] && st.assignments[pid].roleId === idDel) delete st.assignments[pid];
+          });
+          saveRoleDraw(st);
+          playSfx('switch');
+          refreshRoleCfgBody();
+          if (roleRulesBody && !roleRulesBody.hidden) refreshRoleRulesBody();
           return;
         }
       });
@@ -1700,6 +2062,237 @@
   }
 
   /* ============================================================
+     抽角色大转盘（新逻辑：每位玩家单独抽一张角色卡，共 10 次）
+     ============================================================ */
+  var roleWheelOverlay = null;
+  var roleWheelRotation = 0;
+  var roleWheelBusy = false;
+
+  function RoleWheelIsOpen() { return !!roleWheelOverlay && !roleWheelOverlay.hidden; }
+
+  function RoleWheelClose() {
+    if (!roleWheelOverlay) return;
+    var ov = roleWheelOverlay;
+    ov.classList.remove('is-open');
+    setTimeout(function () {
+      ov.hidden = true;
+      if (roleWheelOverlay === ov) { roleWheelOverlay = null; ov.remove(); }
+    }, 180);
+  }
+
+  function RoleWheelOpen() {
+    if (roleWheelOverlay) { roleWheelOverlay.remove(); roleWheelOverlay = null; }
+    roleWheelRotation = 0; roleWheelBusy = false;
+
+    var ov = document.createElement('div');
+    ov.className = 'wheel-overlay';
+    ov.hidden = true;
+    ov.innerHTML =
+      '<div class="wheel-card rw-card">'
+      + '<button type="button" class="wheel-close js-rw-close" aria-label="隐藏转盘">✕ 隐藏</button>'
+      + '<h3 class="wheel-title">🎭 抽角色 · 命运之轮</h3>'
+      + '<div class="rw-player-row">'
+      + '  <label class="rw-player-label">本轮抽取玩家 <select class="rw-player-select js-rw-player" id="rw-player"></select></label>'
+      + '  <span class="rw-progress" id="rw-progress"></span>'
+      + '</div>'
+      + '<div class="wheel-stage" id="rw-stage">'
+      + '  <div class="wheel-glow" aria-hidden="true"></div>'
+      + '  <div class="wheel-pointer" aria-hidden="true"></div>'
+      + '  <div class="wheel-disc" id="rw-disc"></div>'
+      + '  <div class="wheel-hub" aria-hidden="true"><span>角色</span></div>'
+      + '</div>'
+      + '<div class="wheel-result" id="rw-result"></div>'
+      + '<div class="wheel-controls">'
+      + '  <button type="button" class="btn btn--lottery wheel-spin" id="rw-spin">🎲 转动命运之轮</button>'
+      + '</div>'
+      + '<p class="wheel-note">每位玩家单独抽取一次；抽过的角色不会重复出现，角色卡直接发给对应玩家。</p>'
+      + '</div>';
+    document.body.appendChild(ov);
+    roleWheelOverlay = ov;
+
+    var disc = ov.querySelector('#rw-disc');
+    var stage = ov.querySelector('#rw-stage');
+    var resultEl = ov.querySelector('#rw-result');
+    var spinBtn = ov.querySelector('#rw-spin');
+    var playerSel = ov.querySelector('#rw-player');
+    var progressEl = ov.querySelector('#rw-progress');
+
+    function updatePlayerOptions() {
+      var flat = allPlayersFlat();
+      var st = loadRoleDraw();
+      var prev = playerSel.value;
+      var pending = flat.filter(function (p) { return !st.assignments[p.id]; });
+      playerSel.innerHTML = pending.length
+        ? pending.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc((p.team === 0 ? 'A·' : 'B·') + p.name) + '</option>'; }).join('')
+        : '<option value="">（所有玩家都已抽完）</option>';
+      if (prev) {
+        for (var i = 0; i < playerSel.options.length; i++) {
+          if (playerSel.options[i].value === prev) { playerSel.value = prev; break; }
+        }
+      }
+      playerSel.disabled = pending.length === 0 || roleWheelBusy;
+      return pending;
+    }
+
+    function paintWheel() {
+      var roleList = loadRoleCards();
+      var st = loadRoleDraw();
+      var used = {};
+      Object.keys(st.assignments).forEach(function (pid) {
+        var a = st.assignments[pid];
+        if (a && a.roleId) used[a.roleId] = true;
+      });
+      var remaining = roleList.filter(function (r) { return !used[r.id]; });
+      var flat = allPlayersFlat();
+      var pending = flat.filter(function (p) { return !st.assignments[p.id]; });
+      var target = Math.min(roleList.length, flat.length || roleList.length);
+      var drawnCount = flat.filter(function (p) { return st.assignments[p.id]; }).length;
+      if (progressEl) progressEl.textContent = '已抽 ' + drawnCount + ' / ' + target;
+
+      if (!roleList.length) {
+        disc.innerHTML = '<div class="wheel-empty">还没有配置角色<br><span>请到管理台「角色信息配置」添加角色</span></div>';
+        disc.style.background = 'var(--surface-alt)';
+        spinBtn.disabled = true;
+        return null;
+      }
+      if (!remaining.length) {
+        disc.innerHTML = '<div class="wheel-empty">全部角色都抽完啦 🎉<br><span>共 ' + roleList.length + ' 个角色已分配</span></div>';
+        disc.style.background = 'var(--surface-alt)';
+        spinBtn.disabled = true;
+        return null;
+      }
+      if (!pending.length) {
+        disc.innerHTML = '<div class="wheel-empty">所有玩家都抽过角色啦 🎉<br><span>如需重抽，请到管理台「规则设定 → 重置已抽角色」</span></div>';
+        disc.style.background = 'var(--surface-alt)';
+        spinBtn.disabled = true;
+        return null;
+      }
+
+      var n = remaining.length;
+      var seg = 360 / n;
+      var stops = [];
+      for (var i = 0; i < n; i++) {
+        var c = WHEEL_COLORS[i % WHEEL_COLORS.length];
+        var e0 = i * seg, e1 = (i + 1) * seg;
+        stops.push(c + ' ' + e0 + 'deg ' + e1 + 'deg');
+        stops.push('rgba(15,10,30,0.55) ' + e1 + 'deg ' + (e1 + 0.7) + 'deg');
+      }
+      disc.style.background = 'conic-gradient(from 0deg, ' + stops.join(', ') + ')';
+
+      var labelsHtml = '';
+      var radiusPx = Math.max(66, Math.round((disc.offsetWidth || 360) * 0.32));
+      remaining.forEach(function (r, i) {
+        var angle = i * seg + seg / 2;
+        labelsHtml += '<span class="wheel-label" style="transform:translate(-50%,-50%) rotate(' + angle + 'deg) translateY(-' + radiusPx + 'px) rotate(' + (-angle) + 'deg)">'
+          + '<b class="wl-num rw-code">' + esc(r.code || r.id) + '</b></span>';
+      });
+      var labelWrap = document.createElement('div');
+      labelWrap.className = 'wheel-labels';
+      labelWrap.innerHTML = labelsHtml;
+      var oldL = disc.querySelector('.wheel-labels');
+      if (oldL) oldL.remove();
+      disc.appendChild(labelWrap);
+      spinBtn.disabled = roleWheelBusy;
+      return { seg: seg, n: n, remaining: remaining, flat: flat, pending: pending };
+    }
+
+    function renderRoleCard(player, role, under) {
+      var badge = '';
+      if (under === 'royal') badge = '<div class="rw-card-secret rw-card-secret--royal">👑 你的隐藏身份：皇族</div>';
+      else if (under === 'love') badge = '<div class="rw-card-secret rw-card-secret--love">💗 你的隐藏身份：恋爱咖</div>';
+      resultEl.className = 'wheel-result is-win rw-role-result';
+      resultEl.innerHTML = '<div class="rw-role-card">'
+        + '<div class="rw-role-card-top"><span class="rw-role-card-label">角色卡片</span><span class="rw-role-card-to">致 <b>' + esc(player.name) + '</b></span></div>'
+        + '<div class="rw-role-card-code">' + esc(role.code || role.id) + '</div>'
+        + '<div class="rw-role-card-text">' + esc(role.text || '') + '</div>'
+        + badge
+        + (badge ? '<div class="rw-role-card-hint">请悄悄收好你的身份，别被发现</div>' : '')
+        + '<div class="rw-role-card-actions"><button type="button" class="btn btn--ghost btn--sm js-rw-copy">📋 复制卡片</button></div>'
+        + '</div>';
+      var copyBtn = resultEl.querySelector('.js-rw-copy');
+      if (copyBtn) copyBtn.addEventListener('click', function () {
+        var text = '【角色卡片】' + player.name + '\n角色 ' + (role.code || role.id) + '\n' + (role.text || '')
+          + (under === 'royal' ? '\n隐藏身份：👑 皇族' : (under === 'love' ? '\n隐藏身份：💗 恋爱咖' : ''));
+        copyText(text);
+        playSfx('switch');
+        copyBtn.textContent = '✅ 已复制';
+        setTimeout(function () { if (copyBtn) copyBtn.textContent = '📋 复制卡片'; }, 1400);
+      });
+    }
+
+    function doSpin() {
+      if (roleWheelBusy) return;
+      var meta = paintWheel();
+      if (!meta) return;
+      var playerId = playerSel.value;
+      var player = null;
+      for (var pi = 0; pi < meta.flat.length; pi++) {
+        if (meta.flat[pi].id === playerId) { player = meta.flat[pi]; break; }
+      }
+      if (!player) {
+        resultEl.className = 'wheel-result is-win';
+        resultEl.innerHTML = '<span class="wr-win-tip">请先选择要抽取的玩家</span>';
+        return;
+      }
+      var winnerIdx = Math.floor(Math.random() * meta.remaining.length);
+      var winner = meta.remaining[winnerIdx];
+
+      roleWheelBusy = true;
+      spinBtn.disabled = true;
+      playerSel.disabled = true;
+      resultEl.textContent = '';
+      resultEl.className = 'wheel-result is-turning';
+      stage.classList.add('is-spinning');
+
+      var seg = meta.seg;
+      var center = winnerIdx * seg + seg / 2;
+      var jitter = (Math.random() - 0.5) * seg * 0.6;
+      var targetMod = (360 - center + jitter) % 360;
+      if (targetMod < 0) targetMod += 360;
+      var base = roleWheelRotation;
+      var turns = 8;
+      var finalRot = base - (base % 360) + turns * 360 + targetMod;
+      roleWheelRotation = finalRot;
+      disc.style.transition = 'transform 5.4s cubic-bezier(.1,.62,.08,1)';
+      disc.style.transform = 'rotate(' + finalRot + 'deg)';
+      playSfx('tick');
+      var tk = 0;
+      var tickTimer = setInterval(function () { tk++; if (tk % 3 === 0) playSfx('tick'); }, 260);
+
+      setTimeout(function () {
+        clearInterval(tickTimer);
+        stage.classList.remove('is-spinning');
+        roleWheelBusy = false;
+        var st = loadRoleDraw();
+        st.assignments[player.id] = { roleId: winner.id, at: Date.now() };
+        saveRoleDraw(st);
+        updatePlayerOptions();
+        paintWheel();
+        var under = roleUndercoverMap()[winner.id];
+        renderRoleCard(player, winner, under);
+        playSfx('reveal');
+        if (window.App && App.confetti) { try { App.confetti(); } catch (e) {} }
+      }, 5600);
+    }
+
+    updatePlayerOptions();
+    paintWheel();
+    spinBtn.addEventListener('click', doSpin);
+    ov.querySelector('.js-rw-close').addEventListener('click', function () { playSfx('switch'); RoleWheelClose(); });
+    ov.addEventListener('click', function (e) { if (e.target === ov) RoleWheelClose(); });
+
+    ov.hidden = false;
+    void ov.offsetWidth;
+    ov.classList.add('is-open');
+  }
+
+  /* 展示/隐藏抽角色转盘 */
+  function toggleRoleWheel() {
+    if (RoleWheelIsOpen()) { RoleWheelClose(); return; }
+    RoleWheelOpen();
+  }
+
+  /* ============================================================
      聚会流程单 · 首页弹窗（内嵌 party-flow.html，可切换风格/配置）
      ============================================================ */
   var flowOverlay = null;
@@ -2143,6 +2736,11 @@
       if (wtab && !wtab.dataset.bound) {
         wtab.dataset.bound = '1';
         wtab.addEventListener('click', function () { playSfx('switch'); toggleSpyWheel(); });
+      }
+      var rwtab = document.getElementById('spy-role-wheel-tab');
+      if (rwtab && !rwtab.dataset.bound) {
+        rwtab.dataset.bound = '1';
+        rwtab.addEventListener('click', function () { playSfx('switch'); toggleRoleWheel(); });
       }
       var mtab = document.getElementById('spy-mission-tab');
       if (mtab && !mtab.dataset.bound) {

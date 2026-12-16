@@ -19,7 +19,7 @@
 </script>
 <link rel="stylesheet" href="css/themes.css?v=20261212f">
 <link rel="preload" as="image" href="assets/celeb/sprite.webp">
-  <link rel="stylesheet" href="css/style.css?v=20261221a">
+  <link rel="stylesheet" href="css/style.css?v=20261221b">
 </head>
 <body>
 
@@ -167,7 +167,7 @@
 </button>
 
 <!-- 抽卧底大转盘入口（默认隐藏，点击需密码才展示） -->
-<button type="button" class="spy-manage-tab spy-wheel-tab" id="spy-wheel-tab" title="抽卧底大转盘（需输入密码展示）" aria-label="打开抽卧底大转盘">
+<button type="button" class="spy-manage-tab spy-wheel-tab" id="spy-wheel-tab" title="抽卧底大转盘（已下线）" aria-label="抽卧底大转盘（已下线）" hidden>
   <span class="spy-manage-tab-ico" aria-hidden="true">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
       <circle cx="12" cy="12" r="8.5"/>
@@ -176,6 +176,18 @@
     </svg>
   </span>
   <span class="spy-manage-tab-label">抽卧底</span>
+</button>
+
+<!-- 抽角色大转盘入口（新：每位玩家单独抽一张角色卡；原抽卧底转盘按钮已下线） -->
+<button type="button" class="spy-manage-tab spy-role-wheel-tab" id="spy-role-wheel-tab" title="抽角色大转盘（每位玩家单独抽角色卡）" aria-label="打开抽角色大转盘">
+  <span class="spy-manage-tab-ico" aria-hidden="true">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="8.5"/>
+      <path d="M12 3.5v8.5M12 12l5.6 3.2M12 12L6.4 15.2M12 12l2.6 8"/>
+      <circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/>
+    </svg>
+  </span>
+  <span class="spy-manage-tab-label">抽角色</span>
 </button>
 
 <!-- 积分快调入口（左侧下方，弹出队伍加减分弹窗，不跳转模块） -->
@@ -557,7 +569,7 @@
 <script src="js/game-speeddraw.js?v=20261217a"></script>
 <script src="js/game-korean.js?v=20261217a"></script>
 <script src="js/game-minigame.js?v=20261221a"></script>
-<script src="js/extras.js?v=20261219b"></script>
+<script src="js/extras.js?v=20261221a"></script>
 <script src="js/app.js?v=20261219a"></script>
 <script>
 /* 字体延迟到页面加载完成后注入：首屏用系统字体，避免 Google Fonts 阻塞导致刷新卡顿 */

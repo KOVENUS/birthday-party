@@ -5863,3 +5863,49 @@ section.card[data-key="minigame"] .card-head .head-edit-btn,
 section.card[data-key^="minigame__"] .card-head .head-edit-btn { margin-left: 0; }
 section.card[data-key="minigame"] .card-head,
 section.card[data-key^="minigame__"] .card-head { flex-wrap: wrap; row-gap: 8px; }
+
+/* ===== 抽角色转盘 + 新卧底规则 + 角色信息配置 ===== */
+#spy-wheel-tab { display: none !important; }
+#spy-role-wheel-tab { bottom: 108px; }
+.rr-round { border: 1.5px solid var(--line-soft); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; background: var(--surface-sub); }
+.rr-round-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.rr-round-head .wr-round-field { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: var(--ink); }
+.rr-round-head .num-input { width: 58px; padding: 5px 6px; font-size: 13px; }
+.rr-round-head select.num-input { width: auto; }
+.rr-picked { font-size: 12px; font-weight: 800; color: var(--muted); }
+.rr-round-head .js-rr-del { margin-left: auto; }
+.rr-roles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.rr-role-chip { border: 1.5px solid var(--line-soft); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 900; min-width: 34px; padding: 4px 8px; border-radius: 9px; cursor: pointer; transition: background-color .15s, color .15s, box-shadow .15s; }
+.rr-role-chip:hover { border-color: var(--primary); }
+.rr-role-chip.is-on { background: var(--accent); color: var(--accent-ink); border-color: var(--card-border); box-shadow: 0 2px 0 rgba(0, 0, 0, .15); }
+html[data-theme="pop"] .rr-role-chip.is-on { background: #FFD13B; color: #231942; border: 2px solid #231942; box-shadow: 2px 2px 0 #231942; }
+.rr-role-chip.is-used { opacity: .45; }
+.rr-warn { margin-top: 6px; font-size: 12px; font-weight: 800; color: #C0304A; }
+.rr-summary { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 700; color: var(--ink); }
+.rr-sum-item b { font-weight: 900; }
+
+.rc-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.rc-row { display: flex; align-items: flex-start; gap: 8px; }
+.rc-code { width: 48px; flex: none; text-align: center; padding: 7px 4px; border-radius: 10px; border: 1.5px solid var(--line-soft); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 14px; font-weight: 900; box-sizing: border-box; }
+.rc-text { flex: 1 1 auto; min-width: 0; min-height: 42px; padding: 7px 9px; border-radius: 10px; border: 1.5px solid var(--line-soft); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 700; line-height: 1.5; resize: vertical; box-sizing: border-box; }
+.rc-code:focus, .rc-text:focus { outline: none; border-color: var(--primary); }
+.rc-row .js-role-del { flex: none; }
+.rc-hint { font-size: 12px; font-weight: 700; color: var(--muted); margin-top: 8px; }
+
+.rw-player-row { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin: -4px 0 10px; }
+.rw-player-label { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 900; color: var(--ink); }
+.rw-player-select { width: auto; min-width: 110px; max-width: 220px; padding: 6px 8px; border-radius: 10px; border: 1.5px solid var(--line-soft); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 13px; font-weight: 800; box-sizing: border-box; }
+.rw-progress { font-size: 12px; font-weight: 900; color: var(--muted); background: var(--surface-alt); border: 1.5px solid var(--line-soft); border-radius: 999px; padding: 3px 10px; }
+.rw-code { font-size: 17px !important; }
+.rw-role-result { display: block; text-align: left; }
+.rw-role-card { border: 2px solid var(--card-border); border-radius: 16px; background: var(--surface-sub); padding: 12px 14px; margin: 4px 0 6px; text-align: center; }
+html[data-theme="pop"] .rw-role-card { border: 2.5px solid #231942; background: #FFF8E8; box-shadow: 3px 3px 0 #231942; }
+.rw-role-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12px; font-weight: 800; color: var(--muted); margin-bottom: 6px; }
+.rw-role-card-to b { color: var(--primary); font-weight: 900; }
+.rw-role-card-code { font-family: var(--font-display); font-size: 34px; font-weight: 900; line-height: 1.05; color: var(--primary); margin-bottom: 6px; }
+.rw-role-card-text { font-size: 14px; font-weight: 700; color: var(--ink); line-height: 1.7; text-align: left; white-space: pre-wrap; }
+.rw-card-secret { margin-top: 10px; display: inline-block; font-size: 14px; font-weight: 900; padding: 6px 12px; border-radius: 10px; border: 1.5px solid currentColor; }
+.rw-card-secret--love { color: #C0304A; background: #FFE1E4; }
+.rw-card-secret--royal { color: #8A6100; background: #FFF1BF; }
+.rw-role-card-hint { margin-top: 6px; font-size: 12px; font-weight: 700; color: var(--muted); }
+.rw-role-card-actions { margin-top: 10px; display: flex; justify-content: center; gap: 8px; }
