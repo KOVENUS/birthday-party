@@ -5753,3 +5753,77 @@ html[data-theme="bakery"] .pz-focus-frag.is-selected .piece-outline { stroke: #E
   .pz-focus-frag { width: 70px; height: 70px; }
   .pz-piles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ===== 拼图控制区收拢成规整分组卡片 ===== */
+.pz-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  border-radius: 16px;
+  border: 1.5px solid var(--line-soft);
+  background: var(--surface-sub);
+}
+html[data-theme="pop"] .pz-controls { border: 2px solid #231942; background: #FFFBF2; }
+html[data-theme="neon"] .pz-controls { background: rgba(22, 18, 48, .55); border-color: rgba(157, 107, 255, .35); }
+.pz-status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 10px;
+  border-bottom: 1.5px dashed var(--line-soft);
+}
+.pz-group-inline { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.pz-action-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+}
+.pz-action-card {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 1.5px solid var(--line-soft);
+  background: var(--surface);
+  min-width: 0;
+}
+html[data-theme="pop"] .pz-action-card { border: 2px solid #231942; background: #FFFFFF; }
+html[data-theme="neon"] .pz-action-card { background: rgba(14, 12, 36, .72); border-color: rgba(0, 229, 255, .28); }
+.pz-card-tag {
+  flex: none;
+  font-size: 12px;
+  font-weight: 900;
+  color: var(--muted);
+  padding: 3px 8px;
+  border-radius: 8px;
+  background: var(--surface-alt);
+  white-space: nowrap;
+}
+.pz-action-card .pz-tabs { flex: none; padding: 2px; }
+.pz-action-card .pz-tab { padding: 4px 10px; font-size: 12px; }
+.pz-action-card .pz-select.num-input {
+  flex: 1 1 88px;
+  width: auto;
+  min-width: 78px;
+  max-width: none;
+  height: 34px;
+  padding: 4px 8px;
+  font-size: 13px;
+}
+.pz-action-card .pz-main-btn {
+  flex: none;
+  height: 34px;
+  padding: 0 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+@media (max-width: 820px) {
+  .pz-action-row { grid-template-columns: 1fr; }
+  .pz-action-card { flex-wrap: wrap; }
+}
