@@ -535,7 +535,7 @@
     gachaOverlay = ov;
     return ov;
   }
-  function showGachaModal(targets, pieceIdx, onDone) {
+  function showGachaModal(targets, pieceIdx, onDone, opts) {
     var ov = ensureGachaStage();
     clearGachaTimers();
     var teamBadge = ov.querySelector('#gacha-stage-team');
@@ -586,7 +586,9 @@
       revWrap.hidden = false;
       holder.innerHTML = '';
       holder.appendChild(makeBackPieceSvg(pieceIdx, 'gacha-piece-svg'));
-      caption.textContent = '抽到一块拼图碎片（背面）！点击下方按钮放入 TA 的碎片堆';
+      caption.textContent = (opts && opts.mixed)
+        ? '全组已没有共同缺少的碎片，改为给还没集齐的成员各发一块自己缺少的新碎片！'
+        : '抽到一块拼图碎片（背面）！点击下方按钮放入 TA 的碎片堆';
       closeBtn.hidden = false;
       playSfx('reveal');
       if (window.App && App.confetti) App.confetti(38);
@@ -617,7 +619,7 @@
       f.className = 'pz-flying-frag';
       f.style.left = (ox - 32) + 'px';
       f.style.top = (oy - 32) + 'px';
-      f.appendChild(makeBackPieceSvg(pieceIdx));
+      f.appendChild(makeBackPieceSvg(tp.piece != null ? tp.piece : pieceIdx));
       layer.appendChild(f);
       requestAnimationFrame(function () {
         requestAnimationFrame(function () {
@@ -724,8 +726,15 @@
       });
       var common = [];
       for (var i = 0; i < TOTAL; i++) if (!union[i]) common.push(i);
-      if (!common.length) return { piece: null, reason: 'group-full' };
-      return { piece: common[Math.floor(Math.random() * common.length)], reason: '' };
+      if (common.length) return { piece: common[Math.floor(Math.random() * common.length)], reason: '' };
+      /* 全组没有共同缺少的碎片：退化为「每位还没集齐的成员各得一块自己缺少的新碎片」 */
+      var fallback = [];
+      targets.forEach(function (t) {
+        var missing = missingFor(t.id);
+        if (missing.length) fallback.push({ id: t.id, name: t.name, piece: missing[Math.floor(Math.random() * missing.length)] });
+      });
+      if (!fallback.length) return { piece: null, reason: 'group-complete' };
+      return { piece: null, perTarget: fallback, reason: 'group-fallback' };
     }
     var t = targets[0];
     if (!t) return { piece: null, reason: 'no-target' };
@@ -1001,33 +1010,39 @@
     var targets = getTargetPlayers();
     if (!targets.length) { showAlert('请先选择要发放的分组或玩家。', { title: '选择发放对象' }); return; }
     var pick = pickPieceForTargets(targets, modeValue);
-    if (pick.piece === null) {
+    if (!pick.perTarget && pick.piece === null) {
       if (pick.reason === 'solo-full') {
         showAlert('「' + targets[0].name + '」已经集齐 16 块碎片啦，换一位玩家或换种方式试试。', { title: '已集齐' });
       } else {
         var selOpt = els.target && els.target.options[els.target.selectedIndex];
         var tname = selOpt ? selOpt.textContent : '这个组';
-        showAlert('「' + tname + '」的成员已经覆盖了全部 16 种碎片，找不到全组都还没有的同一块碎片。请改用「个人」方式单独发放。', { title: '没有可用的新碎片' });
+        showAlert('「' + tname + '」全组都已经集齐 16 块碎片啦。', { title: '已集齐' });
       }
       return;
     }
-    var pieceIdx = pick.piece;
-    var targetSnapshot = targets.map(function (t) { return { id: t.id, name: t.name }; });
+    var plan;
+    if (pick.perTarget) {
+      plan = pick.perTarget;
+    } else {
+      plan = targets.map(function (t) { return { id: t.id, name: t.name, piece: pick.piece }; });
+    }
+    var firstPiece = plan[0].piece;
+    var mixed = plan.some(function (p) { return p.piece !== firstPiece; });
     busy = true;
     updateStats();
-    showGachaModal(targetSnapshot, pieceIdx, function () {
-      flyToPiles(targetSnapshot, pieceIdx, function () {
+    showGachaModal(plan, firstPiece, function () {
+      flyToPiles(plan, firstPiece, function () {
         state.chance = Math.max(0, state.chance - 1);
-        targetSnapshot.forEach(function (tp) {
+        plan.forEach(function (tp) {
           if (!Array.isArray(state.pools[tp.id])) state.pools[tp.id] = [];
-          if (state.pools[tp.id].indexOf(pieceIdx) === -1) state.pools[tp.id].push(pieceIdx);
+          if (state.pools[tp.id].indexOf(tp.piece) === -1) state.pools[tp.id].push(tp.piece);
         });
         saveState();
         busy = false;
         playSfx('snap');
         renderAll();
       });
-    });
+    }, { mixed: mixed });
   }
 
   /* ---------- 恢复 / 隐藏 ---------- */
