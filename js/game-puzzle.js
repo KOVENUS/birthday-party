@@ -75,8 +75,9 @@
           for (var i = 0; i < cnt; i++) {
             def.images.push(String(imgs[i] || ''));
             var lb = String(labs[i] || '').trim();
-            /* 旧默认名（及空名）迁移为新默认名；自定义名称保持不变 */
+            /* 旧默认名（及空名）迁移为新默认名；顺手纠正历史错字「像来」→「向来」 */
             if (!lb || lb === OLD_DEFAULT_LABEL) lb = DEFAULT_LABEL;
+            if (lb.indexOf('像来') !== -1) lb = lb.replace(/像来/g, '向来');
             def.labels.push(lb);
           }
         }

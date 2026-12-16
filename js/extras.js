@@ -90,7 +90,7 @@
   }
   /* 首次进入（从未保存过题库）时，用内置种子题目填充；旧版文字线索种子自动升级为图片题库 */
   var CELEB_VER_KEY = 'bday_celeb_seed_ver';
-  var CELEB_VER = 'sprite-v2';
+  var CELEB_VER = 'hires-v1';
   function seedCelebIfNeeded() {
     var seed = window.CELEB_SEED;
     if (!Array.isArray(seed) || !seed.length) return;
@@ -103,7 +103,7 @@
     var seedItems = seed.map(function (s, i) {
       return {
         id: 'seed' + i,
-        img: '',
+        img: String(s.img || ''),
         sprite: (typeof s.sprite === 'number') ? s.sprite : null,
         answer: String(s.answer || ''),
         hint: '',
@@ -461,6 +461,12 @@
       if (cTimerEls.limit) cTimerEls.limit.addEventListener('change', function () { cTimerReset(); });
       cTimerReset();
       celebRender();
+      /* 后台预加载全部题目图片（各副本共享浏览器缓存，加载一次后切换瞬时） */
+      setTimeout(function () {
+        for (var pi = 0; pi < cItems.length; pi++) {
+          if (cItems[pi] && cItems[pi].img) { var pre = new Image(); pre.src = cItems[pi].img; }
+        }
+      }, 0);
     }
   };
 
@@ -489,7 +495,7 @@
       celeb: '人物 QUIZ',
       speeddraw: '画图速记',
       korean: '韩语跟读',
-      puzzle: '可恶的皇族💢',
+      puzzle: '拼图猜皇族',
       players: '队伍与计分',
       leaderboard: '排行榜'
     }
@@ -526,8 +532,8 @@
     } catch (e) { /* 忽略 */ }
     /* 旧默认名迁移：把历史遗留默认名视为未改名，更新为最新默认名 */
     if (def.modules.logo === 'Logo 脑力挑战' || def.modules.logo === 'Logo 挑战') def.modules.logo = '真假Logo';
-    if (def.modules.puzzle === '拼图猜卧底' || def.modules.puzzle === '拼图猜皇族' || def.modules.puzzle === '拼图卧底') {
-      def.modules.puzzle = '可恶的皇族💢';
+    if (def.modules.puzzle === '拼图猜卧底' || def.modules.puzzle === '拼图卧底' || def.modules.puzzle === '可恶的皇族💢') {
+      def.modules.puzzle = '拼图猜皇族';
     }
     return def;
   }

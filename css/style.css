@@ -5614,3 +5614,12 @@ html[data-theme="neon"] .mg-item { background: rgba(22, 18, 48, .72); border-col
 .mg-cfg-row { display: flex; align-items: center; gap: 8px; }
 .mg-cfg-textarea { resize: vertical; min-height: 56px; line-height: 1.5; }
 .js-mg-add { align-self: flex-start; margin-top: 4px; }
+
+
+/* 人物 QUIZ：高清原比例图片 + 题面高度固定（切换题目不乱动） */
+.celeb-frame { height: 480px; min-height: 480px; box-sizing: border-box; }
+.celeb-img { width: auto; height: auto; max-width: 100%; max-height: 100%; object-fit: contain; }
+.celeb-sprite { width: auto; max-width: 100%; max-height: 100%; aspect-ratio: 1 / 1; }
+@media (max-width: 680px) {
+  .celeb-frame { height: 340px; min-height: 340px; }
+}

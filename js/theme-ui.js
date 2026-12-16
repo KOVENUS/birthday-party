@@ -23,7 +23,7 @@
     celeb: '人物 QUIZ',
     speeddraw: '画图速记',
     korean: '韩语跟读',
-    puzzle: '可恶的皇族💢',
+    puzzle: '拼图猜皇族',
     minigame: '小游戏',
     players: '队伍与计分',
     leaderboard: '排行榜'
