@@ -35,7 +35,7 @@
   var gachaOverlay = null;
   var gachaTimers = [];
   var busy = false;
-  var preview = null; /* { overlay, placed, pool, player } */
+  var focus = null; /* { playerId, playerName, pool, placed } */
 
   function playSfx(kind) {
     if (window.PartyUI && PartyUI.sound) PartyUI.sound.play(kind);
@@ -632,7 +632,20 @@
     });
   }
 
-  /* ---------- 状态 / 目标下拉 ---------- */
+  /* ---------- 状态 / 发放目标 / 玩家碎片堆 ---------- */
+  var modeValue = 'group';
+
+  function hashStr(x) {
+    var h = 0;
+    x = String(x == null ? '' : x);
+    for (var i = 0; i < x.length; i++) h = (h * 31 + x.charCodeAt(i)) % 100000;
+    return h;
+  }
+  function seeded(seed) {
+    var x = Math.sin(seed * 12.9898 + 78.233) * 43758.5453;
+    return x - Math.floor(x);
+  }
+
   function targetRestore(sel, prev) {
     if (!sel || !prev) return;
     for (var i = 0; i < sel.options.length; i++) {
@@ -642,14 +655,12 @@
   function fillSelects() {
     var players = allPlayers();
     var teams = getTeams();
-    if (els.mode && els.target) {
+    if (els.target) {
       var prevTarget = els.target.value;
-      var mode = els.mode.value === 'solo' ? 'solo' : 'group';
       var html = '';
-      if (mode === 'group') {
+      if (modeValue === 'group') {
         teams.forEach(function (t, ti) {
-          var n = (t && t.players) ? t.players.length : 0;
-          html += '<option value="team:' + ti + '">' + esc((t && t.name) || ('队伍' + (ti + 1))) + '（' + n + ' 人）</option>';
+          html += '<option value="team:' + ti + '">' + esc((t && t.name) || ('队伍' + (ti + 1))) + '</option>';
         });
       } else {
         players.forEach(function (p) {
@@ -666,20 +677,28 @@
       els.previewPlayer.innerHTML = ph || '<option value="">（暂无玩家）</option>';
       targetRestore(els.previewPlayer, prevP);
     }
+    if (els.modeTabs) {
+      var tabs = els.modeTabs.querySelectorAll('.pz-tab');
+      for (var i = 0; i < tabs.length; i++) {
+        var on = tabs[i].getAttribute('data-mode') === modeValue;
+        tabs[i].classList.toggle('is-active', on);
+        tabs[i].setAttribute('aria-selected', on ? 'true' : 'false');
+      }
+    }
   }
   function getTargetPlayers() {
-    if (!els.mode || !els.target) return [];
-    var mode = els.mode.value === 'solo' ? 'solo' : 'group';
-    var val = els.target.value;
+    var val = els.target ? els.target.value : '';
     if (!val) return [];
-    if (mode === 'group') {
+    if (modeValue === 'group') {
       var ti = parseInt(String(val).split(':')[1], 10);
       var t = getTeams()[ti];
       if (!t || !Array.isArray(t.players)) return [];
       return t.players.map(function (p) { return { id: p.id, name: p.name || '玩家' }; });
     }
     var players = allPlayers();
-    for (var i = 0; i < players.length; i++) if (players[i].id === val) return [{ id: players[i].id, name: players[i].name }];
+    for (var i = 0; i < players.length; i++) {
+      if (players[i].id === val) return [{ id: players[i].id, name: players[i].name }];
+    }
     return [];
   }
   function remainingPieces() {
@@ -689,28 +708,74 @@
     for (var i = 0; i < TOTAL; i++) if (!used[i]) out.push(i);
     return out;
   }
-  function previewPlacedCount() {
-    if (!preview) return 0;
+  function focusPlacedCount() {
+    if (!focus) return 0;
     var n = 0;
-    for (var k in preview.placed) if (preview.placed[k]) n++;
+    for (var k in focus.placed) if (focus.placed[k]) n++;
     return n;
   }
   function updateStats() {
     if (els.chances) els.chances.textContent = String(state.chance);
     if (els.drawn) els.drawn.textContent = String(state.drawn.length);
-    if (els.placed) els.placed.textContent = String(preview ? previewPlacedCount() : 0);
+    if (els.placed) els.placed.textContent = String(focus ? focusPlacedCount() : 0);
     if (els.hideBtn) els.hideBtn.textContent = state.hidden ? '显示拼图' : '隐藏拼图';
-    if (els.layout) els.layout.hidden = !!state.hidden;
+    if (els.layout) els.layout.hidden = !!state.hidden || !!focus;
+    if (els.focus) els.focus.hidden = !focus;
     if (els.hiddenTip) els.hiddenTip.hidden = !state.hidden;
     if (els.boardTitle) els.boardTitle.textContent = config.label || DEFAULT_LABEL;
-    if (els.mode) els.mode.disabled = !!state.hidden;
-    if (els.target) els.target.disabled = !!state.hidden;
-    if (els.previewPlayer) els.previewPlayer.disabled = !!state.hidden;
-    if (els.draw) {
-      var disabled = !!state.hidden || busy || state.chance <= 0 || remainingPieces().length === 0 || getTargetPlayers().length === 0;
-      els.draw.disabled = disabled;
+    var locked = !!state.hidden || !!focus;
+    if (els.modeTabs) {
+      var tabs = els.modeTabs.querySelectorAll('.pz-tab');
+      for (var t = 0; t < tabs.length; t++) tabs[t].disabled = locked;
     }
-    if (els.previewBtn) els.previewBtn.disabled = !!state.hidden;
+    if (els.target) els.target.disabled = locked;
+    if (els.previewPlayer) els.previewPlayer.disabled = locked;
+    if (els.draw) {
+      els.draw.disabled = locked || busy || state.chance <= 0 || remainingPieces().length === 0 || getTargetPlayers().length === 0;
+    }
+    if (els.previewBtn) els.previewBtn.disabled = locked;
+  }
+  function makePileCard(p) {
+    var pool = (state.pools[p.id] || []).filter(function (n) { return n >= 0 && n < TOTAL; });
+    var card = document.createElement('div');
+    card.className = 'pz-pile';
+    card.dataset.pid = p.id;
+    card.dataset.team = String(p.team);
+    card.innerHTML = '<div class="pz-pile-head">'
+      + '<span class="pz-pile-dot pz-pile-dot--' + (p.team === 0 ? 'a' : 'b') + '"></span>'
+      + '<span class="pz-pile-name">' + esc(p.name) + '</span>'
+      + '<span class="pz-pile-count">' + pool.length + '</span>'
+      + '</div>'
+      + '<div class="pz-pile-box"></div>';
+    var box = card.querySelector('.pz-pile-box');
+    if (!pool.length) {
+      box.innerHTML = '<span class="pz-pile-none">暂无碎片</span>';
+      return card;
+    }
+    pool.forEach(function (idx, k) {
+      var frag = document.createElement('span');
+      frag.className = 'pz-pile-frag';
+      var seedBase = hashStr(p.id) + idx * 17 + k * 29;
+      var col = k % 4, row = Math.floor(k / 4);
+      var leftPct = (col + 0.5) / 4 * 100 + (seeded(seedBase + 1) - 0.5) * 12;
+      var topPct = (row + 0.5) / 4 * 100 + (seeded(seedBase + 2) - 0.5) * 18;
+      leftPct = Math.max(9, Math.min(91, leftPct));
+      topPct = Math.max(13, Math.min(87, topPct));
+      var rot = ((seeded(seedBase + 3) - 0.5) * 30).toFixed(1);
+      frag.style.left = leftPct.toFixed(1) + '%';
+      frag.style.top = topPct.toFixed(1) + '%';
+      frag.style.setProperty('--rot', rot + 'deg');
+      frag.style.zIndex = String(5 + k);
+      frag.title = '碎片背面（内容保密）';
+      frag.appendChild(makeBackPieceSvg(idx));
+      frag.addEventListener('click', function () {
+        var sel = box.querySelectorAll('.pz-pile-frag.is-selected');
+        for (var si = 0; si < sel.length; si++) if (sel[si] !== frag) sel[si].classList.remove('is-selected');
+        frag.classList.toggle('is-selected');
+      });
+      box.appendChild(frag);
+    });
+    return card;
   }
   function renderPiles() {
     if (!els.pilesLeft || !els.pilesRight) return;
@@ -722,36 +787,14 @@
       return;
     }
     players.forEach(function (p, i) {
-      var pool = (state.pools[p.id] || []).filter(function (n) { return n >= 0 && n < TOTAL; });
-      var card = document.createElement('div');
-      card.className = 'pz-pile';
-      card.dataset.pid = p.id;
-      card.dataset.team = String(p.team);
-      card.innerHTML = '<div class="pz-pile-head">'
-        + '<span class="pz-pile-dot pz-pile-dot--' + (p.team === 0 ? 'a' : 'b') + '"></span>'
-        + '<span class="pz-pile-name">' + esc(p.name) + '</span>'
-        + '<span class="pz-pile-count">' + pool.length + '</span>'
-        + '</div>'
-        + '<div class="pz-pile-frags"></div>';
-      var fragsEl = card.querySelector('.pz-pile-frags');
-      if (!pool.length) {
-        fragsEl.innerHTML = '<span class="pz-pile-none">暂无碎片</span>';
-      } else {
-        pool.forEach(function (idx) {
-          var wrap = document.createElement('span');
-          wrap.className = 'pz-mini-frag';
-          wrap.title = '碎片背面（内容保密）';
-          wrap.appendChild(makeBackPieceSvg(idx));
-          fragsEl.appendChild(wrap);
-        });
-      }
-      (i % 2 === 0 ? els.pilesLeft : els.pilesRight).appendChild(card);
+      (i % 2 === 0 ? els.pilesLeft : els.pilesRight).appendChild(makePileCard(p));
     });
   }
   function renderAll() {
     fillSelects();
     renderPiles();
-    boardRender(preview ? preview.placed : null);
+    if (focus) { boardRender(focus.placed); renderFocusTray(); }
+    else boardRender(null);
     updateStats();
   }
   function updateHeaderMeta() {
@@ -759,14 +802,134 @@
     if (badge) badge.textContent = '4×4 · 16 块';
     var hint = document.getElementById('puzzle-hint');
     if (hint) {
-      hint.textContent = '每赢一局小游戏可获得抽奖机会：先在「发放方式」选分组批量或单人定向，再点「扭蛋抽碎片」——碎片进入对应玩家的隐藏碎片堆（默认显示背面，不展示图案内容）。玩家可申请「单人临时预览」，用自己的碎片临时拼到底板查看线索；预览结束自动清空，碎片归属不变。';
+      hint.textContent = '每赢一局小游戏可获得抽奖机会：用「团体 / 个人」切换发放方式，选好对象后点「扭蛋抽碎片」，碎片会进入对应玩家的隐藏碎片堆（默认显示背面）。选中玩家点「开始拼图」，就能在页面里用 TA 自己的碎片临时拼到底板上看线索；结束拼图后底板清空，碎片归属不变。';
     }
+  }
+
+  /* ---------- 开始拼图（页面内：左=当前玩家可见碎片，右=拼图底板，两列对齐） ---------- */
+  function openFocus(playerId) {
+    if (state.hidden) { showAlert('拼图当前处于隐藏状态，请先点「显示拼图」。', { title: '拼图已隐藏' }); return; }
+    if (focus) endFocus();
+    var players = allPlayers();
+    var p = null;
+    for (var i = 0; i < players.length; i++) if (players[i].id === playerId) p = players[i];
+    if (!p) { showAlert('请先在上方「拼图玩家」里选择一位玩家。', { title: '选择玩家' }); return; }
+    var pool = (state.pools[p.id] || []).filter(function (n) { return n >= 0 && n < TOTAL; }).slice();
+    if (!pool.length) { showAlert('「' + p.name + '」还没有拼图碎片，先给 TA 发放碎片吧。', { title: '暂无碎片' }); return; }
+    focus = { playerId: p.id, playerName: p.name, pool: pool, placed: {}, cheered: false };
+    if (els.focusName) els.focusName.textContent = p.name;
+    if (els.focusFragsHead) els.focusFragsHead.textContent = 'TA 的碎片（' + pool.length + ' 块）';
+    if (els.focusBoardHead) els.focusBoardHead.textContent = config.label || '拼图底板';
+    if (els.layout) els.layout.hidden = true;
+    if (els.focus) els.focus.hidden = false;
+    if (els.focusBoardSlot && els.board) els.focusBoardSlot.appendChild(els.board);
+    if (els.focusComplete) { els.focusComplete.hidden = true; els.focusComplete.textContent = ''; }
+    boardRender(focus.placed);
+    renderFocusTray();
+    updateStats();
+    playSfx('switch');
+  }
+  function endFocus() {
+    if (!focus) return;
+    focus = null;
+    boardRender(null);
+    if (els.boardHome && els.board && els.board.parentNode !== els.boardHome) els.boardHome.appendChild(els.board);
+    if (els.focus) els.focus.hidden = true;
+    if (els.layout) els.layout.hidden = !!state.hidden;
+    if (els.focusComplete) { els.focusComplete.hidden = true; els.focusComplete.textContent = ''; }
+    updateStats();
+  }
+  function renderFocusTray() {
+    var tray = els.focusTray;
+    if (!tray || !focus) return;
+    tray.innerHTML = '';
+    var remaining = focus.pool.filter(function (idx) { return !focus.placed[idx]; });
+    if (!remaining.length) {
+      tray.innerHTML = '<div class="pz-focus-empty">碎片都已放到底板上了</div>';
+    }
+    remaining.forEach(function (idx, k) {
+      var piece = makeFrontPieceSvg(idx, 'pz-focus-frag');
+      var seedBase = hashStr(focus.playerId) + idx * 23 + k * 11;
+      var col = k % 4, row = Math.floor(k / 4);
+      var leftPct = (col + 0.5) / 4 * 100 + (seeded(seedBase + 1) - 0.5) * 8;
+      var topPct = (row + 0.5) / 4 * 100 + (seeded(seedBase + 2) - 0.5) * 8;
+      leftPct = Math.max(13, Math.min(87, leftPct));
+      topPct = Math.max(13, Math.min(87, topPct));
+      var rot = ((seeded(seedBase + 3) - 0.5) * 18).toFixed(1);
+      piece.style.left = leftPct.toFixed(1) + '%';
+      piece.style.top = topPct.toFixed(1) + '%';
+      piece.style.setProperty('--rot', rot + 'deg');
+      piece.style.zIndex = String(10 + k);
+      bindFocusDrag(piece, idx);
+      tray.appendChild(piece);
+    });
+    var cnt = focusPlacedCount();
+    if (els.focusComplete) {
+      if (cnt === TOTAL) {
+        els.focusComplete.hidden = false;
+        els.focusComplete.textContent = '🎉 拼图完成！可以开始猜皇族了';
+        if (!focus.cheered) { focus.cheered = true; playSfx('cheer'); if (window.App && App.confetti) App.confetti(80); }
+      } else {
+        els.focusComplete.hidden = true;
+        els.focusComplete.textContent = '';
+        focus.cheered = false;
+      }
+    }
+    updateStats();
+  }
+  function bindFocusDrag(pieceEl, idx) {
+    pieceEl.addEventListener('pointerdown', function (e) {
+      if (e.button !== undefined && e.button !== 0) return;
+      e.preventDefault();
+      pieceEl.classList.add('is-selected');
+      var startX = e.clientX, startY = e.clientY;
+      var dragging = false, ghost = null, rect = pieceEl.getBoundingClientRect();
+      function onMove(ev) {
+        if (!dragging) {
+          if (Math.abs(ev.clientX - startX) > 4 || Math.abs(ev.clientY - startY) > 4) {
+            dragging = true;
+            ghost = pieceEl.cloneNode(true);
+            ghost.classList.add('pz-drag-ghost');
+            ghost.classList.remove('is-selected');
+            ghost.style.cssText = 'position:fixed;left:0;top:0;width:' + rect.width + 'px;height:' + rect.height + 'px;pointer-events:none;z-index:6000;will-change:transform;filter:drop-shadow(0 6px 12px rgba(0,0,0,.3));';
+            document.body.appendChild(ghost);
+            pieceEl.style.opacity = '0.35';
+          } else return;
+        }
+        ghost.style.transform = 'translate(' + (ev.clientX - rect.width / 2) + 'px,' + (ev.clientY - rect.height / 2) + 'px)';
+        clearCellHighlights();
+        var cell = cellAt(ev.clientX, ev.clientY);
+        if (cell) cell.classList.add('hover');
+      }
+      function onUp(ev) {
+        window.removeEventListener('pointermove', onMove, true);
+        window.removeEventListener('pointerup', onUp, true);
+        window.removeEventListener('pointercancel', onUp, true);
+        clearCellHighlights();
+        pieceEl.classList.remove('is-selected');
+        if (ghost) ghost.remove();
+        pieceEl.style.opacity = '';
+        if (!dragging) return;
+        var cell = cellAt(ev.clientX, ev.clientY);
+        if (cell && Number(cell.dataset.idx) === idx && focus) {
+          focus.placed[idx] = true;
+          playSfx('snap');
+          boardRender(focus.placed);
+          renderFocusTray();
+        } else {
+          playSfx('minus');
+        }
+      }
+      window.addEventListener('pointermove', onMove, true);
+      window.addEventListener('pointerup', onUp, true);
+      window.addEventListener('pointercancel', onUp, true);
+    });
   }
 
   /* ---------- 抽取发放 ---------- */
   function doDraw() {
     if (busy) return;
-    if (state.hidden) return;
+    if (state.hidden || focus) return;
     if (state.chance <= 0) { showAlert('抽奖机会不足，先点上方的「+」争取机会。', { title: '机会不足' }); return; }
     var targets = getTargetPlayers();
     if (!targets.length) { showAlert('请先选择要发放的分组或玩家。', { title: '选择发放对象' }); return; }
@@ -792,158 +955,6 @@
     });
   }
 
-  /* ---------- 单人临时预览 ---------- */
-  function openPreview(playerId) {
-    if (state.hidden) { showAlert('拼图当前处于隐藏状态，请先点「显示拼图」。', { title: '拼图已隐藏' }); return; }
-    var players = allPlayers();
-    var p = null;
-    for (var i = 0; i < players.length; i++) if (players[i].id === playerId) p = players[i];
-    if (!p) { showAlert('请先选择要预览的玩家。', { title: '选择玩家' }); return; }
-    var pool = (state.pools[p.id] || []).filter(function (n) { return n >= 0 && n < TOTAL; }).slice();
-    if (!pool.length) { showAlert('「' + p.name + '」还没有拼图碎片，先给 TA 发放碎片吧。', { title: '暂无碎片' }); return; }
-    if (preview) closePreview();
-
-    var ov = document.createElement('div');
-    ov.className = 'pz-preview-overlay';
-    ov.innerHTML =
-      '<div class="pz-preview-box">'
-      + '<div class="pz-preview-head">'
-      + '  <h3>👁 单人临时预览 · ' + esc(p.name) + '</h3>'
-      + '  <button type="button" class="party-modal-close js-pz-preview-close" aria-label="关闭">✕</button>'
-      + '</div>'
-      + '<p class="pz-preview-tip">仅供 <b>' + esc(p.name) + '</b> 单独查看 —— 请把屏幕交给 TA，其他玩家请回避。<br>拖动下方 TA 自己的碎片到拼图底板对应凹槽（自动吸附）；结束预览后底板自动清空，碎片仍归 TA 所有，不修改归属。</p>'
-      + '<div class="pz-preview-main">'
-      + '  <div class="pz-preview-tray-wrap">'
-      + '    <div class="pz-preview-tray-title">' + esc(p.name) + ' 的碎片（' + pool.length + ' 块）</div>'
-      + '    <div class="pz-preview-tray" id="pz-preview-tray"></div>'
-      + '  </div>'
-      + '  <div class="pz-preview-board-slot" id="pz-preview-board-slot"></div>'
-      + '</div>'
-      + '<div class="pz-preview-foot">'
-      + '  <span class="pz-preview-status" id="pz-preview-status"></span>'
-      + '  <button type="button" class="btn btn--ghost btn--sm js-pz-preview-clear">清空底板</button>'
-      + '  <button type="button" class="btn btn--sm js-pz-preview-done">结束预览</button>'
-      + '</div>'
-      + '</div>';
-    document.body.appendChild(ov);
-    var boardSlot = ov.querySelector('#pz-preview-board-slot');
-    boardSlot.appendChild(els.board);
-    var trayEl = ov.querySelector('#pz-preview-tray');
-    var statusEl = ov.querySelector('#pz-preview-status');
-
-    preview = {
-      overlay: ov,
-      playerId: p.id,
-      playerName: p.name,
-      pool: pool,
-      placed: {},
-      trayEl: trayEl,
-      statusEl: statusEl
-    };
-
-    function placedCount() {
-      var n = 0;
-      for (var k in preview.placed) if (preview.placed[k]) n++;
-      return n;
-    }
-    function renderTray() {
-      trayEl.innerHTML = '';
-      var remaining = preview.pool.filter(function (idx) { return !preview.placed[idx]; });
-      if (!remaining.length) trayEl.innerHTML = '<div class="pz-preview-empty">碎片都已放到拼图底板上</div>';
-      remaining.forEach(function (idx) {
-        var piece = makeFrontPieceSvg(idx, 'pz-preview-piece');
-        bindPreviewDrag(piece, idx);
-        trayEl.appendChild(piece);
-      });
-      var cnt = placedCount();
-      statusEl.textContent = '已拼 ' + cnt + ' / ' + TOTAL + ' ·  TA 拥有 ' + preview.pool.length + ' 块';
-      var badge = ov.querySelector('.pz-preview-complete');
-      if (cnt === TOTAL) {
-        if (!badge) {
-          badge = document.createElement('div');
-          badge.className = 'pz-preview-complete finish-badge';
-          badge.textContent = '拼图完成！可以开始猜皇族了 👑';
-          ov.querySelector('.pz-preview-box').appendChild(badge);
-          playSfx('cheer');
-          if (window.App && App.confetti) App.confetti(80);
-        }
-      } else if (badge) {
-        badge.remove();
-      }
-    }
-    function bindPreviewDrag(pieceEl, idx) {
-      pieceEl.addEventListener('pointerdown', function (e) {
-        if (e.button !== undefined && e.button !== 0) return;
-        e.preventDefault();
-        var startX = e.clientX, startY = e.clientY;
-        var dragging = false, ghost = null, rect = pieceEl.getBoundingClientRect();
-        function onMove(ev) {
-          if (!dragging) {
-            if (Math.abs(ev.clientX - startX) > 4 || Math.abs(ev.clientY - startY) > 4) {
-              dragging = true;
-              ghost = pieceEl.cloneNode(true);
-              ghost.classList.add('pz-drag-ghost');
-              ghost.style.cssText = 'position:fixed;left:0;top:0;width:' + rect.width + 'px;height:' + rect.height + 'px;pointer-events:none;z-index:6000;will-change:transform;filter:drop-shadow(0 6px 12px rgba(0,0,0,.3));';
-              document.body.appendChild(ghost);
-              pieceEl.style.opacity = '0.35';
-            } else return;
-          }
-          ghost.style.transform = 'translate(' + (ev.clientX - rect.width / 2) + 'px,' + (ev.clientY - rect.height / 2) + 'px)';
-          clearCellHighlights();
-          var cell = cellAt(ev.clientX, ev.clientY);
-          if (cell) cell.classList.add('hover');
-        }
-        function onUp(ev) {
-          window.removeEventListener('pointermove', onMove, true);
-          window.removeEventListener('pointerup', onUp, true);
-          window.removeEventListener('pointercancel', onUp, true);
-          clearCellHighlights();
-          if (ghost) ghost.remove();
-          pieceEl.style.opacity = '';
-          if (!dragging) return;
-          var cell = cellAt(ev.clientX, ev.clientY);
-          if (cell && Number(cell.dataset.idx) === idx) {
-            preview.placed[idx] = true;
-            playSfx('snap');
-            boardRender(preview.placed);
-            renderTray();
-          } else {
-            playSfx('minus');
-          }
-        }
-        window.addEventListener('pointermove', onMove, true);
-        window.addEventListener('pointerup', onUp, true);
-        window.addEventListener('pointercancel', onUp, true);
-      });
-    }
-    function clearPlaced() {
-      preview.placed = {};
-      boardRender(preview.placed);
-      renderTray();
-    }
-    function closePreview() {
-      if (!preview) return;
-      var cur = preview.overlay;
-      preview = null;
-      boardRender(null);
-      if (els.boardHome && els.board.parentNode !== els.boardHome) els.boardHome.appendChild(els.board);
-      cur.remove();
-      updateStats();
-    }
-    preview.close = closePreview;
-
-    ov.querySelector('.js-pz-preview-close').addEventListener('click', closePreview);
-    ov.querySelector('.js-pz-preview-done').addEventListener('click', function () { playSfx('switch'); closePreview(); });
-    ov.querySelector('.js-pz-preview-clear').addEventListener('click', function () { playSfx('switch'); clearPlaced(); });
-    ov.addEventListener('click', function (e) { if (e.target === ov) closePreview(); });
-
-    boardRender(preview.placed);
-    renderTray();
-  }
-  function closePreview() {
-    if (preview && typeof preview.close === 'function') preview.close();
-  }
-
   /* ---------- 恢复 / 隐藏 ---------- */
   function changeChance(d) {
     state.chance = Math.max(0, Math.min(999, state.chance + d));
@@ -953,7 +964,7 @@
   }
   function toggleHidden() {
     state.hidden = !state.hidden;
-    if (state.hidden && preview) closePreview();
+    if (state.hidden && focus) endFocus();
     saveState();
     playSfx('switch');
     updateStats();
@@ -963,7 +974,7 @@
       title: '重置本局拼图', okText: '确认重置', danger: true, icon: 'puzzle'
     }).then(function (ok) {
       if (!ok) return;
-      if (preview) closePreview();
+      if (focus) endFocus();
       state.drawn = [];
       state.pools = {};
       state.cuts = genCuts();
@@ -1098,11 +1109,19 @@
     els.hideBtn = document.getElementById('pz-hide');
     els.restartBtn = document.getElementById('pz-restart');
     els.draw = document.getElementById('pz-draw');
-    els.mode = document.getElementById('pz-mode');
     els.target = document.getElementById('pz-target');
     els.previewBtn = document.getElementById('pz-preview-btn');
     els.previewPlayer = document.getElementById('pz-preview-player');
     els.boardTitle = document.getElementById('pz-board-title');
+    els.modeTabs = document.getElementById('pz-mode-tabs');
+    els.focus = document.getElementById('pz-focus');
+    els.focusName = document.getElementById('pz-focus-name');
+    els.focusFragsHead = document.getElementById('pz-focus-frags-head');
+    els.focusBoardHead = document.getElementById('pz-focus-board-head');
+    els.focusTray = document.getElementById('pz-focus-tray');
+    els.focusBoardSlot = document.getElementById('pz-focus-board-slot');
+    els.focusComplete = document.getElementById('pz-focus-complete');
+    els.focusDone = document.getElementById('pz-focus-done');
     var cfgBtn = document.getElementById('puzzle-config-btn');
     if (cfgBtn) cfgBtn.addEventListener('click', function () { playSfx('switch'); requestConfigAccess(); });
     if (els.draw) els.draw.innerHTML = DRAW_ICON + '<span>' + DRAW_LABEL + '</span>';
@@ -1111,14 +1130,22 @@
     if (els.hideBtn) els.hideBtn.addEventListener('click', toggleHidden);
     if (els.restartBtn) els.restartBtn.addEventListener('click', doRestart);
     if (els.draw) els.draw.addEventListener('click', doDraw);
-    if (els.mode) els.mode.addEventListener('change', function () { fillSelects(); updateStats(); playSfx('switch'); });
+    if (els.modeTabs) els.modeTabs.addEventListener('click', function (e) {
+      var tb = e.target.closest('.pz-tab');
+      if (!tb || tb.disabled) return;
+      var m = tb.getAttribute('data-mode') === 'solo' ? 'solo' : 'group';
+      if (m === modeValue) return;
+      modeValue = m;
+      fillSelects(); updateStats(); playSfx('switch');
+    });
     if (els.target) els.target.addEventListener('change', function () { updateStats(); });
     if (els.previewBtn) els.previewBtn.addEventListener('click', function () {
       playSfx('switch');
-      openPreview(els.previewPlayer ? els.previewPlayer.value : '');
+      openFocus(els.previewPlayer ? els.previewPlayer.value : '');
     });
+    if (els.focusDone) els.focusDone.addEventListener('click', function () { playSfx('switch'); endFocus(); });
     window.addEventListener('teams-changed', function () {
-      if (preview) closePreview();
+      if (focus) endFocus();
       renderAll();
     });
     updateHeaderMeta();

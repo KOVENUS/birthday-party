@@ -5690,3 +5690,66 @@ html[data-theme="pop"] .pz-preview-box { border: 2.5px solid #231942; box-shadow
   .pz-preview-tray-wrap { max-width: none; width: 100%; }
   .pz-preview-piece { width: 72px; height: 72px; }
 }
+
+/* ===== 拼图猜皇族：固定碎片堆 / 团体·个人Tab / 开始拼图双栏 ===== */
+.pz-layout[hidden], .pz-controls[hidden], .pz-focus[hidden], .pt-hidden-tip[hidden] { display: none !important; }
+.pz-tabs { display: inline-flex; align-items: center; gap: 3px; padding: 3px; border-radius: 999px; background: var(--surface-alt); border: 1.5px solid var(--line-soft); }
+html[data-theme="pop"] .pz-tabs { border: 2px solid #231942; background: #FFF3D6; }
+html[data-theme="neon"] .pz-tabs { background: rgba(255, 255, 255, .06); border-color: rgba(0, 229, 255, .32); }
+.pz-tab { border: none; background: transparent; color: var(--muted); font-family: inherit; font-size: 13px; font-weight: 900; padding: 5px 16px; border-radius: 999px; cursor: pointer; white-space: nowrap; transition: background-color .15s, color .15s, box-shadow .15s; }
+.pz-tab:hover { color: var(--ink); }
+.pz-tab.is-active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 4px rgba(0, 0, 0, .12); }
+html[data-theme="pop"] .pz-tab.is-active { background: #FFD13B; color: #231942; box-shadow: 0 0 0 1.5px #231942; }
+html[data-theme="neon"] .pz-tab.is-active { background: rgba(0, 229, 255, .18); color: #fff; box-shadow: 0 0 10px rgba(0, 229, 255, .4), inset 0 0 0 1px #00E5FF; }
+html[data-theme="bakery"] .pz-tab.is-active { background: #FFFDF9; color: #B5445E; box-shadow: 0 2px 6px rgba(122, 85, 58, .14), inset 0 0 0 1px #E86F88; }
+.pz-tab:disabled { opacity: .5; cursor: default; }
+
+.pz-layout { gap: 10px; }
+.pz-piles { flex: 0 1 272px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start; min-width: 0; }
+.pz-piles:empty { display: none; }
+.pz-center { flex: 0 1 430px; gap: 8px; }
+.pz-board-title { height: 22px; line-height: 22px; font-size: 14px; }
+
+.pz-pile { padding: 6px; width: 100%; box-sizing: border-box; }
+.pz-pile-head { height: 20px; }
+.pz-pile-box { position: relative; height: 86px; margin-top: 4px; border-radius: 9px; border: 1.5px dashed var(--line-soft); background: var(--surface-alt); overflow: hidden; }
+html[data-theme="pop"] .pz-pile-box { background: #FFF8E8; border: 1.5px dashed rgba(35, 25, 66, .35); }
+html[data-theme="neon"] .pz-pile-box { background: rgba(12, 10, 32, .6); border-color: rgba(0, 229, 255, .3); }
+.pz-pile-none { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--muted); }
+.pz-pile-frag { position: absolute; width: 32px; height: 32px; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); line-height: 0; cursor: pointer; transition: transform .16s cubic-bezier(.2, 1.4, .4, 1), filter .16s ease; }
+.pz-pile-frag svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 1px 2px rgba(0, 0, 0, .18)); }
+.pz-pile-frag:hover, .pz-pile-frag.is-selected { z-index: 60 !important; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(1.16); }
+.pz-pile-frag:hover svg, .pz-pile-frag.is-selected svg { filter: drop-shadow(0 0 3px var(--accent)) drop-shadow(0 4px 8px rgba(0, 0, 0, .25)); }
+.pz-pile-frag.is-selected .pz-back-outline { stroke: var(--accent); stroke-width: 7; }
+
+.pz-focus { margin-top: 2px; }
+.pz-focus-head-row { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.pz-focus-title { font-size: 14px; font-weight: 900; color: var(--ink); }
+.pz-focus-title b { color: var(--primary); }
+.pz-focus-body { display: grid; grid-template-columns: repeat(2, minmax(0, 430px)); gap: 16px; justify-content: center; align-items: start; }
+.pz-focus-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.pz-focus-box-head { height: 24px; line-height: 24px; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 900; color: var(--ink); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pz-focus-box { width: 100%; aspect-ratio: 1 / 1; border-radius: 16px; border: 2px solid var(--line-soft); background: var(--surface-alt); box-sizing: border-box; position: relative; overflow: hidden; }
+html[data-theme="pop"] .pz-focus-box { border: 2.5px solid #231942; background: #FFF8E8; }
+html[data-theme="neon"] .pz-focus-box { background: rgba(12, 10, 32, .6); border-color: rgba(0, 229, 255, .3); }
+.pz-focus-frag { position: absolute; width: 92px; height: 92px; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)); line-height: 0; cursor: grab; touch-action: none; user-select: none; transition: transform .16s cubic-bezier(.2, 1.4, .4, 1), filter .16s ease, opacity .12s ease; }
+.pz-focus-frag:hover, .pz-focus-frag.is-selected { z-index: 120 !important; transform: translate(-50%, -50%) rotate(var(--rot, 0deg)) scale(1.06); }
+.pz-focus-frag.is-selected .piece-outline { stroke: #FFD13B; stroke-width: 3.6; }
+html[data-theme="neon"] .pz-focus-frag.is-selected .piece-outline { stroke: #00E5FF; stroke-width: 3.8; }
+html[data-theme="bakery"] .pz-focus-frag.is-selected .piece-outline { stroke: #E86F88; stroke-width: 3.6; }
+.pz-focus-boardbox { display: flex; align-items: center; justify-content: center; padding: 8px; }
+.pz-focus-boardbox .board { max-width: 398px; width: 100%; margin: 0 auto; }
+.pz-focus-empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800; color: var(--muted); }
+.pz-focus-complete { margin: 12px auto 0; max-width: 520px; text-align: center; font-size: 18px; font-weight: 900; color: var(--accent-ink); background: var(--accent); border: 2px solid var(--card-border); border-radius: 14px; padding: 10px 16px; animation: slideUp .35s ease; }
+.pz-focus-complete[hidden] { display: none !important; }
+
+@media (max-width: 1000px) {
+  .pz-layout { flex-wrap: wrap; }
+  .pz-center { order: -1; flex: 1 1 100%; }
+  .pz-piles { flex: 1 1 100%; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .pz-focus-body { grid-template-columns: minmax(0, 1fr); }
+  .pz-focus-frag { width: 70px; height: 70px; }
+  .pz-piles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
