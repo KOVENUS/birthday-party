@@ -5591,3 +5591,26 @@ html[data-theme="pop"] .font-ctrl-btn { border: 2px solid #231942; box-shadow: 2
 html[data-theme="neon"] .celeb-cover { background: radial-gradient(circle at 30% 20%, #2A1B5F, #1B143A 55%, #0E0A22); color: #FFD166; box-shadow: inset 0 0 0 3px rgba(0, 229, 255, .35), 0 0 28px rgba(0, 229, 255, .28); }
 html[data-theme="bakery"] .celeb-cover { background: radial-gradient(circle at 30% 20%, #FFF6EA, #F7E3CC 55%, #E8C7A6); color: #7A553A; box-shadow: inset 0 0 0 3px rgba(255, 255, 255, .55), 0 6px 18px rgba(122, 85, 58, .18); }
 @keyframes celebCoverIn { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: scale(1); } }
+
+/* 小游戏模块 */
+.mg-list { display: flex; flex-direction: column; gap: 12px; }
+.mg-item { padding: 12px 16px; border-radius: 14px; border: 1.5px solid var(--line-soft); background: var(--surface-sub); }
+html[data-theme="pop"] .mg-item { border: 2px solid #231942; box-shadow: 3px 3px 0 #231942; background: #FFFFFF; }
+html[data-theme="neon"] .mg-item { background: rgba(22, 18, 48, .72); border-color: rgba(157, 107, 255, .4); }
+.mg-item-title { font-size: 14px; font-weight: 900; color: var(--ink); margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+.mg-item-title::before { content: "▸"; color: var(--primary); }
+.mg-item-desc { font-size: 15px; line-height: 1.75; font-weight: 600; color: var(--ink); word-break: break-word; }
+.mg-item-desc strong { color: var(--primary); font-weight: 900; }
+.mg-empty { color: var(--muted); font-weight: 700; }
+.mg-item--empty { text-align: center; color: var(--muted); font-weight: 800; }
+.mg-cfg-box { width: min(620px, 96vw); }
+.mg-cfg-box .party-modal-body { max-height: 62vh; overflow: auto; }
+.mg-cfg-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 14px; }
+.mg-cfg-field > label { font-size: 13px; font-weight: 900; color: var(--ink); }
+.mg-input { width: 100%; box-sizing: border-box; padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--line-soft); background: var(--surface); color: var(--ink); font-family: inherit; font-size: 14px; font-weight: 700; }
+.mg-input:focus { outline: none; border-color: var(--primary); }
+.mg-cfg-items { display: flex; flex-direction: column; gap: 10px; }
+.mg-cfg-item { padding: 10px; border-radius: 12px; border: 1.5px solid var(--line-soft); background: var(--surface-alt); display: flex; flex-direction: column; gap: 6px; }
+.mg-cfg-row { display: flex; align-items: center; gap: 8px; }
+.mg-cfg-textarea { resize: vertical; min-height: 56px; line-height: 1.5; }
+.js-mg-add { align-self: flex-start; margin-top: 4px; }

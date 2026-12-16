@@ -228,6 +228,7 @@
     PuzzleGame.init();
     SpeedDrawGame.init();
     if (window.KoreanGame && KoreanGame.init) KoreanGame.init();
+    if (window.MiniGame && MiniGame.init) MiniGame.init();
     if (window.CelebrityGame && CelebrityGame.init) CelebrityGame.init();
     if (window.ModuleInstances && ModuleInstances.initClones) ModuleInstances.initClones();
     if (window.SpyPanel && SpyPanel.init) SpyPanel.init();

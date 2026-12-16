@@ -19,7 +19,7 @@
 </script>
 <link rel="stylesheet" href="css/themes.css?v=20261212f">
 <link rel="preload" as="image" href="assets/celeb/sprite.webp">
-  <link rel="stylesheet" href="css/style.css?v=20261218c">
+  <link rel="stylesheet" href="css/style.css?v=20261219a">
 </head>
 <body>
 
@@ -54,6 +54,9 @@
       </button>
       <button type="button" class="nav-pill" data-target="puzzle">
         <span class="pill-ico" data-theme-icon="puzzle"></span><span>可恶的皇族💢</span>
+      </button>
+      <button type="button" class="nav-pill" data-target="minigame">
+        <span class="pill-ico" data-theme-icon="ticket"></span><span>小游戏</span>
       </button>
       <button type="button" class="nav-pill" data-target="players">
         <span class="pill-ico" data-theme-icon="players"></span><span>队伍计分</span>
@@ -408,6 +411,22 @@
     </div>
   </section>
 
+  <!-- ============ 小游戏（可重复多张） ============ -->
+  <section class="card sortable" id="sec-minigame" data-key="minigame">
+    <span class="card-washi" aria-hidden="true"></span>
+    <div class="card-head">
+      <span class="drag-handle" title="按住拖动调整顺序" data-ui-icon="grip"></span>
+      <span class="card-icon-badge" data-theme-icon="ticket" aria-hidden="true"></span>
+      <h2>小游戏</h2>
+      <span class="head-tip">👥 团队战</span>
+      <button type="button" class="btn btn--ghost btn--sm head-edit-btn" id="mg-config-btn" title="配置题目、类型与题干条项">⚙ 配置小游戏</button>
+    </div>
+    <div class="card-body">
+      <div class="mg-list" id="mg-list"></div>
+      <p class="hint">这是一张「小游戏」卡片：可在右上角「⚙ 配置小游戏」里修改题目、选择团队战/个人战、增删题干条项（如组队条件、游戏规则）。在右上角「模块」里可添加更多小游戏卡片并调整顺序。</p>
+    </div>
+  </section>
+
   <!-- ============ 队伍与计分 ============ -->
   <section class="card sortable" id="sec-players" data-key="players">
     <span class="card-washi" aria-hidden="true"></span>
@@ -471,15 +490,16 @@
 <script src="js/data-logos.js?v=20261213f"></script>
 <script src="js/data.js?v=20261213d"></script>
 <script src="js/data-celeb.js?v=20261218c"></script>
-<script src="js/theme-ui.js?v=20261218b"></script>
+<script src="js/theme-ui.js?v=20261219a"></script>
 <script src="js/players.js?v=20261213d"></script>
 <script src="js/game-logo.js?v=20261217a"></script>
 <script src="js/game-quiz.js?v=20261217a"></script>
 <script src="js/game-puzzle.js?v=20261217d"></script>
 <script src="js/game-speeddraw.js?v=20261217a"></script>
 <script src="js/game-korean.js?v=20261217a"></script>
+<script src="js/game-minigame.js?v=20261219a"></script>
 <script src="js/extras.js?v=20261218c"></script>
-<script src="js/app.js?v=20261217a"></script>
+<script src="js/app.js?v=20261219a"></script>
 <script>
 /* 字体延迟到页面加载完成后注入：首屏用系统字体，避免 Google Fonts 阻塞导致刷新卡顿 */
 window.addEventListener("load", function () {

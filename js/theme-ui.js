@@ -14,7 +14,7 @@
   var HIDDEN_KEY = 'bday_ui_hidden';
 
   var VALID_THEMES = ['pop', 'neon', 'bakery'];
-  var MODULE_KEYS = ['logo', 'quiz', 'celeb', 'speeddraw', 'korean', 'puzzle', 'players', 'leaderboard'];
+  var MODULE_KEYS = ['logo', 'quiz', 'celeb', 'speeddraw', 'korean', 'puzzle', 'minigame', 'players', 'leaderboard'];
 
   /* 模块在「模块管理」里的中文名 */
   var MODULE_LABELS = {
@@ -24,14 +24,15 @@
     speeddraw: '画图速记',
     korean: '韩语跟读',
     puzzle: '可恶的皇族💢',
+    minigame: '小游戏',
     players: '队伍与计分',
     leaderboard: '排行榜'
   };
 
   /* ---------- 模块多副本（同一游戏在瀑布流里出现多次，各自独立状态） ---------- */
   var INSTANCE_KEY = 'bday_instances_v1';
-  var REPEATABLE = { logo: true, quiz: true, speeddraw: true, korean: true, celeb: true };
-  var FACTORY_GLOBAL = { logo: 'LogoGame', quiz: 'QuizGame', speeddraw: 'SpeedDrawGame', korean: 'KoreanGame', celeb: 'CelebrityGame' };
+  var REPEATABLE = { logo: true, quiz: true, speeddraw: true, korean: true, celeb: true, minigame: true };
+  var FACTORY_GLOBAL = { logo: 'LogoGame', quiz: 'QuizGame', speeddraw: 'SpeedDrawGame', korean: 'KoreanGame', celeb: 'CelebrityGame', minigame: 'MiniGame' };
   var pristineSections = {};
   var instanceList = [];
 
@@ -153,7 +154,12 @@
       pill.setAttribute('data-target', key);
       pill.classList.remove('is-active');
       var spans = pill.querySelectorAll('span');
-      if (spans.length >= 2) spans[spans.length - 1].textContent = moduleLabel(baseKey) + ' ' + instSuffix(key).replace('__', '·');
+      var pillLabel = moduleLabel(baseKey) + ' ' + instSuffix(key).replace('__', '·');
+      if (window.MiniGame && typeof MiniGame.getTitle === 'function') {
+        var mt = MiniGame.getTitle(key);
+        if (mt) pillLabel = mt;
+      }
+      if (spans.length >= 2) spans[spans.length - 1].textContent = pillLabel;
       nav.insertBefore(pill, basePill.nextSibling);
     }
     /* 胶囊顺序跟随卡片顺序 */
@@ -171,6 +177,8 @@
       var sec = document.getElementById('sec-' + k);
       if (sec) pristineSections[k] = sec.outerHTML;
     });
+    /* 允许模块在实例列表读取前预置副本（如小游戏模块首次进入预置 4 张卡片） */
+    try { window.dispatchEvent(new Event('modules-before-boot')); } catch (e) { /* 忽略 */ }
     instanceList = readInstances();
     var main = document.getElementById('main-sections');
     instanceList.forEach(function (id) {
@@ -178,7 +186,14 @@
       if (MODULE_KEYS.indexOf(baseKey) === -1 || !pristineSections[baseKey]) return;
       if (document.querySelector('#main-sections section.card[data-key="' + id + '"]')) return;
       var sec = cloneSection(baseKey, id);
-      if (sec && main) main.appendChild(sec);
+      if (!sec || !main) return;
+      /* 副本插在同类模块最后一节后面，默认保持相邻 */
+      var anchor = null;
+      var cards = main.querySelectorAll('section.card');
+      for (var ci = 0; ci < cards.length; ci++) {
+        if (baseKeyOf(cards[ci].getAttribute('data-key')) === baseKey) anchor = cards[ci];
+      }
+      if (anchor) anchor.parentNode.insertBefore(sec, anchor.nextSibling); else main.appendChild(sec);
     });
     syncNav();
   }
@@ -635,6 +650,10 @@
         var baseKey = baseKeyOf(k);
         var isDup = isInstanceKey(k);
         var label = moduleLabel(baseKey) + (isDup ? ' · ' + instSuffix(k).replace('__', '') : '');
+        if (baseKey === 'minigame' && window.MiniGame && typeof MiniGame.getTitle === 'function') {
+          var mgTitle = MiniGame.getTitle(k);
+          if (mgTitle) label = mgTitle;
+        }
         var hidden = isHidden(k);
         var canDup = !isDup && REPEATABLE[baseKey] && !!window[FACTORY_GLOBAL[baseKey]] && typeof window[FACTORY_GLOBAL[baseKey]].create === 'function';
         html += '<div class="module-mgr-row' + (hidden ? ' is-off' : '') + '">'
