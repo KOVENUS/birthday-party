@@ -19,7 +19,7 @@
 </script>
 <link rel="stylesheet" href="css/themes.css?v=20261212f">
 <link rel="preload" as="image" href="assets/celeb/sprite.webp">
-  <link rel="stylesheet" href="css/style.css?v=20261220f">
+  <link rel="stylesheet" href="css/style.css?v=20261221a">
 </head>
 <body>
 
@@ -473,18 +473,16 @@
       <span class="card-icon-badge" data-theme-icon="ticket" aria-hidden="true"></span>
       <h2>小游戏</h2>
       <span class="head-tip">👥 团队战</span>
-      <button type="button" class="btn btn--ghost btn--sm head-edit-btn" id="mg-config-btn" title="配置题目、类型与题干条项">⚙ 配置小游戏</button>
+      <span class="mg-font-ctrl" title="调整小游戏正文字号">
+        <button type="button" class="btn btn--ghost btn--sm mg-font-btn" id="mg-font-minus" aria-label="缩小字号">A−</button>
+        <span class="mg-font-val" id="mg-font-val">18</span>
+        <button type="button" class="btn btn--ghost btn--sm mg-font-btn" id="mg-font-plus" aria-label="放大字号">A＋</button>
+      </span>
+      <button type="button" class="btn btn--ghost btn--sm head-edit-btn" id="mg-config-btn" title="配置题目、类型与题干条项">⚙ 配置</button>
     </div>
     <div class="card-body">
-      <div class="mg-toolbar">
-        <span class="mg-font-ctrl" title="调整小游戏正文字号">
-          <button type="button" class="btn btn--ghost btn--sm mg-font-btn" id="mg-font-minus" aria-label="缩小字号">A−</button>
-          <span class="mg-font-val" id="mg-font-val">18</span>
-          <button type="button" class="btn btn--ghost btn--sm mg-font-btn" id="mg-font-plus" aria-label="放大字号">A＋</button>
-        </span>
-      </div>
       <div class="mg-list" id="mg-list"></div>
-      <p class="hint">这是一张「小游戏」卡片：可在右上角「⚙ 配置小游戏」里修改题目、选择团队战/个人战、增删题干条项（如组队条件、游戏规则）。在右上角「模块」里可添加更多小游戏卡片并调整顺序。</p>
+      <p class="hint">这是一张「小游戏」卡片：可在右上角「⚙ 配置」里修改题目、选择团队战/个人战、增删题干条项（如组队条件、游戏规则）。在右上角「模块」里可添加更多小游戏卡片并调整顺序。</p>
     </div>
   </section>
 
@@ -558,7 +556,7 @@
 <script src="js/game-puzzle.js?v=20261220g"></script>
 <script src="js/game-speeddraw.js?v=20261217a"></script>
 <script src="js/game-korean.js?v=20261217a"></script>
-<script src="js/game-minigame.js?v=20261220a"></script>
+<script src="js/game-minigame.js?v=20261221a"></script>
 <script src="js/extras.js?v=20261219b"></script>
 <script src="js/app.js?v=20261219a"></script>
 <script>

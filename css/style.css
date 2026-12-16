@@ -5856,3 +5856,10 @@ html[data-theme="neon"] .mg-font-ctrl { background: rgba(255, 255, 255, .06); bo
 .mg-item--empty { font-size: var(--mg-fs, 18px); }
 section.card[data-key="minigame"] .card-body .hint,
 section.card[data-key^="minigame__"] .card-body .hint { font-size: calc(var(--mg-fs, 18px) * 0.85); line-height: 1.7; }
+
+/* 小游戏字号控件移到顶部配置行：右对齐，紧邻「配置」按钮 */
+.mg-font-ctrl { margin-left: auto; }
+section.card[data-key="minigame"] .card-head .head-edit-btn,
+section.card[data-key^="minigame__"] .card-head .head-edit-btn { margin-left: 0; }
+section.card[data-key="minigame"] .card-head,
+section.card[data-key^="minigame__"] .card-head { flex-wrap: wrap; row-gap: 8px; }
