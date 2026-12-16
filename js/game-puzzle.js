@@ -702,12 +702,36 @@
     }
     return [];
   }
-  function remainingPieces() {
-    var used = {};
-    state.drawn.forEach(function (n) { used[n] = true; });
+  function poolOf(pid) {
+    return (state.pools[pid] || []).filter(function (n) { return n >= 0 && n < TOTAL; });
+  }
+  function missingFor(pid) {
+    var owned = {};
+    poolOf(pid).forEach(function (n) { owned[n] = true; });
     var out = [];
-    for (var i = 0; i < TOTAL; i++) if (!used[i]) out.push(i);
+    for (var i = 0; i < TOTAL; i++) if (!owned[i]) out.push(i);
     return out;
+  }
+  /* 每次抽碎片都给到「该玩家当前没有」的碎片：
+     - 个人：从该玩家缺失的碎片中随机 1 块
+     - 团体：优先给「全组每个人都还没有」的同一块碎片（尽量保持统一）；
+       若组内已经有人拥有某块，则跳过它换一块；只有全组覆盖了全部 16 种时才算无可用新碎片 */
+  function pickPieceForTargets(targets, mode) {
+    if (mode === 'group') {
+      var union = {};
+      targets.forEach(function (t) {
+        poolOf(t.id).forEach(function (n) { union[n] = true; });
+      });
+      var common = [];
+      for (var i = 0; i < TOTAL; i++) if (!union[i]) common.push(i);
+      if (!common.length) return { piece: null, reason: 'group-full' };
+      return { piece: common[Math.floor(Math.random() * common.length)], reason: '' };
+    }
+    var t = targets[0];
+    if (!t) return { piece: null, reason: 'no-target' };
+    var missing = missingFor(t.id);
+    if (!missing.length) return { piece: null, reason: 'solo-full' };
+    return { piece: missing[Math.floor(Math.random() * missing.length)], reason: '' };
   }
   function focusPlacedCount() {
     if (!focus) return 0;
@@ -717,7 +741,13 @@
   }
   function updateStats() {
     if (els.chances) els.chances.textContent = String(state.chance);
-    if (els.drawn) els.drawn.textContent = String(state.drawn.length);
+    if (els.drawn) {
+      var playersNow = allPlayers();
+      var distTotal = 0;
+      playersNow.forEach(function (p) { distTotal += poolOf(p.id).length; });
+      els.drawn.textContent = String(distTotal);
+      if (els.drawnTotal) els.drawnTotal.textContent = String(TOTAL * Math.max(1, playersNow.length));
+    }
     if (els.placed) els.placed.textContent = String(focus ? focusPlacedCount() : 0);
     if (els.hideBtn) els.hideBtn.textContent = state.hidden ? '显示拼图' : '隐藏拼图';
     if (els.layout) els.layout.hidden = !!state.hidden || !!focus;
@@ -732,7 +762,7 @@
     if (els.target) els.target.disabled = locked;
     if (els.previewPlayer) els.previewPlayer.disabled = locked;
     if (els.draw) {
-      els.draw.disabled = locked || busy || state.chance <= 0 || remainingPieces().length === 0 || getTargetPlayers().length === 0;
+      els.draw.disabled = locked || busy || state.chance <= 0 || getTargetPlayers().length === 0;
     }
     if (els.previewBtn) {
       els.previewBtn.textContent = focus ? '⏹ 结束拼图' : '🧩 开始拼图';
@@ -806,7 +836,7 @@
     if (badge) badge.textContent = '4×4 · 16 块';
     var hint = document.getElementById('puzzle-hint');
     if (hint) {
-      hint.textContent = '每赢一局小游戏可获得抽奖机会：用「团体 / 个人」切换发放方式，选好对象后点「扭蛋抽碎片」，碎片会进入对应玩家的隐藏碎片堆（默认显示背面）。选中玩家点「开始拼图」，就能在页面里用 TA 自己的碎片临时拼到底板上看线索；结束拼图后底板清空，碎片归属不变。';
+      hint.textContent = '每赢一局小游戏可获得抽奖机会：用「团体 / 个人」切换发放方式，选好对象后点「扭蛋抽碎片」——每位玩家每次都会抽到自己还没有的碎片；团体发放优先让全组同时获得同一块大家都还没有的新碎片（若有成员已有该块，会自动换一块）。选中玩家点「开始拼图」，就能在页面里用 TA 自己的碎片临时拼到底板上看线索；结束拼图后底板清空，碎片归属不变。';
     }
   }
 
@@ -970,16 +1000,24 @@
     if (state.chance <= 0) { showAlert('抽奖机会不足，先点上方的「+」争取机会。', { title: '机会不足' }); return; }
     var targets = getTargetPlayers();
     if (!targets.length) { showAlert('请先选择要发放的分组或玩家。', { title: '选择发放对象' }); return; }
-    var rem = remainingPieces();
-    if (!rem.length) { showAlert('16 块碎片已经全部抽完啦。', { title: '碎片已抽完' }); return; }
-    var pieceIdx = rem[Math.floor(Math.random() * rem.length)];
+    var pick = pickPieceForTargets(targets, modeValue);
+    if (pick.piece === null) {
+      if (pick.reason === 'solo-full') {
+        showAlert('「' + targets[0].name + '」已经集齐 16 块碎片啦，换一位玩家或换种方式试试。', { title: '已集齐' });
+      } else {
+        var selOpt = els.target && els.target.options[els.target.selectedIndex];
+        var tname = selOpt ? selOpt.textContent : '这个组';
+        showAlert('「' + tname + '」的成员已经覆盖了全部 16 种碎片，找不到全组都还没有的同一块碎片。请改用「个人」方式单独发放。', { title: '没有可用的新碎片' });
+      }
+      return;
+    }
+    var pieceIdx = pick.piece;
     var targetSnapshot = targets.map(function (t) { return { id: t.id, name: t.name }; });
     busy = true;
     updateStats();
     showGachaModal(targetSnapshot, pieceIdx, function () {
       flyToPiles(targetSnapshot, pieceIdx, function () {
         state.chance = Math.max(0, state.chance - 1);
-        if (state.drawn.indexOf(pieceIdx) === -1) state.drawn.push(pieceIdx);
         targetSnapshot.forEach(function (tp) {
           if (!Array.isArray(state.pools[tp.id])) state.pools[tp.id] = [];
           if (state.pools[tp.id].indexOf(pieceIdx) === -1) state.pools[tp.id].push(pieceIdx);
@@ -1140,6 +1178,7 @@
     els.hiddenTip = document.getElementById('pz-hidden-tip');
     els.chances = document.getElementById('pz-chances');
     els.drawn = document.getElementById('pz-drawn');
+    els.drawnTotal = document.getElementById('pz-drawn-total');
     els.placed = document.getElementById('pz-placed');
     els.chancePlus = document.getElementById('pz-chance-plus');
     els.chanceMinus = document.getElementById('pz-chance-minus');
