@@ -61,6 +61,13 @@
       title: '豆包锐评',
       type: 'solo',
       items: [{ title: '游戏规则', desc: '判断谁最有出道潜力（准备好提示词，从几个方面进行评价，给每个人锐评）' }]
+    },
+    'minigame__5': {
+      title: '猜食物总价',
+      type: 'solo',
+      items: [
+        { title: '游戏规则', desc: '主持人展示一份食物（或一桌菜），真实总价先保密。各位选手在限定时间内把「猜的总价」写在纸上交给主持人。公布真实总价后，*最接近真实总价的人加2分*，*第二接近的人加1分*；若出现并列，并列者同时获得对应名次的分值。' }
+      ]
     }
   };
 
@@ -237,24 +244,37 @@
   };
   window.MiniGame = MiniGame;
 
-  /* 首次进入：预置 4 张小游戏卡片（在 ModuleInstances boot 之前写入实例列表） */
+  /* 预置小游戏卡片（在 ModuleInstances boot 之前写入实例列表）
+     seed 版本：1 = 最初 4 张；2 = 追加「猜食物总价」 */
   window.addEventListener('modules-before-boot', function () {
-    var seeded = false;
-    try { seeded = localStorage.getItem(SEED_KEY) === '1'; } catch (e) { seeded = false; }
-    if (seeded) return;
+    var flag = null;
+    try { flag = localStorage.getItem(SEED_KEY); } catch (e) { flag = null; }
+    if (flag === '2') return;
     var all = loadAll();
-    Object.keys(SEED).forEach(function (k) {
-      if (!all[k]) all[k] = JSON.parse(JSON.stringify(SEED[k]));
-    });
+    var list = [];
+    try {
+      list = JSON.parse(localStorage.getItem(INSTANCE_KEY) || '[]');
+      if (!Array.isArray(list)) list = [];
+    } catch (e) { list = []; }
+    function addGame(id, data) {
+      if (!all[id]) all[id] = JSON.parse(JSON.stringify(data));
+      if (id !== 'minigame' && list.indexOf(id) === -1) list.push(id);
+    }
+    if (flag !== '1' && flag !== '2') {
+      addGame('minigame', SEED.minigame);
+      addGame('minigame__2', SEED['minigame__2']);
+      addGame('minigame__3', SEED['minigame__3']);
+      addGame('minigame__4', SEED['minigame__4']);
+    }
+    if (flag !== '2') {
+      var n = 5, id5 = 'minigame__' + n;
+      while ((all[id5] || list.indexOf(id5) !== -1) && n < 50) { n++; id5 = 'minigame__' + n; }
+      addGame(id5, SEED['minigame__5']);
+    }
     saveAll(all);
     try {
-      var list = JSON.parse(localStorage.getItem(INSTANCE_KEY) || '[]');
-      if (!Array.isArray(list)) list = [];
-      ['minigame__2', 'minigame__3', 'minigame__4'].forEach(function (id) {
-        if (list.indexOf(id) === -1) list.push(id);
-      });
       localStorage.setItem(INSTANCE_KEY, JSON.stringify(list));
-      localStorage.setItem(SEED_KEY, '1');
+      localStorage.setItem(SEED_KEY, '2');
     } catch (e) { /* 忽略 */ }
   });
 })();
