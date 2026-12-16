@@ -5843,3 +5843,16 @@ html[data-theme="neon"] .pz-action-card { background: rgba(14, 12, 36, .72); bor
 .pz-focus-boardbox .board { max-width: 100%; width: 100%; margin: 0 auto; }
 .pz-focus:not([hidden]) .pz-focus-head-row { animation: pzFocusTitleIn .32s ease; }
 @keyframes pzFocusTitleIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+
+/* ===== 小游戏模块：内置字号设置（缩放模块正文，不含顶部标题+配置栏） ===== */
+.mg-toolbar { display: flex; justify-content: flex-end; align-items: center; margin-bottom: 10px; }
+.mg-font-ctrl { display: inline-flex; align-items: center; gap: 4px; padding: 2px 4px; border-radius: var(--chip-radius, 999px); border: 1.5px solid var(--line-soft); background: var(--surface-alt); }
+html[data-theme="pop"] .mg-font-ctrl { border: 2px solid #231942; background: #FFF3D6; }
+html[data-theme="neon"] .mg-font-ctrl { background: rgba(255, 255, 255, .06); border-color: rgba(0, 229, 255, .32); }
+.mg-font-ctrl .mg-font-btn { padding: 4px 9px; font-size: 13px; min-width: 0; }
+.mg-font-val { min-width: 2.2em; text-align: center; font-weight: 900; font-size: 13px; color: var(--ink); }
+.mg-item-title { font-size: calc(var(--mg-fs, 18px) * 0.94); }
+.mg-item-desc { font-size: var(--mg-fs, 18px); }
+.mg-item--empty { font-size: var(--mg-fs, 18px); }
+section.card[data-key="minigame"] .card-body .hint,
+section.card[data-key^="minigame__"] .card-body .hint { font-size: calc(var(--mg-fs, 18px) * 0.85); line-height: 1.7; }

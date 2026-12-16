@@ -9,6 +9,24 @@
   var DATA_KEY = 'bday_minigame_data_v1';
   var SEED_KEY = 'bday_minigame_seed_v1';
   var INSTANCE_KEY = 'bday_instances_v1';
+  var FONT_KEY = 'bday_minigame_font_v1';
+  var FONT_DEFAULT = 18;
+  var FONT_STEP = 2;
+  var FONT_MIN = 12;
+  var FONT_MAX = 40;
+  function loadFonts() {
+    try {
+      var raw = localStorage.getItem(FONT_KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && typeof o === 'object' && !Array.isArray(o)) return o;
+      }
+    } catch (e) { /* 忽略 */ }
+    return {};
+  }
+  function saveFonts(o) {
+    try { localStorage.setItem(FONT_KEY, JSON.stringify(o)); } catch (e) { /* 忽略 */ }
+  }
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -75,6 +93,7 @@
     var document = scopedDocument || window.document;
     var root = null;
     var instanceId = 'minigame';
+    var curFont = FONT_DEFAULT;
 
     function getData() {
       var all = loadAll();
@@ -223,12 +242,32 @@
       ov.classList.add('is-open');
     }
 
+    function applyFont(px, persist) {
+      px = Math.max(FONT_MIN, Math.min(FONT_MAX, Math.round(px)));
+      curFont = px;
+      if (root) root.style.setProperty('--mg-fs', px + 'px');
+      var val = document.getElementById('mg-font-val');
+      if (val) val.textContent = String(px);
+      if (persist) {
+        var all = loadFonts();
+        all[instanceId] = px;
+        saveFonts(all);
+      }
+    }
+
     function init() {
       root = document.getElementById('sec-minigame');
       if (!root) return;
       instanceId = root.getAttribute('data-key') || 'minigame';
       var cfgBtn = document.getElementById('mg-config-btn');
       if (cfgBtn) cfgBtn.addEventListener('click', function () { playSfx('switch'); openConfig(); });
+      var storedFont = loadFonts()[instanceId];
+      curFont = (typeof storedFont === 'number' && !isNaN(storedFont)) ? storedFont : FONT_DEFAULT;
+      applyFont(curFont, false);
+      var fMinus = document.getElementById('mg-font-minus');
+      var fPlus = document.getElementById('mg-font-plus');
+      if (fMinus) fMinus.addEventListener('click', function () { applyFont(curFont - FONT_STEP, true); playSfx('switch'); });
+      if (fPlus) fPlus.addEventListener('click', function () { applyFont(curFont + FONT_STEP, true); playSfx('switch'); });
       render();
     }
 
