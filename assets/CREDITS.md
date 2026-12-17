@@ -56,3 +56,4 @@
 ## 7. 展示字体（自托管）
 - 站酷快乐体 ZCOOL KuaiLe（波普主题标题/装饰字体）与站酷庆科黄油体 ZCOOL QingKe HuangYou（霓虹主题标题字体），均采用 SIL Open Font License 1.1。
 - 文件取自 Fontsource（`@fontsource/zcool-kuaile`、`@fontsource/zcool-qingke-huangyou`），存于 `assets/fonts/`，通过 CSS `@font-face` 本地加载，避免外网字体服务不可达时字体丢失。
+- 正文字体 Noto Sans SC（500/700/900，SIL Open Font License 1.1）同样取自 Fontsource 并自托管于 `assets/fonts/`；页面不再依赖 Google Fonts 在线加载。
