@@ -5035,6 +5035,7 @@ html[data-theme="pop"] .crop-viewport { border-color: #231942; }
   #party-flow-tab { bottom: 208px; }
   #spy-mission-tab { bottom: 158px; }
   #spy-wheel-tab { bottom: 108px; }
+  #spy-role-wheel-tab { bottom: 108px; }
   #party-score-tab { bottom: 58px; }
 }
 
@@ -5336,7 +5337,7 @@ html[data-theme="pop"] .sm-float { -webkit-text-stroke: 1px #231942; }
   .ctrl-btn { padding: 7px 9px; }
 
   /* 左侧工具：改为「图标竖排」窄轨，占用左侧留白，不再压住卡片内容 */
-  #spy-manage-tab, #spy-mission-tab, #party-flow-tab, #spy-wheel-tab {
+  #spy-manage-tab, #spy-mission-tab, #party-flow-tab, #spy-wheel-tab, #spy-role-wheel-tab {
     left: 8px !important;
     top: auto !important;
     bottom: auto !important;
@@ -5352,6 +5353,7 @@ html[data-theme="pop"] .sm-float { -webkit-text-stroke: 1px #231942; }
   #spy-mission-tab { top: 206px !important; }
   #party-flow-tab { top: 262px !important; }
   #spy-wheel-tab { top: 318px !important; }
+  #spy-role-wheel-tab { top: 318px !important; }
 
   /* 给左侧图标轨让出空间，正文整体右移 */
   main { padding-left: 56px !important; padding-right: 12px !important; }
@@ -5866,7 +5868,6 @@ section.card[data-key^="minigame__"] .card-head { flex-wrap: wrap; row-gap: 8px;
 
 /* ===== 抽角色转盘 + 新卧底规则 + 角色信息配置 ===== */
 #spy-wheel-tab { display: none !important; }
-#spy-role-wheel-tab { bottom: 108px; }
 .rr-round { border: 1.5px solid var(--line-soft); border-radius: 12px; padding: 10px 12px; margin-bottom: 8px; background: var(--surface-sub); }
 .rr-round-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
 .rr-round-head .wr-round-field { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: var(--ink); }
