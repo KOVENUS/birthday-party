@@ -2580,8 +2580,7 @@
       } else {
         url = buildRoleCardUrl(p, role);
       }
-      var badge = under ? (' · ' + (under === 'royal' ? '👑 皇族卧底' : '💗 恋爱咖卧底')) : '';
-      lines.push(p.name + '（角色 ' + (role.code || role.id) + badge + '）：' + url);
+      lines.push(p.name + '：' + url);
     });
     if (!lines.length) {
       showAlert('还没有玩家抽取角色，请先打开「抽角色」转盘让每位玩家抽取角色卡。', { title: '暂无角色卡片', icon: 'players' });
