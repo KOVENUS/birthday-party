@@ -6301,3 +6301,40 @@ html[data-theme="bakery"] .lb-host--right .lb-host-sub { color: #F7CFC4; }
   .lb-host-ava { width: 46px; height: 46px; }
   .lb-host-sub { display: none; }
 }
+
+/* 波普主题下的理事主持人：改浅色奶油/粉蓝卡片，保留墨镜头像 + 粗描边硬阴影的酷感 */
+html[data-theme="pop"] .lb-host {
+  background: linear-gradient(165deg, #FFF8E4 0%, #FFEAF5 100%);
+  border: 2.5px solid #231942;
+  box-shadow: 4px 4px 0 #231942;
+}
+html[data-theme="pop"] .lb-host--right {
+  background: linear-gradient(165deg, #EEF9FF 0%, #F3EDFF 100%);
+}
+html[data-theme="pop"] .lb-host-pill {
+  border: 1.5px solid #231942;
+  background: linear-gradient(135deg, #FFE47A 0%, #FFD13B 100%);
+  color: #231942;
+  box-shadow: 1.5px 1.5px 0 #231942;
+}
+html[data-theme="pop"] .lb-host--right .lb-host-pill {
+  background: linear-gradient(135deg, #9BF0FF 0%, #5FD8F5 100%);
+  color: #12314A;
+}
+html[data-theme="pop"] .lb-host-ava {
+  border: 2.5px solid #231942;
+  box-shadow: 0 0 0 3px #FFD13B, 3px 3px 0 #231942;
+}
+html[data-theme="pop"] .lb-host--right .lb-host-ava {
+  border-color: #231942;
+  box-shadow: 0 0 0 3px #9BF0FF, 3px 3px 0 #231942;
+}
+html[data-theme="pop"] .lb-host-name { color: #231942; }
+html[data-theme="pop"] .lb-host-sub { color: #9A7416; }
+html[data-theme="pop"] .lb-host--right .lb-host-sub { color: #2C7E91; }
+html[data-theme="pop"] .lb-host-reset {
+  background: #FFFFFF;
+  color: #231942;
+  border: 1.5px solid #231942;
+}
+html[data-theme="pop"] .lb-host-reset:hover { background: #FF4D5A; color: #FFFFFF; border-color: #231942; }
