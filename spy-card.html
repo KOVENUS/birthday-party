@@ -76,6 +76,16 @@
     box-shadow: 0 4px 14px rgba(230,169,74,0.4);
   }
   .empty { text-align: center; color: #b8a6b8; font-weight: 700; padding: 24px 0; }
+  .card-eye {
+    position: absolute; top: 14px; right: 14px; z-index: 6;
+    width: 32px; height: 32px; padding: 0; border-radius: 999px;
+    border: 1px solid rgba(214,178,90,0.5); background: rgba(255,255,255,0.07);
+    color: #f2d98d; display: inline-flex; align-items: center; justify-content: center;
+    cursor: pointer; -webkit-appearance: none; appearance: none;
+  }
+  .card-eye[hidden] { display: none !important; }
+  .card-eye:hover { background: rgba(255,255,255,0.16); }
+  .card-eye svg { width: 18px; height: 18px; display: block; }
   /* 角色信息（普通角色卡的主内容；卧底卡顶部附加信息） */
   .role-info {
     margin: 2px 0 16px; padding: 13px 14px 14px 15px; border-radius: 14px;
@@ -107,11 +117,12 @@
 </style>
 </head>
 <body>
-<main class="card">
+<main class="card" id="cardRoot">
+  <button type="button" class="card-eye" id="cardEye" aria-label="隐藏卧底任务" title="隐藏卧底任务" hidden></button>
   <span class="tag" id="cardTag">TOP SECRET · 卧底任务</span>
-  <div class="role-info" id="roleInfo" hidden></div>
   <p class="hello" id="hello"></p>
   <h1 class="spy-name" id="spyLabel">卧底任务卡</h1>
+  <div class="role-info" id="roleInfo" hidden></div>
   <p class="intro" id="intro">以下是你需要秘密完成的任务。请低调行事、别被发现；每完成一项，即有相应加分。被抓包或被举报，奖励可能归举报者哦。</p>
   <div id="missions"></div>
   <div class="foot" id="cardFoot">请悄咪咪查看，不要转发给其他人哦</div>
@@ -176,6 +187,11 @@
   var roleInfoEl = document.getElementById("roleInfo");
   var tagEl = document.getElementById("cardTag");
   var footEl = document.getElementById("cardFoot");
+  var cardEl = document.getElementById("cardRoot");
+  var eyeEl = document.getElementById("cardEye");
+  var introEl = document.getElementById("intro");
+  var EYE_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
+  var EYE_CLOSED = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.2A10.6 10.6 0 0 1 12 6c6.5 0 10 6 10 6a18.2 18.2 0 0 1-3.2 3.9"/><path d="M6.2 7.9A17.2 17.2 0 0 0 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.8-1.2"/></svg>';
   var hasRole = !!(role && (role.code || role.text));
   if (hasRole) {
     roleInfoEl.hidden = false;
@@ -188,8 +204,7 @@
     if (tagEl) tagEl.textContent = "角色卡片";
     helloEl.textContent = ownerName ? ("致 " + ownerName) : "你的角色卡";
     labelEl.textContent = ownerName || (role.code ? ("角色 " + role.code) : "角色卡");
-    var introHide = document.getElementById("intro");
-    if (introHide) introHide.hidden = true;
+    if (introEl) introEl.hidden = true;
     box.hidden = true;
     if (footEl) footEl.textContent = "请收好你的角色卡，不要转发给其他人哦";
     return;
@@ -212,7 +227,6 @@
   /* 大字就是本人名字 */
   labelEl.textContent = ownerName || "任务卡";
   helloEl.textContent = "你好，快来迎接只属于你的秘密任务";
-  var introEl = document.getElementById("intro");
   if (introEl) introEl.textContent = intro || DEFAULT_INTRO;
 
   if (!missions.length) {
@@ -225,6 +239,27 @@
       + (m.desc ? '<p class="m-desc">' + renderText(m.desc) + '</p>' : '')
       + '</section>';
   }).join("");
+
+  /* 卧底卡右上角小眼睛：点击隐藏卧底任务内容，变成普通角色卡的样子；再点恢复 */
+  if (hasRole && eyeEl) {
+    var plain = false;
+    var setPlain = function (p) {
+      plain = !!p;
+      if (cardEl) cardEl.classList.toggle("is-plain", plain);
+      if (tagEl) tagEl.textContent = plain ? "角色卡片" : "TOP SECRET · 卧底任务";
+      helloEl.textContent = plain ? (ownerName ? ("致 " + ownerName) : "你的角色卡") : "你好，快来迎接只属于你的秘密任务";
+      if (introEl) introEl.hidden = plain;
+      box.hidden = plain;
+      if (footEl) footEl.textContent = plain ? "请收好你的角色卡，不要转发给其他人哦" : "请悄咪咪查看，不要转发给其他人哦";
+      eyeEl.innerHTML = plain ? EYE_CLOSED : EYE_OPEN;
+      eyeEl.setAttribute("aria-label", plain ? "显示卧底任务" : "隐藏卧底任务");
+      eyeEl.title = plain ? "显示卧底任务" : "隐藏卧底任务";
+      document.title = plain ? "角色卡片" : "卧底任务卡";
+    };
+    eyeEl.hidden = false;
+    eyeEl.innerHTML = EYE_OPEN;
+    eyeEl.addEventListener("click", function () { setPlain(!plain); });
+  }
 })();
 </script>
 </body>

@@ -2535,7 +2535,7 @@
     var token = b64e(JSON.stringify(inner));
     var base;
     try { base = new URL('spy-card.html', location.href).href; } catch (e) { base = 'spy-card.html'; }
-    return base + '?v=20261223a#' + token;
+    return base + '?v=20261223b#' + token;
   }
   /* 普通角色卡链接：只包含玩家名 + 管理台配置的角色代号/文案 */
   function buildRoleCardUrl(player, role) {
@@ -2543,7 +2543,7 @@
     var token = b64e(JSON.stringify(inner));
     var base;
     try { base = new URL('spy-card.html', location.href).href; } catch (e) { base = 'spy-card.html'; }
-    return base + '?v=20261223a#' + token;
+    return base + '?v=20261223b#' + token;
   }
   function copyText(text) {
     try {
