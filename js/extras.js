@@ -2291,7 +2291,6 @@
       resultEl.className = 'wheel-result is-win rw-role-result';
       resultEl.innerHTML = '<div class="rw-role-card">'
         + '<div class="rw-role-card-top"><span class="rw-role-card-label">角色卡片</span><span class="rw-role-card-to">致 <b>' + esc(player.name) + '</b></span></div>'
-        + '<div class="rw-role-card-code">' + esc(role.code || role.id) + '</div>'
         + '<div class="rw-role-card-text">' + esc(role.text || '') + '</div>'
         + badge
         + (badge ? '<div class="rw-role-card-hint">请悄悄收好你的身份，别被发现</div>' : '')
@@ -2374,6 +2373,10 @@
     updatePlayerOptions();
     paintWheel();
     spinBtn.addEventListener('click', doSpin);
+    playerSel.addEventListener('change', function () {
+      /* 换人抽选时，清掉下方上一位玩家的角色卡片 */
+      if (resultEl) { resultEl.className = 'wheel-result'; resultEl.innerHTML = ''; }
+    });
     ov.querySelector('.js-rw-close').addEventListener('click', function () { playSfx('switch'); RoleWheelClose(); });
     ov.addEventListener('click', function (e) { if (e.target === ov) RoleWheelClose(); });
 
