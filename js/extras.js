@@ -1500,6 +1500,7 @@
         if (e.target.closest('.js-rr-reset-draw')) {
           saveRoleDraw({ assignments: {} });
           playSfx('switch'); refreshRoleRulesBody(); flashTip('已重置所有已抽角色');
+          if (roleWheelRefresh) roleWheelRefresh();
           return;
         }
       });
@@ -2123,12 +2124,14 @@
   var roleWheelOverlay = null;
   var roleWheelRotation = 0;
   var roleWheelBusy = false;
+  var roleWheelRefresh = null;
 
   function RoleWheelIsOpen() { return !!roleWheelOverlay && !roleWheelOverlay.hidden; }
 
   function RoleWheelClose() {
     if (!roleWheelOverlay) return;
     var ov = roleWheelOverlay;
+    roleWheelRefresh = null;
     ov.classList.remove('is-open');
     setTimeout(function () {
       ov.hidden = true;
@@ -2344,6 +2347,13 @@
         if (window.App && App.confetti) { try { App.confetti(); } catch (e) {} }
       }, 5600);
     }
+
+    /* 供「管理台 → 重置已抽角色」等操作实时刷新已打开的转盘 */
+    roleWheelRefresh = function () {
+      updatePlayerOptions();
+      if (resultEl) { resultEl.className = 'wheel-result'; resultEl.innerHTML = ''; }
+      paintWheel();
+    };
 
     updatePlayerOptions();
     paintWheel();
