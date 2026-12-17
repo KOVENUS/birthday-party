@@ -5994,3 +5994,10 @@ html[data-theme="bakery"] .cs-option.is-selected { background: #F9E4E0; color: #
 html[data-theme="bakery"] .cs-option.is-selected::after { color: #B5445E; }
 .cs-option:disabled { opacity: .45; cursor: not-allowed; }
 .cs-menu-empty { padding: 10px; font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; }
+
+/* 抽角色转盘：已抽走扇区覆盖成玩家名字 + 深色底 + 已抽标签 */
+.wheel-label.is-taken { opacity: .97; }
+.rw-taken-pill { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 2px 6px; border-radius: 7px; background: rgba(8, 6, 20, .86); border: 1px solid rgba(255, 255, 255, .36); box-shadow: 0 2px 6px rgba(0, 0, 0, .35); max-width: 78px; }
+.rw-taken-pill b { display: block; max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; font-weight: 900; line-height: 1.2; color: #FFFFFF; }
+.rw-taken-pill i { display: block; font-style: normal; font-size: 9px; font-weight: 800; letter-spacing: 1px; color: #FFD13B; }
+.rw-note-sub { display: block; margin-top: 4px; font-size: 11px; font-weight: 700; opacity: .82; }

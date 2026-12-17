@@ -2137,13 +2137,19 @@
     function paintWheel() {
       var roleList = loadRoleCards();
       var st = loadRoleDraw();
-      var used = {};
+      var flat = allPlayersFlat();
+      var flatById = {};
+      flat.forEach(function (p) { flatById[p.id] = p; });
+      /* 已抽走的角色 → 抽走它的玩家名字 */
+      var takenBy = {};
       Object.keys(st.assignments).forEach(function (pid) {
         var a = st.assignments[pid];
-        if (a && a.roleId) used[a.roleId] = true;
+        if (a && a.roleId) {
+          var p = flatById[pid];
+          takenBy[a.roleId] = p ? p.name : '已抽';
+        }
       });
-      var remaining = roleList.filter(function (r) { return !used[r.id]; });
-      var flat = allPlayersFlat();
+      var remaining = roleList.filter(function (r) { return !takenBy[r.id]; });
       var pending = flat.filter(function (p) { return !st.assignments[p.id]; });
       var target = Math.min(roleList.length, flat.length || roleList.length);
       var drawnCount = flat.filter(function (p) { return st.assignments[p.id]; }).length;
@@ -2155,24 +2161,15 @@
         spinBtn.disabled = true;
         return null;
       }
-      if (!remaining.length) {
-        disc.innerHTML = '<div class="wheel-empty">全部角色都抽完啦 🎉<br><span>共 ' + roleList.length + ' 个角色已分配</span></div>';
-        disc.style.background = 'var(--surface-alt)';
-        spinBtn.disabled = true;
-        return null;
-      }
-      if (!pending.length) {
-        disc.innerHTML = '<div class="wheel-empty">所有玩家都抽过角色啦 🎉<br><span>如需重抽，请到管理台「规则设定 → 重置已抽角色」</span></div>';
-        disc.style.background = 'var(--surface-alt)';
-        spinBtn.disabled = true;
-        return null;
-      }
 
-      var n = remaining.length;
+      /* 转盘始终展示全部角色：已抽走的扇区覆盖深色底 + 玩家名字 + "已抽" 标记 */
+      var n = roleList.length;
       var seg = 360 / n;
       var stops = [];
       for (var i = 0; i < n; i++) {
-        var c = WHEEL_COLORS[i % WHEEL_COLORS.length];
+        var r = roleList[i];
+        var taken = !!takenBy[r.id];
+        var c = taken ? 'rgba(23, 18, 44, 0.88)' : WHEEL_COLORS[i % WHEEL_COLORS.length];
         var e0 = i * seg, e1 = (i + 1) * seg;
         stops.push(c + ' ' + e0 + 'deg ' + e1 + 'deg');
         stops.push('rgba(15,10,30,0.55) ' + e1 + 'deg ' + (e1 + 0.7) + 'deg');
@@ -2181,10 +2178,16 @@
 
       var labelsHtml = '';
       var radiusPx = Math.max(66, Math.round((disc.offsetWidth || 360) * 0.32));
-      remaining.forEach(function (r, i) {
+      var indexById = {};
+      roleList.forEach(function (r, i) {
+        indexById[r.id] = i;
         var angle = i * seg + seg / 2;
-        labelsHtml += '<span class="wheel-label" style="transform:translate(-50%,-50%) rotate(' + angle + 'deg) translateY(-' + radiusPx + 'px) rotate(' + (-angle) + 'deg)">'
-          + '<b class="wl-num rw-code">' + esc(r.code || r.id) + '</b></span>';
+        var takenName = takenBy[r.id];
+        var inner = takenName
+          ? '<span class="rw-taken-pill"><b>' + esc(takenName) + '</b><i>已抽</i></span>'
+          : '<b class="wl-num rw-code">' + esc(r.code || r.id) + '</b>';
+        labelsHtml += '<span class="wheel-label rw-role-label' + (takenName ? ' is-taken' : '') + '" style="transform:translate(-50%,-50%) rotate(' + angle + 'deg) translateY(-' + radiusPx + 'px) rotate(' + (-angle) + 'deg)">'
+          + inner + '</span>';
       });
       var labelWrap = document.createElement('div');
       labelWrap.className = 'wheel-labels';
@@ -2192,8 +2195,18 @@
       var oldL = disc.querySelector('.wheel-labels');
       if (oldL) oldL.remove();
       disc.appendChild(labelWrap);
-      spinBtn.disabled = roleWheelBusy;
-      return { seg: seg, n: n, remaining: remaining, flat: flat, pending: pending };
+
+      var noMore = remaining.length === 0;
+      var noPending = pending.length === 0;
+      spinBtn.disabled = roleWheelBusy || noMore || noPending;
+      if (noMore) {
+        resultEl.className = 'wheel-result is-win';
+        resultEl.innerHTML = '<span class="wr-win-tip">全部角色都抽完啦 🎉<span class="rw-note-sub">如需重抽，请到管理台「规则设定 → 重置已抽角色」</span></span>';
+      } else if (noPending) {
+        resultEl.className = 'wheel-result is-win';
+        resultEl.innerHTML = '<span class="wr-win-tip">所有玩家都抽过角色啦 🎉<span class="rw-note-sub">如需重抽，请到管理台「规则设定 → 重置已抽角色」</span></span>';
+      }
+      return { seg: seg, n: n, remaining: remaining, flat: flat, pending: pending, roleList: roleList, indexById: indexById };
     }
 
     function renderRoleCard(player, role, under) {
@@ -2234,8 +2247,9 @@
         resultEl.innerHTML = '<span class="wr-win-tip">请先选择要抽取的玩家</span>';
         return;
       }
-      var winnerIdx = Math.floor(Math.random() * meta.remaining.length);
-      var winner = meta.remaining[winnerIdx];
+      var winner = meta.remaining[Math.floor(Math.random() * meta.remaining.length)];
+      var winnerIdx = meta.indexById[winner.id];
+      if (winnerIdx == null) winnerIdx = 0;
 
       roleWheelBusy = true;
       spinBtn.disabled = true;
