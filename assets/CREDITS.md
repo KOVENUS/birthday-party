@@ -52,3 +52,7 @@
 - 41 张人物/角色图片各自独立保存为 `assets/celeb/c01.webp` ~ `c41.webp`（最长边 ≤900px、WebP、等比不裁剪，合计约 1.6MB）。
 - 页面在后台一次性预加载全部图片，加载后切换题目瞬时显示；题面固定高度 480px（窄屏 340px），图片等比完整显示（contain），切换题目时模块高度不跳动。
 - 真人照片来源：Wikimedia Commons（高清）/ 百度图片（部分内地艺人）；动漫角色图来源：Fandom / AniList。仅用于本次内部派对娱乐。
+
+## 7. 展示字体（自托管）
+- 站酷快乐体 ZCOOL KuaiLe（波普主题标题/装饰字体）与站酷庆科黄油体 ZCOOL QingKe HuangYou（霓虹主题标题字体），均采用 SIL Open Font License 1.1。
+- 文件取自 Fontsource（`@fontsource/zcool-kuaile`、`@fontsource/zcool-qingke-huangyou`），存于 `assets/fonts/`，通过 CSS `@font-face` 本地加载，避免外网字体服务不可达时字体丢失。
