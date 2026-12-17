@@ -2476,9 +2476,12 @@
   var DEFAULT_INTRO = '以下是你需要秘密完成的任务。请低调行事、别被发现；每完成一项，即有相应加分。被抓包或被举报，奖励可能归举报者哦。';
   /* 预置任务文案（分享链接压缩：与默认文案一致时只存引用，不再整段塞进链接） */
   var DEFAULT_MISSION_TEXTS = {
+    '偷偷拼颗心': '*卧底A* 与 *卧底B* 各持有一半爱心，寻找不被注意的时机把它拼成一个完整爱心，并藏到客厅视野不容易被察觉的地方。若能一直坚持到活动结束都没人发现，两位卧底各 +1 分；中途若被发现，举报者 +1 分。',
+    '你盖我，我盖你': '*卧底A* 需在自己手腕上盖下 *卧底B* 的印章，*卧底B* 需在自己手腕上盖上 *卧底A* 的印章，两人各自完成即可各 +1 分（需悄悄配合，别被发现）。',
+    '左拥右抱': '*卧底A* 要在合照时站在 *卧底B* 和 *卧底C* 的中间，完成任务 +1 分',
+    /* 旧默认名的别名：兼容之前生成的卡片链接 */
     '拼爱心': '*卧底A* 与 *卧底B* 各持有一半爱心，寻找不被注意的时机把它拼成一个完整爱心，并藏到客厅视野不容易被察觉的地方。若能一直坚持到活动结束都没人发现，两位卧底各 +1 分；中途若被发现，举报者 +1 分。',
-    '印章': '*卧底A* 需在自己手腕上盖下 *卧底B* 的印章，*卧底B* 需在自己手腕上盖上 *卧底A* 的印章，两人各自完成即可各 +1 分（需悄悄配合，别被发现）。',
-    '左拥右抱': '*卧底A* 要在合照时站在 *卧底B* 和 *卧底C* 的中间，完成任务 +1 分'
+    '印章': '*卧底A* 需在自己手腕上盖下 *卧底B* 的印章，*卧底B* 需在自己手腕上盖上 *卧底A* 的印章，两人各自完成即可各 +1 分（需悄悄配合，别被发现）。'
   };
   var missionOverlay = null;
   var missionState = loadMission();
@@ -2487,13 +2490,13 @@
     return [
       {
         id: 'seed-love',
-        title: '拼爱心',
+        title: '偷偷拼颗心',
         desc: '*卧底A* 与 *卧底B* 各持有一半爱心，寻找不被注意的时机把它拼成一个完整爱心，并藏到客厅视野不容易被察觉的地方。若能一直坚持到活动结束都没人发现，两位卧底各 +1 分；中途若被发现，举报者 +1 分。',
         points: 1, spies: [0, 1], done: false, scored: false
       },
       {
         id: 'seed-stamp',
-        title: '印章',
+        title: '你盖我，我盖你',
         desc: '*卧底A* 需在自己手腕上盖下 *卧底B* 的印章，*卧底B* 需在自己手腕上盖上 *卧底A* 的印章，两人各自完成即可各 +1 分（需悄悄配合，别被发现）。',
         points: 1, spies: [0, 1], done: false, scored: false
       },
@@ -2505,7 +2508,7 @@
       }
     ];
   }
-  function defaultMission() { return { slots: { 0: '', 1: '', 2: '' }, missions: defaultMissions(), seeded: true, seedVer: 3, intro: DEFAULT_INTRO }; }
+  function defaultMission() { return { slots: { 0: '', 1: '', 2: '' }, missions: defaultMissions(), seeded: true, seedVer: 4, intro: DEFAULT_INTRO }; }
   function normMission(m) {
     return {
       id: String(m.id || ('m' + Math.random().toString(36).slice(2, 8))),
@@ -2531,9 +2534,13 @@
           if (typeof s.intro === 'string' && s.intro.trim()) d.intro = s.intro;
         }
         /* 迁移：老存档缺预置任务 / 旧预置文案（无 *卧底X* 占位）时，补齐并升级为最新默认文案；之后删除不再复活 */
-        if (!d.seeded || d.seedVer < 3) {
+        if (!d.seeded || d.seedVer < 4) {
           var oldVer = d.seedVer;
           var defs = defaultMissions();
+          var OLD_TITLES = {
+            'seed-love': ['拼爱心'],
+            'seed-stamp': ['印章']
+          };
           defs.forEach(function (dm) {
             var found = -1;
             for (var i = 0; i < d.missions.length; i++) if (d.missions[i].id === dm.id) { found = i; break; }
@@ -2541,13 +2548,20 @@
               /* 2 版之前的旧存档：补齐所有默认任务并升级旧默认文案 */
               if (found === -1) d.missions.push(normMission(dm));
               else { d.missions[found].title = dm.title; d.missions[found].desc = dm.desc; }
-            } else if (dm.id === 'seed-embrace' && found === -1) {
-              /* 2 → 3：只追加新增的默认任务「左拥右抱」，不复活已删除的旧任务 */
-              d.missions.push(normMission(dm));
+            } else {
+              if (dm.id === 'seed-embrace' && found === -1) {
+                /* 2 → 3：只追加新增的默认任务「左拥右抱」，不复活已删除的旧任务 */
+                d.missions.push(normMission(dm));
+              }
+              /* 2/3 → 4：旧默认名升级为新名字（只改仍是旧默认名的，保留自定义标题） */
+              if (found !== -1) {
+                var olds = OLD_TITLES[dm.id] || [];
+                if (olds.indexOf(d.missions[found].title) !== -1) d.missions[found].title = dm.title;
+              }
             }
           });
           d.seeded = true;
-          d.seedVer = 3;
+          d.seedVer = 4;
           try { localStorage.setItem(MISSION_KEY, JSON.stringify(d)); } catch (e2) { /* 忽略 */ }
         }
       }
@@ -2591,7 +2605,7 @@
     var token = b64e(JSON.stringify(inner));
     var base;
     try { base = new URL('spy-card.html', location.href).href; } catch (e) { base = 'spy-card.html'; }
-    return base + '?v=20261223d#' + token;
+    return base + '?v=20261223e#' + token;
   }
   /* 普通角色卡链接：只包含玩家名 + 管理台配置的角色代号/文案 */
   function buildRoleCardUrl(player, role) {
@@ -2599,7 +2613,7 @@
     var token = b64e(JSON.stringify(inner));
     var base;
     try { base = new URL('spy-card.html', location.href).href; } catch (e) { base = 'spy-card.html'; }
-    return base + '?v=20261223d#' + token;
+    return base + '?v=20261223e#' + token;
   }
   function copyText(text) {
     try {
