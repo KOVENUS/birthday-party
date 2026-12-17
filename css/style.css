@@ -5031,11 +5031,12 @@ html[data-theme="pop"] .crop-viewport { border-color: #231942; }
   .flow-sheet-card { width: 96vw; height: 92vh; }
   .flow-sheet-close { top: 8px; right: 8px; padding: 6px 11px; font-size: 12px; }
   /* 五个左侧浮标在手机上纵向错开（顺序：管理台→流程单→卧底任务→抽卧底→积分） */
-  #spy-manage-tab { bottom: 258px; }
-  #party-flow-tab { bottom: 208px; }
-  #spy-mission-tab { bottom: 158px; }
-  #spy-wheel-tab { bottom: 108px; }
-  #spy-role-wheel-tab { bottom: 108px; }
+  #spy-manage-tab { bottom: 308px; }
+  #party-flow-tab { bottom: 258px; }
+  #spy-mission-tab { bottom: 208px; }
+  #spy-wheel-tab { bottom: 158px; }
+  #spy-role-wheel-tab { bottom: 158px; }
+  #spy-role-card-tab { bottom: 108px; }
   #party-score-tab { bottom: 58px; }
 }
 
@@ -5337,7 +5338,7 @@ html[data-theme="pop"] .sm-float { -webkit-text-stroke: 1px #231942; }
   .ctrl-btn { padding: 7px 9px; }
 
   /* 左侧工具：改为「图标竖排」窄轨，占用左侧留白，不再压住卡片内容 */
-  #spy-manage-tab, #spy-mission-tab, #party-flow-tab, #spy-wheel-tab, #spy-role-wheel-tab {
+  #spy-manage-tab, #spy-mission-tab, #party-flow-tab, #spy-wheel-tab, #spy-role-wheel-tab, #spy-role-card-tab {
     left: 8px !important;
     top: auto !important;
     bottom: auto !important;
@@ -5354,6 +5355,7 @@ html[data-theme="pop"] .sm-float { -webkit-text-stroke: 1px #231942; }
   #party-flow-tab { top: 262px !important; }
   #spy-wheel-tab { top: 318px !important; }
   #spy-role-wheel-tab { top: 318px !important; }
+  #spy-role-card-tab { top: 374px !important; }
 
   /* 给左侧图标轨让出空间，正文整体右移 */
   main { padding-left: 56px !important; padding-right: 12px !important; }

@@ -742,6 +742,13 @@
       rwtab.classList.add('is-positioned');
       nextTop += (rwtab.offsetHeight || 64) + gap;
     }
+    var rctab = document.getElementById('spy-role-card-tab');
+    if (rctab) {
+      rctab.style.left = tab.style.left;
+      rctab.style.top = nextTop + 'px';
+      rctab.classList.add('is-positioned');
+      nextTop += (rctab.offsetHeight || 64) + gap;
+    }
     var stab = document.getElementById('party-score-tab');
     if (stab) {
       stab.style.left = tab.style.left;
@@ -1078,6 +1085,21 @@
     });
     return map;
   }
+  /* 按「规则设定」里每轮所选卧底角色的先后顺序，得到卧底角色列表（对应卧底 A/B/C 槽位） */
+  function orderedUndercoverRoles() {
+    var rules = loadRoleRules();
+    var under = roleUndercoverMap();
+    var cards = loadRoleCards();
+    var valid = {};
+    cards.forEach(function (c) { valid[c.id] = true; });
+    var out = [], seen = {};
+    rules.rounds.forEach(function (r) {
+      r.roles.forEach(function (id) {
+        if (under[id] && valid[id] && !seen[id]) { seen[id] = true; out.push({ id: id, type: under[id] }); }
+      });
+    });
+    return out;
+  }
 
   function buildRoleConfigHtml() {
     var cards = loadRoleCards();
@@ -1218,14 +1240,11 @@
       + '  <div class="mgr-section-head">'
       + '    <span class="mgr-section-num">2</span>'
       + '    <h4 class="mgr-section-title">规则设定</h4>'
-      + '    <span class="mgr-section-sub">点击展开后可查看与修改</span>'
+      + '    <span class="mgr-section-sub">进入即可查看与修改（实时保存）</span>'
       + '    <span class="mgr-section-tip" id="spy-inline-tip" hidden></span>'
       + '  </div>'
-      + '  <div class="sm-reveal" id="spy-rules-gate">'
-      + '    <button type="button" class="btn btn--ghost btn--sm js-reveal-rules">展开规则设定</button>'
-      + '  </div>'
       + '  <div id="spy-rules-body" hidden></div>'
-      + '  <div id="spy-role-rules-body" hidden></div>'
+      + '  <div id="spy-role-rules-body"></div>'
       + '</div>'
       + '<div class="mgr-section">'
       + '  <div class="mgr-section-head">'
@@ -1234,16 +1253,6 @@
       + '    <span class="mgr-section-sub">玩家抽到的角色卡文案（默认 A–J，可增删改）</span>'
       + '  </div>'
       + '  <div id="spy-role-cfg-body"></div>'
-      + '</div>'
-      + '<div class="mgr-section">'
-      + '  <div class="mgr-section-head">'
-      + '    <span class="mgr-section-num">4</span>'
-      + '    <h4 class="mgr-section-title">卧底任务卡片</h4>'
-      + '    <span class="mgr-section-sub">点一次复制全部卧底卡片链接（每条一行，分别发给对应卧底）</span>'
-      + '  </div>'
-      + '  <div class="mgr-card-btns">'
-      + '    <button type="button" class="btn btn--ghost btn--sm js-mgr-cards-all">复制全部卧底卡片链接</button>'
-      + '  </div>'
       + '</div>'
       + '</div>'
       + '<div class="party-modal-actions"><button type="button" class="btn js-spy-done">保存并关闭</button></div>'
@@ -2462,18 +2471,26 @@
   }
   function saveMission() { try { localStorage.setItem(MISSION_KEY, JSON.stringify(missionState)); } catch (e) { /* 忽略 */ } }
   /* 卧底 A/B/C 由「抽卧底」转盘抽出的顺序自动决定（A=第1个、B=第2个、C=第3个） */
+  /* 新角色版：卧底 = 抽到被配置为卧底角色的玩家；顺序按规则里所选卧底角色的先后 */
   function drawnSpyList() {
-    var drawn = (spyState.rules && spyState.rules.drawn) || [];
     var flat = allPlayersFlat();
     var map = {};
     flat.forEach(function (p) { map[p.id] = p; });
-    return drawn.map(function (id) { return map[id]; }).filter(Boolean);
+    var draw = loadRoleDraw();
+    var out = [];
+    orderedUndercoverRoles().forEach(function (u) {
+      Object.keys(draw.assignments).forEach(function (pid) {
+        var a = draw.assignments[pid];
+        if (a && a.roleId === u.id && map[pid]) out.push(map[pid]);
+      });
+    });
+    return out;
   }
   function slotPlayer(slot) { var arr = drawnSpyList(); return arr[slot] || null; }
   function slotPlayerName(slot) { var p = slotPlayer(slot); return p ? p.name : ''; }
   function slotPlayerId(slot) { var p = slotPlayer(slot); return p ? p.id : ''; }
   function b64e(str) { return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
-  function buildSpyCardUrl(slot) {
+  function buildSpyCardUrl(slot, role) {
     /* 紧凑打包：只放必要信息；默认文案用引用（1），改过的文案才内嵌，尽量缩短链接 */
     var names = [slotPlayerName(0), slotPlayerName(1), slotPlayerName(2)];
     var owner = slotPlayerName(slot);
@@ -2485,10 +2502,19 @@
         return [m.title, isDef ? 1 : m.desc, parseInt(m.points, 10) || 0];
       });
     var inner = { o: owner, n: names, i: introCompact, m: missions };
+    if (role) inner.r = [String(role.code || role.id || ''), String(role.text || '')];
     var token = b64e(JSON.stringify(inner));
     var base;
     try { base = new URL('spy-card.html', location.href).href; } catch (e) { base = 'spy-card.html'; }
-    return base + '?v=20261213m#' + token;
+    return base + '?v=20261223a#' + token;
+  }
+  /* 普通角色卡链接：只包含玩家名 + 管理台配置的角色代号/文案 */
+  function buildRoleCardUrl(player, role) {
+    var inner = { o: player ? player.name : '', r: [String(role.code || role.id || ''), String(role.text || '')] };
+    var token = b64e(JSON.stringify(inner));
+    var base;
+    try { base = new URL('spy-card.html', location.href).href; } catch (e) { base = 'spy-card.html'; }
+    return base + '?v=20261223a#' + token;
   }
   function copyText(text) {
     try {
@@ -2499,6 +2525,47 @@
       document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); return true;
     } catch (e) { return false; }
   }
+  /* 复制所有玩家的角色卡片链接（一条一行；卧底 = 角色被配置为卧底的角色，沿用卧底任务卡内容并附带角色信息） */
+  function copyAllRoleCardLinks() {
+    var cards = loadRoleCards();
+    var byId = {};
+    cards.forEach(function (c) { byId[c.id] = c; });
+    var players = allPlayersFlat();
+    var draw = loadRoleDraw();
+    var underMap = roleUndercoverMap();
+    var ordered = orderedUndercoverRoles();
+    var slotByRole = {};
+    ordered.forEach(function (u, i) { slotByRole[u.id] = i; });
+    var lines = [];
+    var skipped = 0;
+    players.forEach(function (p) {
+      var a = draw.assignments[p.id];
+      var role = a && byId[a.roleId];
+      if (!role) { skipped++; return; }
+      var under = underMap[role.id];
+      var url;
+      if (under) {
+        var slotIdx = slotByRole[role.id];
+        if (slotIdx !== undefined && slotIdx >= 0 && slotIdx < 3) url = buildSpyCardUrl(slotIdx, role);
+        else url = buildRoleCardUrl(p, role);
+      } else {
+        url = buildRoleCardUrl(p, role);
+      }
+      var badge = under ? (' · ' + (under === 'royal' ? '👑 皇族卧底' : '💗 恋爱咖卧底')) : '';
+      lines.push(p.name + '（角色 ' + (role.code || role.id) + badge + '）：' + url);
+    });
+    if (!lines.length) {
+      showAlert('还没有玩家抽取角色，请先打开「抽角色」转盘让每位玩家抽取角色卡。', { title: '暂无角色卡片', icon: 'players' });
+      return;
+    }
+    var ok = copyText(lines.join('\n'));
+    playSfx('switch');
+    var msg = '已复制 ' + lines.length + ' 位玩家的角色卡片链接（每条一行）。分别发给对应玩家即可';
+    if (skipped) msg += '；还有 ' + skipped + ' 位玩家尚未抽角色，已跳过';
+    msg += '。';
+    showAlert(ok ? msg : ('复制失败，请手动复制：\n' + lines.join('\n')), { title: ok ? '角色卡片链接已复制' : '复制失败', icon: 'players' });
+  }
+
   function spawnMissionFloat(x, y, text) {
     var el = document.createElement('span');
     el.className = 'sm-float';
@@ -2536,7 +2603,7 @@
       + '    <div class="sm-sec-title">③ 卡片顶部说明</div>'
       + '    <label class="sm-intro-label">每张卧底卡片都会显示这段说明，可修改</label>'
       + '    <textarea class="sm-desc js-sm-intro" rows="2" placeholder="卡片顶部说明">' + esc(missionState.intro || DEFAULT_INTRO) + '</textarea>'
-      + '    <p class="sm-empty" style="text-align:left;padding:6px 0 0;">卧底卡片链接请在「管理台 → 卧底任务卡片」一键复制。</p>'
+      + '    <p class="sm-empty" style="text-align:left;padding:6px 0 0;">角色卡片链接请在左侧「角色卡片」按钮一键复制。</p>'
       + '  </div>'
       + '</div>'
       + '<div class="party-modal-actions"><button type="button" class="btn js-sm-done">完成</button></div>'
@@ -2802,6 +2869,11 @@
       if (rwtab && !rwtab.dataset.bound) {
         rwtab.dataset.bound = '1';
         rwtab.addEventListener('click', function () { playSfx('switch'); toggleRoleWheel(); });
+      }
+      var rctab = document.getElementById('spy-role-card-tab');
+      if (rctab && !rctab.dataset.bound) {
+        rctab.dataset.bound = '1';
+        rctab.addEventListener('click', function () { playSfx('switch'); copyAllRoleCardLinks(); });
       }
       var mtab = document.getElementById('spy-mission-tab');
       if (mtab && !mtab.dataset.bound) {
