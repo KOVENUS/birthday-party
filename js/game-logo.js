@@ -11,6 +11,20 @@
     var document = scopedDocument || window.document;
   var allBank = window.LOGO_QUESTIONS || [];
   var CFG_KEY = 'bday_logo_cfg';
+  /* 推荐题库默认选中（常见16 + 饮食11 + 奢侈品6 + 汽车1 = 34 题，按 data-logos.js 索引） */
+  var DEFAULT_RECOMMENDED = [
+    0, 1, 2, 5, 9, 10, 11, 12, 13, 14, 16, 17, 21, 26, 28, 29,
+    30, 31, 32, 34, 35, 37, 45, 49, 51, 55, 57,
+    60, 62, 63, 65, 66, 84,
+    107
+  ];
+  function defaultDisabled() {
+    var on = {};
+    DEFAULT_RECOMMENDED.forEach(function (i) { on[i] = true; });
+    var out = [];
+    for (var i = 0; i < allBank.length; i++) if (!on[i]) out.push(i);
+    return out;
+  }
   var bank = [];
   var idx = 0;
   var revealed = false;
@@ -42,7 +56,7 @@
 
   /* ---------- 配置存取 ---------- */
   function loadCfg() {
-    var def = { mode: 'all', disabled: [] };
+    var def = { mode: 'all', disabled: defaultDisabled(), order: [], ver: 2 };
     try {
       var raw = localStorage.getItem(CFG_KEY);
       if (raw) {
@@ -54,7 +68,23 @@
               .map(function (x) { return parseInt(x, 10); })
               .filter(function (n) { return !isNaN(n) && n >= 0 && n < allBank.length; });
           }
+          if (Array.isArray(c.order)) {
+            def.order = c.order
+              .map(function (x) { return parseInt(x, 10); })
+              .filter(function (n) { return !isNaN(n) && n >= 0 && n < allBank.length; });
+          }
+          var oldVer = parseInt(c.ver, 10) || 0;
+          if (oldVer < 2) {
+            /* 老配置升级到 v2：采用新版「推荐」默认勾选（后续可自行修改） */
+            def.disabled = defaultDisabled();
+            def.ver = 2;
+            try { localStorage.setItem(CFG_KEY, JSON.stringify(def)); } catch (e2) { /* 忽略 */ }
+          } else {
+            def.ver = 2;
+          }
         }
+      } else {
+        try { localStorage.setItem(CFG_KEY, JSON.stringify(def)); } catch (e2) { /* 忽略 */ }
       }
     } catch (e) { /* 忽略 */ }
     return def;
@@ -68,10 +98,22 @@
 
   /* ---------- 题库过滤 ---------- */
   function computeBank() {
-    if (cfg.mode === 'all' || !cfg.disabled.length) return allBank.slice();
     var off = {};
-    cfg.disabled.forEach(function (i) { off[i] = true; });
-    return allBank.filter(function (q, i) { return !off[i]; });
+    if (cfg.mode === 'custom' && cfg.disabled.length) {
+      cfg.disabled.forEach(function (i) { off[i] = true; });
+    }
+    var indices = [];
+    for (var i = 0; i < allBank.length; i++) if (!off[i]) indices.push(i);
+    if (cfg.order && cfg.order.length) {
+      var pos = {};
+      cfg.order.forEach(function (gi, pi) { pos[gi] = pi; });
+      indices.sort(function (a, b) {
+        var pa = (pos[a] === undefined) ? 1e9 : pos[a];
+        var pb = (pos[b] === undefined) ? 1e9 : pos[b];
+        return pa - pb || a - b;
+      });
+    }
+    return indices.map(function (i) { return allBank[i]; });
   }
 
   function rebuildBank() {
@@ -79,6 +121,20 @@
     idx = 0;
     revealed = false;
     render();
+  }
+
+  /* 打乱题目顺序（全局随机排列，刷新后保留；再次点击重新打乱） */
+  function shuffleOrder() {
+    var ids = [];
+    for (var i = 0; i < allBank.length; i++) ids.push(i);
+    for (var k = ids.length - 1; k > 0; k--) {
+      var j = Math.floor(Math.random() * (k + 1));
+      var t = ids[k]; ids[k] = ids[j]; ids[j] = t;
+    }
+    cfg.order = ids;
+    saveCfg();
+    playSfx('switch');
+    rebuildBank();
   }
 
   function updateModeButtons() {
@@ -137,6 +193,10 @@
     /* 配置题库 */
     var cfgBtn = document.getElementById('logo-config-btn');
     if (cfgBtn) cfgBtn.addEventListener('click', function () { playSfx('switch'); openConfigModal(); });
+
+    /* 打乱题目顺序 */
+    var shuffleBtn = document.getElementById('logo-shuffle');
+    if (shuffleBtn) shuffleBtn.addEventListener('click', function () { shuffleOrder(); });
 
     updateModeButtons();
     rebuildBank();
@@ -250,7 +310,7 @@
       + '</div>'
       + '<div class="party-modal-body">'
       + '  <div class="logo-cfg-summary">'
-      + '    <span>已选 <b id="logo-cfg-count">0</b> / ' + allBank.length + ' 题（默认全选，取消勾选即从「推荐」中移除）</span>'
+      + '    <span>已选 <b id="logo-cfg-count">0</b> / ' + allBank.length + ' 题（已内置推荐默认勾选，可自由调整）</span>'
       + '    <span class="logo-cfg-quick">'
       + '      <button type="button" class="btn btn--ghost btn--sm js-lg-all">全选</button>'
       + '      <button type="button" class="btn btn--ghost btn--sm js-lg-none">全部取消</button>'
