@@ -202,7 +202,7 @@
   if (hasRole && !hasMissions) {
     document.title = "角色卡片";
     if (tagEl) tagEl.textContent = "角色卡片";
-    helloEl.textContent = ownerName ? ("致 " + ownerName) : "你的角色卡";
+    helloEl.textContent = "你好，快来领取你的专属角色吧";
     labelEl.textContent = ownerName || (role.code ? ("角色 " + role.code) : "角色卡");
     if (introEl) introEl.hidden = true;
     box.hidden = true;
@@ -226,7 +226,7 @@
 
   /* 大字就是本人名字 */
   labelEl.textContent = ownerName || "任务卡";
-  helloEl.textContent = "你好，快来迎接只属于你的秘密任务";
+  helloEl.textContent = "你好，快来领取你的专属角色吧";
   if (introEl) introEl.textContent = intro || DEFAULT_INTRO;
 
   if (!missions.length) {
@@ -247,7 +247,7 @@
       plain = !!p;
       if (cardEl) cardEl.classList.toggle("is-plain", plain);
       if (tagEl) tagEl.textContent = plain ? "角色卡片" : "TOP SECRET · 卧底任务";
-      helloEl.textContent = plain ? (ownerName ? ("致 " + ownerName) : "你的角色卡") : "你好，快来迎接只属于你的秘密任务";
+      helloEl.textContent = "你好，快来领取你的专属角色吧";
       if (introEl) introEl.hidden = plain;
       box.hidden = plain;
       if (footEl) footEl.textContent = plain ? "请收好你的角色卡，不要转发给其他人哦" : "请悄咪咪查看，不要转发给其他人哦";
