@@ -344,6 +344,103 @@
       + '</div>';
   }
 
+  /* ---------- 排行榜两侧理事主持人（怡PD / 悦PD，头像可上传本地持久化） ---------- */
+  var HOSTS_KEY = 'bday_lb_hosts_v1';
+  var DEFAULT_HOSTS = [
+    { id: 'yi', side: 'left', name: '怡PD', role: '总理事 · PD' },
+    { id: 'yue', side: 'right', name: '悦PD', role: '总理事 · PD' }
+  ];
+  function loadHostAvatars() {
+    try {
+      var o = JSON.parse(localStorage.getItem(HOSTS_KEY) || '{}');
+      return (o && typeof o === 'object') ? o : {};
+    } catch (e) { return {}; }
+  }
+  function saveHostAvatar(id, dataUrl) {
+    var o = loadHostAvatars();
+    if (dataUrl) o[id] = dataUrl; else delete o[id];
+    try { localStorage.setItem(HOSTS_KEY, JSON.stringify(o)); } catch (e) { /* 忽略 */ }
+  }
+  /* 酷感理事默认头像（墨镜剪影矢量，支持随头像上传替换） */
+  function hostDefaultAvatarSvg(id) {
+    var isLeft = id === 'yi';
+    var gradA = isLeft ? '#3B2D6E' : '#25396B';
+    var gradB = isLeft ? '#181131' : '#101830';
+    var accent = isLeft ? '#FFD13B' : '#00E5FF';
+    var badge = isLeft ? '怡' : '悦';
+    return '<svg class="pd-def-svg" viewBox="0 0 80 80" aria-hidden="true">'
+      + '<defs><linearGradient id="pdg-' + id + '" x1="0" y1="0" x2="1" y2="1">'
+      + '<stop offset="0%" stop-color="' + gradA + '"/><stop offset="100%" stop-color="' + gradB + '"/>'
+      + '</linearGradient></defs>'
+      + '<rect width="80" height="80" fill="url(#pdg-' + id + ')"/>'
+      /* 西装垫肩 */
+      + '<path d="M12 80 C16 58 26 52 40 52 C54 52 64 58 68 80 Z" fill="#0B0918"/>'
+      + '<polygon points="40,54 33,66 40,78 47,66" fill="' + accent + '" opacity="0.92"/>'
+      /* 头部与发型轮廓 */
+      + '<circle cx="40" cy="33" r="15.5" fill="#FBE5D6"/>'
+      + '<path d="M24 31 C24 19 32 14 40 14 C48 14 56 19 56 31 C53 24 46 21 40 21 C34 21 27 24 24 31 Z" fill="#18122B"/>'
+      /* 酷炫理事墨镜 */
+      + '<rect x="26.5" y="28.5" width="12" height="8" rx="3" fill="#110C22" stroke="' + accent + '" stroke-width="1.2"/>'
+      + '<rect x="41.5" y="28.5" width="12" height="8" rx="3" fill="#110C22" stroke="' + accent + '" stroke-width="1.2"/>'
+      + '<line x1="38.5" y1="32" x2="41.5" y2="32" stroke="' + accent + '" stroke-width="1.4"/>'
+      + '<line x1="29" y1="31" x2="34" y2="34" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>'
+      + '<line x1="44" y1="31" x2="49" y2="34" stroke="#FFFFFF" stroke-width="1.2" stroke-linecap="round" opacity="0.65"/>'
+      /* 自信微笑 */
+      + '<path d="M35.5 41.5 Q40 44.5 44.5 41.5" fill="none" stroke="#3D2622" stroke-width="1.7" stroke-linecap="round"/>'
+      /* 角落理事字标 */
+      + '<circle cx="65" cy="15" r="9.5" fill="' + accent + '"/>'
+      + '<text x="65" y="19" font-size="10.5" font-weight="900" fill="#141026" font-family="sans-serif" text-anchor="middle">' + badge + '</text>'
+      + '</svg>';
+  }
+  function renderHostCard(h, avatars) {
+    var src = avatars[h.id] || '';
+    var avaInner = src ? '<img src="' + esc(src) + '" alt="' + esc(h.name) + '">' : hostDefaultAvatarSvg(h.id);
+    return '<aside class="lb-host lb-host--' + h.side + '" data-host-id="' + h.id + '">'
+      + '<div class="lb-host-pill">'
+      + '  <span class="lb-host-crown" aria-hidden="true">✦</span>'
+      + '  <span>' + esc(h.role) + '</span>'
+      + '</div>'
+      + '<button type="button" class="lb-host-ava js-host-ava" data-host-id="' + h.id + '" title="点击上传 ' + esc(h.name) + ' 头像" aria-label="上传 ' + esc(h.name) + ' 头像">'
+      +    avaInner
+      + '  <span class="lb-host-ava-tip">换头像</span>'
+      + '</button>'
+      + '<div class="lb-host-name">' + esc(h.name) + '</div>'
+      + '<div class="lb-host-sub">DIRECTOR</div>'
+      + (src ? '<button type="button" class="lb-host-reset js-host-reset" data-host-id="' + h.id + '" title="恢复默认头像">恢复默认</button>' : '')
+      + '</aside>';
+  }
+  function renderHostsHtml() {
+    var avatars = loadHostAvatars();
+    return '<div class="lb-hosts">'
+      + renderHostCard(DEFAULT_HOSTS[0], avatars)
+      + renderHostCard(DEFAULT_HOSTS[1], avatars)
+      + '</div>';
+  }
+  function pickHostAvatar(hostId) {
+    if (!fileInput) {
+      fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = 'image/*';
+      fileInput.style.display = 'none';
+      document.body.appendChild(fileInput);
+    }
+    fileInput.onchange = function () {
+      var f = fileInput.files && fileInput.files[0];
+      if (!f) return;
+      resizeToDataUrl(f, function (dataUrl) {
+        if (!dataUrl) {
+          showAlert('图片读取失败，请换一张常见格式的图片试试。', { title: '头像上传失败', icon: 'players' });
+          return;
+        }
+        saveHostAvatar(hostId, dataUrl);
+        playSfx('reveal');
+        renderLeaderboard();
+      });
+      fileInput.value = '';
+    };
+    fileInput.click();
+  }
+
   function renderLeaderboard() {
     var totals = document.getElementById('team-totals');
     var list = document.getElementById('rank-list');
@@ -359,8 +456,13 @@
     });
     all.sort(function (a, b) { return b.p.score - a.p.score; });
 
+    var hostsHtml = renderHostsHtml();
+
     if (!all.length) {
-      list.innerHTML = '<div class="empty-tip">还没有玩家，先到「队伍与计分」添加吧 ~</div>';
+      list.innerHTML = '<div class="leaderboard-stage leaderboard-stage--empty">'
+        + hostsHtml
+        + '<div class="empty-tip">还没有玩家，先到「队伍与计分」添加吧 ~</div>'
+        + '</div>';
       return;
     }
 
@@ -401,6 +503,7 @@
       + '<span class="py-spark s2" aria-hidden="true"></span>'
       + '<span class="py-spark s3" aria-hidden="true"></span>'
       + '<span class="py-spark s4" aria-hidden="true"></span>'
+      + hostsHtml
       + '<div class="pyramid-head">出道位 · 排名公布 <span class="pyramid-time">更新于 ' + nowHM() + '</span></div>'
       + '<svg class="pyramid-frame" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'
       + '  <polygon points="50,3 97,97 3,97" />'
@@ -631,6 +734,28 @@
           if (addPending(e.target.value)) { playSfx('switch'); render(); }
           var npin = document.querySelector('#pending-container .js-pending-new');
           if (npin) npin.focus();
+        }
+      });
+    }
+
+    /* 排行榜两侧理事主持人头像上传 / 恢复默认 */
+    var rankListEl = document.getElementById('rank-list');
+    if (rankListEl) {
+      rankListEl.addEventListener('click', function (e) {
+        var avaBtn = e.target.closest('.js-host-ava');
+        if (avaBtn) {
+          var hid = avaBtn.getAttribute('data-host-id');
+          if (hid) { playSfx('switch'); pickHostAvatar(hid); }
+          return;
+        }
+        var rstBtn = e.target.closest('.js-host-reset');
+        if (rstBtn) {
+          var rhid = rstBtn.getAttribute('data-host-id');
+          if (rhid) {
+            saveHostAvatar(rhid, '');
+            playSfx('switch');
+            renderLeaderboard();
+          }
         }
       });
     }

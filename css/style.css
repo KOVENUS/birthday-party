@@ -6096,3 +6096,208 @@ html[data-theme="bakery"] .cs-option.is-selected::after { color: #B5445E; }
 .rw-all-btn { padding: 5px 12px; font-size: 12px; }
 .rw-role-card-top { font-size: 13px; }
 .rw-role-card-text { font-size: 17px; line-height: 1.75; }
+
+/* ============================================================
+   排行榜 · 左右悬浮理事主持人（怡PD / 悦PD，可上传头像）
+   ============================================================ */
+.leaderboard-stage--empty {
+  min-height: 230px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.leaderboard-stage--empty .empty-tip {
+  position: relative;
+  z-index: 2;
+  color: rgba(234, 242, 255, 0.85);
+}
+html[data-theme="pop"] .leaderboard-stage--empty .empty-tip { color: #5a4a72; }
+html[data-theme="bakery"] .leaderboard-stage--empty .empty-tip { color: #8a5a3a; }
+
+.lb-host {
+  position: absolute;
+  top: 52px;
+  z-index: 3;
+  width: 122px;
+  padding: 10px 10px 11px;
+  border-radius: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  text-align: center;
+  background: linear-gradient(160deg, rgba(28, 22, 58, 0.94) 0%, rgba(13, 10, 30, 0.96) 100%);
+  border: 1.5px solid rgba(255, 214, 102, 0.55);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(6px);
+  animation: pdFloat 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+.lb-host--left { left: 16px; animation-delay: 0s; }
+.lb-host--right { right: 16px; animation-delay: -2.1s; }
+@keyframes pdFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-5px); }
+}
+
+.lb-host-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  color: #181130;
+  background: linear-gradient(135deg, #FFE47A 0%, #F5B301 100%);
+  box-shadow: 0 2px 6px rgba(245, 179, 1, 0.3);
+  white-space: nowrap;
+}
+.lb-host-crown { font-size: 10px; line-height: 1; }
+
+.lb-host-ava {
+  position: relative;
+  width: 66px;
+  height: 66px;
+  padding: 0;
+  border-radius: 50%;
+  border: 2.5px solid #FFD13B;
+  background: #1B1438;
+  overflow: hidden;
+  cursor: pointer;
+  flex: none;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), 0 0 0 3px rgba(255, 209, 59, 0.18);
+  transition: transform .16s ease, box-shadow .16s ease;
+}
+.lb-host--right .lb-host-ava {
+  border-color: #6EE7FF;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), 0 0 0 3px rgba(110, 231, 255, 0.2);
+}
+.lb-host-ava:hover {
+  transform: scale(1.05);
+}
+.lb-host-ava img,
+.lb-host-ava .pd-def-svg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.lb-host-ava-tip {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  padding: 2px 0 3px;
+  font-size: 10px;
+  font-weight: 800;
+  color: #FFFFFF;
+  background: rgba(10, 8, 24, 0.78);
+  opacity: 0;
+  transition: opacity .15s ease;
+}
+.lb-host-ava:hover .lb-host-ava-tip,
+.lb-host-ava:focus-visible .lb-host-ava-tip { opacity: 1; }
+
+.lb-host-name {
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  color: #FFFFFF;
+  line-height: 1.15;
+}
+.lb-host-sub {
+  font-size: 9.5px;
+  font-weight: 900;
+  letter-spacing: 2.2px;
+  color: rgba(255, 224, 130, 0.8);
+  margin-top: -3px;
+}
+.lb-host--right .lb-host-sub { color: rgba(145, 234, 255, 0.84); }
+
+.lb-host-reset {
+  border: none;
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.78);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  margin-top: 1px;
+  transition: background-color .15s, color .15s;
+}
+.lb-host-reset:hover { background: rgba(255, 77, 90, 0.85); color: #FFFFFF; }
+
+/* 波普主题：深紫黑曜卡 + 粗描边硬阴影，酷感理事且与整页线条统一 */
+html[data-theme="pop"] .lb-host {
+  background: linear-gradient(165deg, #2D2154 0%, #1C1438 100%);
+  border: 2.5px solid #231942;
+  box-shadow: 4px 4px 0 #231942, inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+html[data-theme="pop"] .lb-host--right .lb-host-pill {
+  background: linear-gradient(135deg, #8CF3FF 0%, #2EC4E6 100%);
+}
+
+/* 暗夜霓虹主题：赛博细边辉光 */
+html[data-theme="neon"] .lb-host {
+  background: linear-gradient(165deg, rgba(20, 16, 48, 0.92), rgba(9, 7, 24, 0.96));
+  border: 1.5px solid rgba(255, 209, 102, 0.65);
+  box-shadow: 0 0 20px rgba(255, 209, 102, 0.18), 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+html[data-theme="neon"] .lb-host--right {
+  border-color: rgba(0, 229, 255, 0.65);
+  box-shadow: 0 0 20px rgba(0, 229, 255, 0.2), 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+html[data-theme="neon"] .lb-host--right .lb-host-pill {
+  background: linear-gradient(135deg, #7CF2FF 0%, #00C2D1 100%);
+}
+
+/* 烘焙手账主题：焦糖黑巧理事牌 + 香槟金 */
+html[data-theme="bakery"] .lb-host {
+  background: linear-gradient(165deg, #4A3123 0%, #2E1D14 100%);
+  border: 1.5px solid #D9A96E;
+  box-shadow: 0 8px 20px rgba(90, 56, 36, 0.22), inset 0 1px 0 rgba(255, 240, 214, 0.2);
+}
+html[data-theme="bakery"] .lb-host-pill {
+  background: linear-gradient(135deg, #F6DCAC 0%, #D99B52 100%);
+  color: #362012;
+}
+html[data-theme="bakery"] .lb-host--right .lb-host-ava { border-color: #F2B5A7; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28), 0 0 0 3px rgba(242, 181, 167, 0.22); }
+html[data-theme="bakery"] .lb-host--right .lb-host-sub { color: #F7CFC4; }
+
+/* 场边第7名及以后小卡下移到底部两侧，与上方怡PD/悦PD上下分层不遮挡 */
+@media (min-width: 1025px) {
+  .py-side {
+    top: auto;
+    bottom: 52px;
+    transform: none;
+  }
+}
+
+/* 中等及以下屏：两位理事并排收拢在金字塔标题下方，避免与金字塔重叠 */
+@media (max-width: 860px) {
+  .lb-hosts {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  .lb-host {
+    position: static;
+    top: auto; left: auto; right: auto;
+    width: auto;
+    min-width: 146px;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 8px 12px;
+    gap: 8px;
+    animation: none;
+  }
+  .lb-host-ava { width: 46px; height: 46px; }
+  .lb-host-sub { display: none; }
+}
