@@ -2161,6 +2161,7 @@
       + '<h3 class="wheel-title">🎭 抽角色 · 命运之轮</h3>'
       + '<div class="rw-player-row">'
       + '  <label class="rw-player-label">本轮抽取玩家 <select class="rw-player-select js-rw-player" id="rw-player"></select></label>'
+      + '  <button type="button" class="btn btn--ghost btn--sm rw-all-btn" id="rw-all">🎲 全量抽取</button>'
       + '  <span class="rw-progress" id="rw-progress"></span>'
       + '</div>'
       + '<div class="wheel-stage" id="rw-stage">'
@@ -2183,6 +2184,7 @@
     var resultEl = ov.querySelector('#rw-result');
     var spinBtn = ov.querySelector('#rw-spin');
     var playerSel = ov.querySelector('#rw-player');
+    var allBtn = ov.querySelector('#rw-all');
     var progressEl = ov.querySelector('#rw-progress');
 
     function updatePlayerOptions() {
@@ -2199,6 +2201,7 @@
         }
       }
       playerSel.disabled = pending.length === 0 || roleWheelBusy;
+      if (allBtn) allBtn.disabled = pending.length === 0 || roleWheelBusy;
       return pending;
     }
 
@@ -2227,12 +2230,14 @@
         disc.innerHTML = '<div class="wheel-empty">还没有配置角色<br><span>请到管理台「角色信息配置」添加角色</span></div>';
         disc.style.background = 'var(--surface-alt)';
         spinBtn.disabled = true;
+        if (allBtn) allBtn.disabled = true;
         return null;
       }
       if (!flat.length) {
         disc.innerHTML = '<div class="wheel-empty">还没有玩家<br><span>请先到「队伍与计分」添加玩家（待分队玩家也可以抽）</span></div>';
         disc.style.background = 'var(--surface-alt)';
         spinBtn.disabled = true;
+        if (allBtn) allBtn.disabled = true;
         if (progressEl) progressEl.textContent = '';
         return null;
       }
@@ -2274,6 +2279,7 @@
       var noMore = remaining.length === 0;
       var noPending = pending.length === 0;
       spinBtn.disabled = roleWheelBusy || noMore || noPending;
+      if (allBtn) allBtn.disabled = roleWheelBusy || noMore || noPending;
       if (noMore) {
         resultEl.className = 'wheel-result is-win';
         resultEl.innerHTML = '<span class="wr-win-tip">全部角色都抽完啦 🎉<span class="rw-note-sub">如需重抽，请到管理台「规则设定 → 重置已抽角色」</span></span>';
@@ -2363,6 +2369,41 @@
       }, 5600);
     }
 
+    function doDrawAll() {
+      if (roleWheelBusy) return;
+      var roleList = loadRoleCards();
+      var st = loadRoleDraw();
+      var flat = rolePlayersFlat();
+      var used = {};
+      Object.keys(st.assignments).forEach(function (pid) {
+        var a = st.assignments[pid];
+        if (a && a.roleId) used[a.roleId] = true;
+      });
+      var remaining = roleList.filter(function (r) { return !used[r.id]; });
+      var pending = flat.filter(function (p) { return !st.assignments[p.id]; });
+      if (!pending.length || !remaining.length) return;
+      for (var i = remaining.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = remaining[i]; remaining[i] = remaining[j]; remaining[j] = tmp;
+      }
+      var count = 0;
+      pending.forEach(function (p) {
+        var role = remaining.shift();
+        if (!role) return;
+        st.assignments[p.id] = { roleId: role.id, at: Date.now() + count };
+        count++;
+      });
+      saveRoleDraw(st);
+      updatePlayerOptions();
+      paintWheel();
+      if (resultEl) {
+        resultEl.className = 'wheel-result is-win';
+        resultEl.innerHTML = '<span class="wr-win-tip">已为 ' + count + ' 位玩家抽取角色卡 🎉<span class="rw-note-sub">可在左侧「角色卡片」复制全部链接；如需重抽请到管理台「规则设定 → 重置已抽角色」</span></span>';
+      }
+      playSfx('reveal');
+      if (window.App && App.confetti) { try { App.confetti(); } catch (e) {} }
+    }
+
     /* 供「管理台 → 重置已抽角色」等操作实时刷新已打开的转盘 */
     roleWheelRefresh = function () {
       updatePlayerOptions();
@@ -2373,6 +2414,7 @@
     updatePlayerOptions();
     paintWheel();
     spinBtn.addEventListener('click', doSpin);
+    if (allBtn) allBtn.addEventListener('click', doDrawAll);
     playerSel.addEventListener('change', function () {
       /* 换人抽选时，清掉下方上一位玩家的角色卡片 */
       if (resultEl) { resultEl.className = 'wheel-result'; resultEl.innerHTML = ''; }
@@ -2535,7 +2577,7 @@
     var token = b64e(JSON.stringify(inner));
     var base;
     try { base = new URL('spy-card.html', location.href).href; } catch (e) { base = 'spy-card.html'; }
-    return base + '?v=20261223c#' + token;
+    return base + '?v=20261223d#' + token;
   }
   /* 普通角色卡链接：只包含玩家名 + 管理台配置的角色代号/文案 */
   function buildRoleCardUrl(player, role) {
@@ -2543,7 +2585,7 @@
     var token = b64e(JSON.stringify(inner));
     var base;
     try { base = new URL('spy-card.html', location.href).href; } catch (e) { base = 'spy-card.html'; }
-    return base + '?v=20261223c#' + token;
+    return base + '?v=20261223d#' + token;
   }
   function copyText(text) {
     try {
