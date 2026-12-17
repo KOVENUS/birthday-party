@@ -841,6 +841,15 @@
     });
     return out;
   }
+  /* 角色玩法用的全员列表：已分队玩家 + 待分队玩家（角色抽取不要求先分队） */
+  function rolePlayersFlat() {
+    var out = allPlayersFlat();
+    var pending = (window.Players && Players.getPending && Players.getPending()) || [];
+    pending.forEach(function (p) {
+      if (p) out.push({ id: p.id, name: p.name || '玩家', team: -1, teamName: '待分队' });
+    });
+    return out;
+  }
   function playerNameById(id) {
     var flat = allPlayersFlat();
     for (var i = 0; i < flat.length; i++) if (flat[i].id === id) return flat[i].name;
@@ -1121,7 +1130,7 @@
   function buildRoleRulesHtml() {
     var rules = loadRoleRules();
     var cards = loadRoleCards();
-    var flat = allPlayersFlat();
+    var flat = rolePlayersFlat();
     var cardById = {};
     cards.forEach(function (c) { cardById[c.id] = c; });
     var map = roleUndercoverMap();
@@ -2177,12 +2186,12 @@
     var progressEl = ov.querySelector('#rw-progress');
 
     function updatePlayerOptions() {
-      var flat = allPlayersFlat();
+      var flat = rolePlayersFlat();
       var st = loadRoleDraw();
       var prev = playerSel.value;
       var pending = flat.filter(function (p) { return !st.assignments[p.id]; });
       playerSel.innerHTML = pending.length
-        ? pending.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc((p.team === 0 ? 'A·' : 'B·') + p.name) + '</option>'; }).join('')
+        ? pending.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc((p.team === 0 ? 'A·' : (p.team === 1 ? 'B·' : '')) + p.name) + '</option>'; }).join('')
         : '<option value="">（所有玩家都已抽完）</option>';
       if (prev) {
         for (var i = 0; i < playerSel.options.length; i++) {
@@ -2196,7 +2205,7 @@
     function paintWheel() {
       var roleList = loadRoleCards();
       var st = loadRoleDraw();
-      var flat = allPlayersFlat();
+      var flat = rolePlayersFlat();
       var flatById = {};
       flat.forEach(function (p) { flatById[p.id] = p; });
       /* 已抽走的角色 → 抽走它的玩家名字 */
@@ -2218,6 +2227,13 @@
         disc.innerHTML = '<div class="wheel-empty">还没有配置角色<br><span>请到管理台「角色信息配置」添加角色</span></div>';
         disc.style.background = 'var(--surface-alt)';
         spinBtn.disabled = true;
+        return null;
+      }
+      if (!flat.length) {
+        disc.innerHTML = '<div class="wheel-empty">还没有玩家<br><span>请先到「队伍与计分」添加玩家（待分队玩家也可以抽）</span></div>';
+        disc.style.background = 'var(--surface-alt)';
+        spinBtn.disabled = true;
+        if (progressEl) progressEl.textContent = '';
         return null;
       }
 
@@ -2483,7 +2499,7 @@
   /* 卧底 A/B/C 由「抽卧底」转盘抽出的顺序自动决定（A=第1个、B=第2个、C=第3个） */
   /* 新角色版：卧底 = 抽到被配置为卧底角色的玩家；顺序按规则里所选卧底角色的先后 */
   function drawnSpyList() {
-    var flat = allPlayersFlat();
+    var flat = rolePlayersFlat();
     var map = {};
     flat.forEach(function (p) { map[p.id] = p; });
     var draw = loadRoleDraw();
@@ -2540,7 +2556,7 @@
     var cards = loadRoleCards();
     var byId = {};
     cards.forEach(function (c) { byId[c.id] = c; });
-    var players = allPlayersFlat();
+    var players = rolePlayersFlat();
     var draw = loadRoleDraw();
     var underMap = roleUndercoverMap();
     var ordered = orderedUndercoverRoles();
