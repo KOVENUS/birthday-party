@@ -950,6 +950,7 @@
   var ROLE_CARDS_KEY = 'bday_role_cards_v1';
   var ROLE_RULES_KEY = 'bday_role_rules_v1';
   var ROLE_DRAW_KEY = 'bday_role_draw_v1';
+  var ROLE_CARDS_REPAIR_KEY = 'bday_role_cards_repair_v1';
 
   var ROLE_CARD_SEED = [
     { id: 'A', code: 'A', text: '恭喜你，你是练习生里的队长。统筹排练、安排分工，带领团队配合舞台，把控整体节奏。' },
@@ -966,6 +967,25 @@
   function defaultRoleCards() {
     return ROLE_CARD_SEED.map(function (r) { return { id: r.id, code: r.code, text: r.text }; });
   }
+  /* 一次性修复：老版本/误删导致本地角色表缺少默认 A–J 时，把缺失的默认角色补回来（只执行一次，之后仍可正常删除） */
+  function mergeDefaultRolesOnce(cards) {
+    var repaired = false;
+    try { repaired = localStorage.getItem(ROLE_CARDS_REPAIR_KEY) === '1'; } catch (e) { return cards; }
+    if (repaired) return cards;
+    var byId = {};
+    cards.forEach(function (c) { byId[c.id] = c; });
+    var defs = defaultRoleCards();
+    var out = [];
+    var added = false;
+    defs.forEach(function (d) {
+      if (byId[d.id]) { out.push(byId[d.id]); delete byId[d.id]; }
+      else { out.push(d); added = true; }
+    });
+    cards.forEach(function (c) { if (byId[c.id]) { out.push(c); delete byId[c.id]; } });
+    try { localStorage.setItem(ROLE_CARDS_REPAIR_KEY, '1'); } catch (e) { /* 忽略 */ }
+    if (added) saveRoleCards(out);
+    return out;
+  }
   function loadRoleCards() {
     try {
       var raw = localStorage.getItem(ROLE_CARDS_KEY);
@@ -980,10 +1000,11 @@
             used[id] = true;
             out.push({ id: id, code: String(r.code || id), text: String(r.text == null ? '' : r.text) });
           });
-          if (out.length) return out;
+          if (out.length) return mergeDefaultRolesOnce(out);
         }
       }
     } catch (e) { /* 忽略 */ }
+    try { localStorage.setItem(ROLE_CARDS_REPAIR_KEY, '1'); } catch (e) { /* 忽略 */ }
     return defaultRoleCards();
   }
   function saveRoleCards(list) {
@@ -1068,7 +1089,10 @@
         + '</div>';
     }).join('');
     return '<div class="rc-list">' + rows + '</div>'
-      + '<button type="button" class="btn btn--ghost btn--sm js-role-add">＋ 添加角色</button>'
+      + '<div class="rc-btns">'
+      + '  <button type="button" class="btn btn--ghost btn--sm js-role-add">＋ 添加角色</button>'
+      + '  <button type="button" class="btn btn--ghost btn--sm js-role-defaults">恢复默认角色 A–J</button>'
+      + '</div>'
       + '<p class="rc-hint">共 ' + cards.length + ' 个角色 · 抽角色转盘按剩余角色抽取；角色代号与文案都可修改。</p>';
   }
 
@@ -1509,6 +1533,29 @@
           playSfx('switch');
           refreshRoleCfgBody();
           if (roleRulesBody && !roleRulesBody.hidden) refreshRoleRulesBody();
+          return;
+        }
+        if (e.target.closest('.js-role-defaults')) {
+          var defs = defaultRoleCards();
+          saveRoleCards(defs);
+          var validIds = {};
+          defs.forEach(function (c) { validIds[c.id] = true; });
+          var rules3 = loadRoleRules();
+          rules3.rounds.forEach(function (r) {
+            r.roles = r.roles.filter(function (rid) { return validIds[rid]; });
+            if (r.count > defs.length) r.count = defs.length;
+            if (r.count < 1) r.count = 1;
+          });
+          saveRoleRules(rules3);
+          var st3 = loadRoleDraw();
+          Object.keys(st3.assignments).forEach(function (pid) {
+            if (!st3.assignments[pid] || !validIds[st3.assignments[pid].roleId]) delete st3.assignments[pid];
+          });
+          saveRoleDraw(st3);
+          playSfx('switch');
+          refreshRoleCfgBody();
+          if (roleRulesBody && !roleRulesBody.hidden) refreshRoleRulesBody();
+          flashTip('已恢复默认角色 A–J');
           return;
         }
         var delBtn = e.target.closest('.js-role-del');
