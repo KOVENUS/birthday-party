@@ -127,9 +127,23 @@
   <div id="missions"></div>
   <div class="foot" id="cardFoot">请悄咪咪查看，不要转发给其他人哦</div>
 </main>
+<script src="js/lz-string.min.js"></script>
 <script>
 (function () {
   "use strict";
+  var DEFAULT_ROLES = {
+    "A": { code: "A", text: "恭喜你，你是练习生里的队长。统筹排练、安排分工，带领团队配合舞台，把控整体节奏。" },
+    "B": { code: "B", text: "恭喜你，你是练习生里的主舞。舞蹈功底扎实，动作标准有力，负责带领大家抠舞蹈细节。" },
+    "C": { code: "C", text: "恭喜你，你是练习生里的主 Rap。说唱气场强，咬字清晰，舞台上负责输出 rap 段落。" },
+    "D": { code: "D", text: "恭喜你，你是练习生里的主唱。音色突出、高音稳定，是整首歌最核心的人声。" },
+    "E": { code: "E", text: "恭喜你，你是练习生里的领唱。音色柔和适配和声，衔接段落，丰富歌曲层次。" },
+    "F": { code: "F", text: "恭喜你，你是练习生里的门面。镜头感出众，外形亮眼，面对镜头表现力抓人。" },
+    "G": { code: "G", text: "恭喜你，你是练习生里的氛围担当。活泼放得开，带动现场气氛，综艺感很强。" },
+    "H": { code: "H", text: "恭喜你，你是练习生里的全能 ACE。唱跳都稳定均衡，哪里缺人就可以补哪里。" },
+    "I": { code: "I", text: "恭喜你，你是练习生里的演技表情担当。表情管理细腻，擅长用神态传递舞台情绪。" },
+    "J": { code: "J", text: "恭喜你，你是刚入社不久的新人，暂时还没有固定定位。还在摸索适合自己的风格，一直在努力学习各个板块，持续成长。" }
+  };
+
   function b64d(t) {
     if (!t) return null;
     t = t.replace(/-/g, "+").replace(/_/g, "/");
@@ -143,9 +157,23 @@
   }
 
   var token = location.hash ? location.hash.slice(1) : "";
-  var raw = b64d(token);
   var data = null;
-  try { data = raw ? JSON.parse(raw) : null; } catch (e) { data = null; }
+  if (token && token.charAt(0) === "L" && window.LZString) {
+    try {
+      var b64 = token.slice(1).replace(/-/g, "+").replace(/_/g, "/");
+      while (b64.length % 4) b64 += "=";
+      var packed = LZString.decompressFromBase64(b64);
+      data = packed ? JSON.parse(packed) : null;
+    } catch (e) { data = null; }
+  } else {
+    var raw = b64d(token);
+    try { data = raw ? JSON.parse(raw) : null; } catch (e) { data = null; }
+  }
+  /* 新版紧凑数组格式：["r", 玩家, 角色] / ["u", 玩家, 名字表, 说明, 任务, 角色] */
+  if (Array.isArray(data)) {
+    if (data[0] === "r") data = { o: data[1], r: data[2] };
+    else if (data[0] === "u") data = { o: data[1], n: data[2], i: data[3], m: data[4], r: data[5] };
+  }
 
   var helloEl = document.getElementById("hello");
   var labelEl = document.getElementById("spyLabel");
@@ -182,7 +210,10 @@
 
   /* 角色信息：普通角色卡只展示角色；卧底卡在任务内容上方附加角色信息 */
   var role = null;
-  if (Array.isArray(data.r)) {
+  if (typeof data.r === "string") {
+    var dr = DEFAULT_ROLES[data.r];
+    role = dr ? { code: dr.code, text: dr.text } : { code: data.r, text: "" };
+  } else if (Array.isArray(data.r)) {
     role = { code: String(data.r[0] || ""), text: String(data.r[1] || "") };
   } else if (data.r && typeof data.r === "object") {
     role = { code: String(data.r.code || data.r.c || ""), text: String(data.r.text || data.r.t || "") };

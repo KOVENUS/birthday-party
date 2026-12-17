@@ -2589,31 +2589,55 @@
   function slotPlayerName(slot) { var p = slotPlayer(slot); return p ? p.name : ''; }
   function slotPlayerId(slot) { var p = slotPlayer(slot); return p ? p.id : ''; }
   function b64e(str) { return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  /* 角色卡链接压缩：默认角色文案只存角色 id；正文说明兼容历史默认；LZString 压缩后接在 #L 后 */
+  function compactRoleForUrl(role) {
+    if (!role) return '';
+    var def = null;
+    for (var i = 0; i < ROLE_CARD_SEED.length; i++) {
+      if (ROLE_CARD_SEED[i].id === role.id) { def = ROLE_CARD_SEED[i]; break; }
+    }
+    if (def && def.text === role.text && def.code === role.code) return role.id;
+    return [String(role.code || role.id || ''), String(role.text || '')];
+  }
+  function isDefaultIntroForUrl(text) {
+    if (!text) return true;
+    text = String(text).replace(/^\s+|\s+$/g, '');
+    if (text === DEFAULT_INTRO) return true;
+    /* 兼容历史版本的默认说明（个别字词/标点略有差异） */
+    if (text.indexOf('以下是你需要秘密完成的任务') === 0 && text.indexOf('每完成一项') !== -1 && text.indexOf('举报') !== -1) return true;
+    return false;
+  }
+  function cardBaseUrl() {
+    try { return new URL('spy-card.html', location.href).href; } catch (e) { return 'spy-card.html'; }
+  }
+  function packCardData(data) {
+    try {
+      if (window.LZString && LZString.compressToBase64) {
+        var b = LZString.compressToBase64(JSON.stringify(data)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        return 'L' + b;
+      }
+    } catch (e) { /* 忽略，退回 base64 */ }
+    return b64e(JSON.stringify(data));
+  }
+
   function buildSpyCardUrl(slot, role) {
     /* 紧凑打包：只放必要信息；默认文案用引用（1），改过的文案才内嵌，尽量缩短链接 */
     var names = [slotPlayerName(0), slotPlayerName(1), slotPlayerName(2)];
     var owner = slotPlayerName(slot);
-    var introCompact = (missionState.intro === DEFAULT_INTRO || !missionState.intro) ? 1 : missionState.intro;
+    var introCompact = isDefaultIntroForUrl(missionState.intro) ? 1 : missionState.intro;
     var missions = missionState.missions
       .filter(function (m) { return m.spies.indexOf(slot) !== -1; })
       .map(function (m) {
         var isDef = (DEFAULT_MISSION_TEXTS[m.title] !== undefined && DEFAULT_MISSION_TEXTS[m.title] === m.desc);
         return [m.title, isDef ? 1 : m.desc, parseInt(m.points, 10) || 0];
       });
-    var inner = { o: owner, n: names, i: introCompact, m: missions };
-    if (role) inner.r = [String(role.code || role.id || ''), String(role.text || '')];
-    var token = b64e(JSON.stringify(inner));
-    var base;
-    try { base = new URL('spy-card.html', location.href).href; } catch (e) { base = 'spy-card.html'; }
-    return base + '?v=20261223e#' + token;
+    var inner = ['u', owner, names, introCompact, missions, compactRoleForUrl(role)];
+    return cardBaseUrl() + '?v=2#' + packCardData(inner);
   }
-  /* 普通角色卡链接：只包含玩家名 + 管理台配置的角色代号/文案 */
+  /* 普通角色卡链接：只包含玩家名 + 角色（默认角色只存 id，自定义才存文案） */
   function buildRoleCardUrl(player, role) {
-    var inner = { o: player ? player.name : '', r: [String(role.code || role.id || ''), String(role.text || '')] };
-    var token = b64e(JSON.stringify(inner));
-    var base;
-    try { base = new URL('spy-card.html', location.href).href; } catch (e) { base = 'spy-card.html'; }
-    return base + '?v=20261223e#' + token;
+    var inner = ['r', player ? player.name : '', compactRoleForUrl(role)];
+    return cardBaseUrl() + '?v=2#' + packCardData(inner);
   }
   function copyText(text) {
     try {
