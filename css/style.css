@@ -6550,3 +6550,6 @@ html[data-theme="bakery"] .ft-spark { color: #E9A65E; }
 .module-mgr-box .party-modal-body::-webkit-scrollbar { width: 8px; }
 .module-mgr-box .party-modal-body::-webkit-scrollbar-thumb { background: var(--line-soft); border-radius: 999px; }
 .module-mgr-box .party-modal-body::-webkit-scrollbar-thumb:hover { background: var(--muted); }
+
+/* 当前流程隐藏标题时，编辑按钮仍保持靠右 */
+.ft-no-title .card-head .head-edit-btn { margin-left: auto; }
