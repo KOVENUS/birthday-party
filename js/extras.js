@@ -2994,6 +2994,7 @@
       + '    <p class="sm-empty" style="text-align:left;padding:2px 0 6px;">高亮：*重点*（或 **重点**）· ==底色== · __下划线__ · ~~删除线~~ · `标签`；*卧底' + slotHintLetter + '* 等自动替换为玩家名。</p>'
       + '    <div class="sm-list" id="sm-list"></div>'
       + '    <button type="button" class="btn btn--ghost btn--sm js-sm-add">＋ 新增任务</button>'
+    + '    <p class="sm-empty" style="text-align:left;padding:6px 0 0;">修改任务/顶部说明后请点「完成」保存；已发出的旧卡片链接是快照，需到左侧「角色卡片」重新复制才会显示新内容。</p>'
       + '  </div>'
       + '  <div class="sm-sec">'
       + '    <div class="sm-sec-title">③ 卡片顶部说明</div>'
