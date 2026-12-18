@@ -2346,12 +2346,11 @@
       var flat = rolePlayersFlat();
       var st = loadRoleDraw();
       var prev = playerSel.value;
-      var banMap = roleBanMap();
       var pending = flat.filter(function (p) { return !st.assignments[p.id]; });
       playerSel.innerHTML = pending.length
         ? pending.map(function (p) {
-            var label = (p.team === 0 ? 'A·' : (p.team === 1 ? 'B·' : '')) + p.name + (banMap[p.id] ? '（禁抽卧底）' : '');
-            return '<option value="' + esc(p.id) + '">' + esc(label) + '</option>';
+            /* 抽角色下拉只显示玩家姓名，不暴露禁抽等水下规则 */
+            return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>';
           }).join('')
         : '<option value="">（所有玩家都已抽完）</option>';
       if (prev) {
