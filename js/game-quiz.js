@@ -11,6 +11,13 @@
   var idx = 0;
   var revealed = false;
   var showHighlight = true;
+  var started = false;      /* 初始蒙版：点击后才开始 */
+  var paused = false;       /* 暂停逐字呈现 */
+  var typed = 0;            /* 已显示的字符数 */
+  var timer = null;
+  var currentFull = '';
+  var currentHl = [];
+  var TYPE_SPEED = 50;      /* 逐字速度：50ms / 字 */
   var els = {};
 
   function playSfx(kind) {
@@ -66,6 +73,54 @@
     return out;
   }
 
+  function stopTimer() {
+    if (timer) { clearInterval(timer); timer = null; }
+  }
+  function paintTyped() {
+    if (!els.quote) return;
+    var prefix = currentFull.slice(0, typed);
+    els.quote.innerHTML = '<div class="quote-passage">' + buildPassageHtml(prefix, currentHl) + '</div>';
+  }
+  function updatePauseBtn() {
+    if (!els.pauseBtn) return;
+    els.pauseBtn.textContent = paused ? '▶ 继续' : '⏸ 暂停';
+    els.pauseBtn.disabled = !started || !currentFull.length || typed >= currentFull.length;
+  }
+  function startTyping() {
+    stopTimer();
+    if (!started || paused) { updatePauseBtn(); return; }
+    if (typed >= currentFull.length) { updatePauseBtn(); return; }
+    /* 开始一个新题时先显示第一个字，避免点击后长时间空白 */
+    if (typed === 0 && currentFull.length) {
+      typed = 1;
+      paintTyped();
+      if (typed >= currentFull.length) { updatePauseBtn(); return; }
+    }
+    updatePauseBtn();
+    timer = setInterval(function () {
+      if (!started || paused) return;
+      if (typed >= currentFull.length) { stopTimer(); updatePauseBtn(); return; }
+      typed++;
+      paintTyped();
+      if (typed >= currentFull.length) { stopTimer(); updatePauseBtn(); }
+    }, TYPE_SPEED);
+  }
+  function togglePause() {
+    if (!started || !currentFull.length || typed >= currentFull.length) return;
+    paused = !paused;
+    playSfx('switch');
+    if (paused) { stopTimer(); updatePauseBtn(); }
+    else startTyping();
+  }
+  function startQuiz() {
+    if (started) return;
+    started = true;
+    paused = false;
+    typed = 0;
+    playSfx('reveal');
+    render(true);
+  }
+
   function init() {
     els.quote = document.getElementById('quiz-quote');
     els.counter = document.getElementById('quiz-counter');
@@ -77,19 +132,24 @@
     els.fontVal = document.getElementById('quiz-font-val');
     els.fontMinus = document.getElementById('quiz-font-minus');
     els.fontPlus = document.getElementById('quiz-font-plus');
+    els.precover = document.getElementById('quiz-precover');
+    els.pauseBtn = document.getElementById('quiz-pause');
 
     document.getElementById('quiz-prev').addEventListener('click', function () { go(-1); });
     document.getElementById('quiz-next').addEventListener('click', function () { go(1); });
+    if (els.precover) els.precover.addEventListener('click', startQuiz);
+    if (els.pauseBtn) els.pauseBtn.addEventListener('click', togglePause);
     els.revealBtn.addEventListener('click', function () {
+      if (!started) return;
       revealed = !revealed;
       playSfx(revealed ? 'reveal' : 'switch');
-      render();
+      render(false);
     });
     if (els.hlBtn) {
       els.hlBtn.addEventListener('click', function () {
         showHighlight = !showHighlight;
         playSfx('switch');
-        render();
+        render(false);
       });
     }
 
@@ -101,7 +161,7 @@
       els.fontPlus.addEventListener('click', function () { applyFont((curSize || 22) + FONT_STEP, true); playSfx('switch'); });
     }
 
-    render();
+    render(true);
 
     /* 初始字号：优先用已保存值，否则读取当前渲染字号作为基准（不写死，自适配不同屏幕） */
     var stored = parseInt(readFont(), 10);
@@ -139,22 +199,27 @@
     idx = (idx + d + bank.length) % bank.length;
     revealed = false;
     playSfx('switch');
-    render();
+    render(true);
   }
 
-  function render() {
+  function render(resetTyping) {
+    stopTimer();
     if (!bank.length) {
+      currentFull = '';
+      currentHl = [];
+      if (els.precover) els.precover.hidden = true;
+      if (els.pauseBtn) { els.pauseBtn.disabled = true; els.pauseBtn.textContent = '⏸ 暂停'; }
       els.quote.textContent = '题库为空，请在 js/data.js 的 quiz 中添加题目';
       els.counter.textContent = '';
+      els.answer.hidden = true;
       els.revealBtn.disabled = true;
+      els.revealBtn.textContent = '揭晓答案';
       return;
     }
     var q = bank[idx];
-    var fullText = q.passage || q.quote || '';
-    var hlList = (q.highlights && q.highlights.length) ? q.highlights : (q.quote ? [q.quote] : []);
+    currentFull = q.passage || q.quote || '';
+    currentHl = (q.highlights && q.highlights.length) ? q.highlights : (q.quote ? [q.quote] : []);
 
-    els.quote.innerHTML = '<div class="quote-passage">' + buildPassageHtml(fullText, hlList) + '</div>';
-    els.quote.scrollTop = 0;
     els.counter.textContent = '第 ' + (idx + 1) + ' / ' + bank.length + ' 题';
     els.source.textContent = '《' + q.source + '》';
     els.author.textContent = '—— ' + q.author;
@@ -163,6 +228,26 @@
       els.hlBtn.textContent = showHighlight ? '标志句高亮：开' : '标志句高亮：关';
       els.hlBtn.classList.toggle('is-on', showHighlight);
     }
+
+    if (!started) {
+      els.quote.innerHTML = '';
+      if (els.precover) els.precover.hidden = false;
+      if (els.pauseBtn) { els.pauseBtn.disabled = true; els.pauseBtn.textContent = '⏸ 暂停'; }
+      els.answer.hidden = true;
+      els.revealBtn.disabled = true;
+      els.revealBtn.textContent = '揭晓答案';
+      return;
+    }
+    if (els.precover) els.precover.hidden = true;
+    els.revealBtn.disabled = false;
+
+    if (resetTyping) {
+      typed = 0;
+      paused = false;
+      els.quote.scrollTop = 0;
+    }
+    if (typed > currentFull.length) typed = currentFull.length;
+    paintTyped();
 
     if (revealed) {
       els.answer.hidden = false;
@@ -173,6 +258,8 @@
       els.answer.hidden = true;
     }
     els.revealBtn.textContent = revealed ? '收起答案' : '揭晓答案';
+    updatePauseBtn();
+    if (!paused && typed < currentFull.length) startTyping();
   }
 
       return { init: init };

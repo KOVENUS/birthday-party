@@ -6595,3 +6595,23 @@ html[data-theme="pop"] .pz-focus-saved { color: #6A5A8A; }
 /* 抽角色 · 海王身份 */
 .rw-card-secret--sea { color: #0E7490; background: #CFFAFE; }
 .wr-type-badge.wr-type--sea { background: #22D3EE; color: #083344; }
+
+/* 知识问答 · 初始蒙版 + 逐字题干 */
+.quiz-precover {
+  position: absolute; inset: 10px; z-index: 6; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; gap: 6px; padding: 16px;
+  border: 0; border-radius: 14px; cursor: pointer; font-family: inherit; text-align: center;
+  font-weight: 900; color: #231942;
+  background: radial-gradient(circle at 30% 20%, #FFF3C0, #FFD13B 45%, #FF8A5B 100%);
+  box-shadow: inset 0 0 0 4px rgba(255,255,255,.45), 0 8px 24px rgba(0,0,0,.16);
+  animation: celebCoverIn .28s ease;
+}
+.quiz-precover[hidden] { display: none; }
+.quiz-precover::before { content: ""; position: absolute; inset: 12px; border: 2px dashed currentColor; opacity: .3; border-radius: 10px; pointer-events: none; }
+.quiz-precover:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+.quiz-precover:active { transform: scale(.995); }
+.quiz-precover-ico { font-size: 46px; line-height: 1; filter: drop-shadow(0 3px 6px rgba(0,0,0,.18)); }
+.quiz-precover b { font-size: 28px; letter-spacing: 4px; }
+.quiz-precover span:last-child { font-size: 13px; font-weight: 800; opacity: .82; }
+html[data-theme="neon"] .quiz-precover { background: radial-gradient(circle at 30% 20%, #2A1B5F, #1B143A 55%, #0E0A22); color: #FFD166; box-shadow: inset 0 0 0 3px rgba(0,229,255,.35), 0 0 28px rgba(0,229,255,.28); }
+html[data-theme="bakery"] .quiz-precover { background: radial-gradient(circle at 30% 20%, #FFF6EA, #F7E3CC 55%, #E8C7A6); color: #7A553A; box-shadow: inset 0 0 0 3px rgba(255,255,255,.55), 0 6px 18px rgba(122,85,58,.18); }
