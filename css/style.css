@@ -6553,3 +6553,20 @@ html[data-theme="bakery"] .ft-spark { color: #E9A65E; }
 
 /* 当前流程隐藏标题时，编辑按钮仍保持靠右 */
 .ft-no-title .card-head .head-edit-btn { margin-left: auto; }
+
+/* 模块管理 · 拖动三横条排序 + 无限副本 */
+.module-mgr-handle {
+  flex: none; width: 28px; height: 30px; display: inline-flex; align-items: center; justify-content: center;
+  color: var(--muted); cursor: grab; border-radius: 8px; touch-action: none; user-select: none;
+  -webkit-user-select: none;
+}
+.module-mgr-handle:hover { background: var(--surface); color: var(--ink); }
+.module-mgr-handle:active { cursor: grabbing; }
+.module-mgr-handle svg { width: 20px; height: 20px; pointer-events: none; }
+.module-mgr-row { cursor: default; }
+.module-mgr-row.is-dragging { opacity: 0.6; background: var(--accent-soft); }
+body.is-sorting-modules { user-select: none; -webkit-user-select: none; }
+.module-mgr-name { flex: 1 1 auto; min-width: 0; }
+
+.module-mgr-row { flex-wrap: wrap; row-gap: 6px; }
+.module-mgr-name { flex: 1 1 120px; }

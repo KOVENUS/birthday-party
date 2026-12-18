@@ -630,7 +630,7 @@
       + '<button type="button" class="party-modal-close js-mgr-close" aria-label="关闭">✕</button>'
       + '</div>'
       + '<div class="party-modal-body">'
-      + '<p class="module-mgr-tip">删除不玩的模块、需要时再加回来（不影响数据存档）。带「＋ 再玩一次」的模块可添加多份独立副本，副本会按瀑布流顺序各自玩、互不影响。</p>'
+      + '<p class="module-mgr-tip">拖动左侧三横条调整顺序；带「＋」的模块可无限次添加独立副本；删除不玩的模块不影响数据存档，需要时可加回。</p>'
       + '<div class="module-mgr-list" id="module-mgr-list"></div>'
       + '</div>'
       + '<div class="party-modal-actions">'
@@ -656,14 +656,13 @@
           if (mgTitle) label = mgTitle;
         }
         var hidden = isHidden(k);
-        var canDup = !isDup && REPEATABLE[baseKey] && !!window[FACTORY_GLOBAL[baseKey]] && typeof window[FACTORY_GLOBAL[baseKey]].create === 'function';
-        html += '<div class="module-mgr-row' + (hidden ? ' is-off' : '') + '">'
-          + '<span class="module-mgr-move">'
-          + '<button type="button" class="module-mgr-mv js-mgr-mv" data-key="' + k + '" data-dir="-1" title="上移">↑</button>'
-          + '<button type="button" class="module-mgr-mv js-mgr-mv" data-key="' + k + '" data-dir="1" title="下移">↓</button>'
+        var canDup = REPEATABLE[baseKey] && !!window[FACTORY_GLOBAL[baseKey]] && typeof window[FACTORY_GLOBAL[baseKey]].create === 'function';
+        html += '<div class="module-mgr-row' + (hidden ? ' is-off' : '') + '" data-key="' + k + '">'
+          + '<span class="module-mgr-handle" title="拖动调整顺序" aria-label="拖动调整顺序">'
+          + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
           + '</span>'
           + '<span class="module-mgr-name">' + label + '</span>'
-          + (canDup ? '<button type="button" class="module-mgr-dup js-mgr-dup" data-key="' + baseKey + '" title="在同一模块下再添加一份独立副本">＋ 再玩一次</button>' : '')
+          + (canDup ? '<button type="button" class="module-mgr-dup js-mgr-dup" data-key="' + baseKey + '" title="点一次加一份独立副本">＋ ' + (isDup ? '再加一份' : '加一份') + '</button>' : '')
           + (isDup ? '<button type="button" class="module-mgr-rm js-mgr-rm" data-key="' + k + '" title="移除这个副本">✕ 移除</button>' : '')
           + '<button type="button" class="module-mgr-toggle js-mgr-toggle" data-key="' + k + '">'
           + (hidden ? '＋ 加回' : '🗑 删除') + '</button>'
@@ -701,6 +700,56 @@
       if (!ok) { if (window.PartyUI && PartyUI.modal) PartyUI.modal.alert('至少需要保留一个模块。', { title: '无法删除' }); return; }
       Sound.play('switch');
       renderList();
+    });
+
+    /* 拖动三横条调整模块顺序 */
+    function startRowDrag(row, e) {
+      var scroller = listEl.closest('.party-modal-body');
+      row.classList.add('is-dragging');
+      document.body.classList.add('is-sorting-modules');
+      function onMove(ev) {
+        var rows = [].slice.call(listEl.children).filter(function (r) { return r !== row; });
+        var before = null;
+        for (var i = 0; i < rows.length; i++) {
+          var rc = rows[i].getBoundingClientRect();
+          if (ev.clientY < rc.top + rc.height / 2) { before = rows[i]; break; }
+        }
+        if (before) listEl.insertBefore(row, before); else listEl.appendChild(row);
+        if (scroller) {
+          var sr = scroller.getBoundingClientRect();
+          if (ev.clientY < sr.top + 36) scroller.scrollTop = Math.max(0, scroller.scrollTop - 16);
+          else if (ev.clientY > sr.bottom - 36) scroller.scrollTop += 16;
+        }
+      }
+      function finish() {
+        window.removeEventListener('pointermove', onMove, true);
+        window.removeEventListener('pointerup', finish, true);
+        window.removeEventListener('pointercancel', finish, true);
+        row.classList.remove('is-dragging');
+        document.body.classList.remove('is-sorting-modules');
+        /* 按弹窗中的行顺序重排真实模块 */
+        var mainEl = document.getElementById('main-sections');
+        var keys = [].slice.call(listEl.querySelectorAll('.module-mgr-row')).map(function (r) { return r.getAttribute('data-key'); });
+        if (mainEl) {
+          keys.forEach(function (k) {
+            var sec = mainEl.querySelector('section[data-key="' + k + '"]');
+            if (sec) mainEl.appendChild(sec);
+          });
+        }
+        persistModuleOrder();
+        Sound.play('switch');
+      }
+      window.addEventListener('pointermove', onMove, true);
+      window.addEventListener('pointerup', finish, true);
+      window.addEventListener('pointercancel', finish, true);
+    }
+    listEl.addEventListener('pointerdown', function (e) {
+      var handle = e.target.closest('.module-mgr-handle');
+      if (!handle) return;
+      var row = handle.closest('.module-mgr-row');
+      if (!row) return;
+      e.preventDefault();
+      startRowDrag(row, e);
     });
 
     function close() {
