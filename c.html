@@ -134,6 +134,7 @@
   <div class="foot" id="cardFoot">请悄咪咪查看，不要转发给其他人哦</div>
 </main>
 <script src="js/lz-string.min.js"></script>
+<script src="js/card-pack.js?v=20261224a"></script>
 <script>
 (function () {
   "use strict";
@@ -189,6 +190,10 @@
     else if (data[0] === "u") data = { o: data[1], n: data[2], i: data[3], m: data[4], r: data[5] };
     else if (data.length === 2) data = { o: data[0], r: data[1] };
   }
+  /* 词典 token（高频中文词压缩）还原，兼容旧链接（无 token 时原样返回） */
+  if (data && window.CardPack && CardPack.decodeDeep) {
+    try { data = CardPack.decodeDeep(data); } catch (e) { /* 忽略 */ }
+  }
 
   var helloEl = document.getElementById("hello");
   var labelEl = document.getElementById("spyLabel");
@@ -213,8 +218,13 @@
 
   /* 兼容两种格式：紧凑格式 {o,n,i,m}；旧格式 {name,names,intro,missions} */
   var names = data.n || data.names || [];
-  var ownerName = data.o || data.name || "";
-  var intro = (data.i === 1 || data.i === undefined || data.i === "") ? (data.intro || DEFAULT_INTRO) : data.i;
+  var ownerName = (typeof data.o === "number") ? (names[data.o] || "") : (data.o || data.name || "");
+  var intro;
+  if (data.i === 1 || data.i === undefined || data.i === "") intro = data.intro || DEFAULT_INTRO;
+  else if (Array.isArray(data.i)) {
+    var iam = [Number(data.i[0]) || 0, Number(data.i[1]) || 0, String(data.i[2] == null ? "" : data.i[2])];
+    intro = DEFAULT_INTRO.slice(0, iam[0]) + iam[2] + DEFAULT_INTRO.slice(iam[0] + iam[1]);
+  } else intro = data.i;
   var rawMissions = data.m || data.missions || [];
   var missions = rawMissions.map(function (m) {
     if (Array.isArray(m)) {
@@ -249,7 +259,17 @@
     var dr = DEFAULT_ROLES[data.r];
     role = dr ? { code: dr.code, text: dr.text } : { code: data.r, text: "" };
   } else if (Array.isArray(data.r)) {
-    role = { code: String(data.r[0] || ""), text: String(data.r[1] || "") };
+    if (data.r[0] === "@" && DEFAULT_ROLES[data.r[1]]) {
+      var drBase = DEFAULT_ROLES[data.r[1]];
+      var rText = drBase.text;
+      if (Array.isArray(data.r[3])) {
+        var rpm = [Number(data.r[3][0]) || 0, Number(data.r[3][1]) || 0, String(data.r[3][2] == null ? "" : data.r[3][2])];
+        rText = rText.slice(0, rpm[0]) + rpm[2] + rText.slice(rpm[0] + rpm[1]);
+      }
+      role = { code: String(data.r[2] || drBase.code), text: rText };
+    } else {
+      role = { code: String(data.r[0] || ""), text: String(data.r[1] || "") };
+    }
   } else if (data.r && typeof data.r === "object") {
     role = { code: String(data.r.code || data.r.c || ""), text: String(data.r.text || data.r.t || "") };
   }
