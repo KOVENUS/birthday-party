@@ -2702,6 +2702,24 @@
   function slotPlayerName(slot) { var p = slotPlayer(slot); return p ? p.name : ''; }
   function slotPlayerId(slot) { var p = slotPlayer(slot); return p ? p.id : ''; }
   function b64e(str) { return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
+  /* 默认卧底任务：按 id 引用标题/默认文案，压缩链接 */
+  var MISSION_REF_BY_TITLE = { '偷偷拼颗心': 1, '你盖我，我盖你': 2, '左拥右抱': 3 };
+  function makeMissionDescRef(title, desc) {
+    var base = DEFAULT_MISSION_TEXTS[title];
+    if (typeof base !== 'string') return desc;
+    var cur = String(desc == null ? '' : desc);
+    if (cur === base) return 1;
+    /* 与默认文案做前缀后缀差分；只改动少数字词时用短补丁，避免整段塞进链接 */
+    var pfx = 0;
+    while (pfx < base.length && pfx < cur.length && base.charAt(pfx) === cur.charAt(pfx)) pfx++;
+    var sfx = 0;
+    while (sfx < base.length - pfx && sfx < cur.length - pfx && base.charAt(base.length - 1 - sfx) === cur.charAt(cur.length - 1 - sfx)) sfx++;
+    var patch = [pfx, base.length - pfx - sfx, cur.slice(pfx, cur.length - sfx)];
+    var patchLen = JSON.stringify(patch).length;
+    var fullLen = JSON.stringify(cur).length;
+    return (patchLen + 6 < fullLen) ? patch : cur;
+  }
+
   /* 角色卡链接压缩：默认角色文案只存角色 id；正文说明兼容历史默认；LZString 压缩后接在 #L 后 */
   function compactRoleForUrl(role) {
     if (!role) return '';
@@ -2721,16 +2739,18 @@
     return false;
   }
   function cardBaseUrl() {
-    try { return new URL('spy-card.html', location.href).href; } catch (e) { return 'spy-card.html'; }
+    try { return new URL('c.html', location.href).href; } catch (e) { return 'c.html'; }
   }
   function packCardData(data) {
+    var json = JSON.stringify(data);
+    var plain = b64e(json);
     try {
       if (window.LZString && LZString.compressToBase64) {
-        var b = LZString.compressToBase64(JSON.stringify(data)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-        return 'L' + b;
+        var lz = 'L' + LZString.compressToBase64(json).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        if (lz.length < plain.length) return lz;
       }
     } catch (e) { /* 忽略，退回 base64 */ }
-    return b64e(JSON.stringify(data));
+    return plain;
   }
 
   function buildSpyCardUrl(slot, role) {
@@ -2741,16 +2761,31 @@
     var missions = missionState.missions
       .filter(function (m) { return m.spies.indexOf(slot) !== -1; })
       .map(function (m) {
+        var mid = MISSION_REF_BY_TITLE[m.title];
         var isDef = (DEFAULT_MISSION_TEXTS[m.title] !== undefined && DEFAULT_MISSION_TEXTS[m.title] === m.desc);
-        return [m.title, isDef ? 1 : m.desc, parseInt(m.points, 10) || 0];
+        var pts = parseInt(m.points, 10) || 0;
+        if (mid) {
+          var dref = isDef ? 1 : makeMissionDescRef(m.title, m.desc);
+          if (dref === 1 && pts === 1) return [mid];
+          if (pts === 1) return [mid, dref];
+          if (dref === 1) return [mid, 1, pts];
+          return [mid, dref, pts];
+        }
+        return [m.title, isDef ? 1 : m.desc, pts];
       });
-    var inner = ['u', owner, names, introCompact, missions, compactRoleForUrl(role)];
-    return cardBaseUrl() + '?v=3#' + packCardData(inner);
+    var inner = [owner, names, introCompact, missions, compactRoleForUrl(role)];
+    return cardBaseUrl() + '#' + packCardData(inner);
   }
   /* 普通角色卡链接：只包含玩家名 + 角色（默认角色只存 id，自定义才存文案） */
   function buildRoleCardUrl(player, role) {
-    var inner = ['r', player ? player.name : '', compactRoleForUrl(role)];
-    return cardBaseUrl() + '?v=3#' + packCardData(inner);
+    var owner = player ? player.name : '';
+    var cr = compactRoleForUrl(role);
+    /* 普通角色卡用最短格式：R + base64url(玩家名 \x1f 默认角色 id) */
+    if (typeof cr === 'string' && owner.indexOf('\u001f') === -1) {
+      return cardBaseUrl() + '#' + 'R' + b64e(owner + '\u001f' + cr);
+    }
+    var inner = ['r', owner, cr];
+    return cardBaseUrl() + '#' + packCardData(inner);
   }
   function copyText(text) {
     try {
