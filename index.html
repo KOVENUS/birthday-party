@@ -16,7 +16,7 @@
   })();
 </script>
 <link rel="stylesheet" href="css/themes.css?v=20261212f">
-  <link rel="stylesheet" href="css/style.css?v=20261224g">
+  <link rel="stylesheet" href="css/style.css?v=20261224h">
 </head>
 <body>
 
@@ -419,6 +419,7 @@
         <div class="kr-ref" id="kr-ref" hidden></div>
         <div class="stage-actions">
           <button class="btn btn--ghost btn--sm" id="kr-speak">🔊 朗读</button>
+          <button class="btn btn--ghost btn--sm" id="kr-ro-toggle" title="是否在舞台上显示韩语罗马音（音标）">音标：开</button>
           <button class="btn btn--ghost btn--sm" id="kr-zh-toggle" title="是否在舞台上显示中文意思">中文：关</button>
         </div>
       </div>
@@ -432,7 +433,7 @@
           <div class="kr-jamo-grid" id="kr-vow"></div>
         </div>
       </div>
-      <p class="hint">学习模式：先在左上「选择题库句子」里选一句（或用上/下一句切换），舞台上会显示该句并高亮它用到的音节；再点下方音节即可听读法、看音标（句子保留在舞台上）。跟读模式：展示题库整句并朗读。可「隐藏音节」临时收起下方音节（保留占位不改变卡片大小），可切换「音节：全部 / 仅高亮」；「中文：开/关」控制舞台是否显示中文意思（默认关）。右上角「⚙ 配置句子」可增删改题库。</p>
+      <p class="hint">学习模式：先在左上「选择题库句子」里选一句（或用上/下一句切换），舞台上会显示该句并高亮它用到的音节；再点下方音节即可听读法、看音标（句子保留在舞台上）。跟读模式：展示题库整句并朗读。可「隐藏音节」临时收起下方音节（保留占位不改变卡片大小），可切换「音节：全部 / 仅高亮」；「音标：开/关」控制舞台是否显示韩语下方的罗马音音标（默认开）；「中文：开/关」控制舞台是否显示中文意思（默认关）。右上角「⚙ 配置句子」可增删改题库。</p>
     </div>
   </section>
 
@@ -580,7 +581,7 @@
 <script src="js/game-quiz.js?v=20261217a"></script>
 <script src="js/game-puzzle.js?v=20261220g"></script>
 <script src="js/game-speeddraw.js?v=20261217a"></script>
-<script src="js/game-korean.js?v=20261219a"></script>
+<script src="js/game-korean.js?v=20261219b"></script>
 <script src="js/game-minigame.js?v=20261224a"></script>
 <script src="js/game-flowtitle.js?v=20261219a"></script>
 <script src="js/lz-string.min.js?v=20261224a"></script>

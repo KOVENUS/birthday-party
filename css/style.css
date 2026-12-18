@@ -6455,3 +6455,7 @@ html[data-theme="bakery"] .ft-text { color: #6B4226; }
 /* 韩语跟读 · 句子排序按钮 */
 .kr-cfg-line .mini-btn[disabled] { opacity: 0.35; cursor: default; }
 .kr-cfg-line .mini-btn[disabled]:hover { background: var(--surface); color: var(--ink); border-color: var(--line-soft); }
+
+/* 韩语跟读 · 音标(罗马音)开关 */
+.kr-stage.kr-hide-ro .kr-ro { display: none; }
+.kr-stage .stage-actions { flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 24px); }

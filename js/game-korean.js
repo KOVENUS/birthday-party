@@ -47,7 +47,7 @@
   var bank = [];
   var idx = 0;
   var custom = null; /* 临时输入的一句 */
-  var state = { mode: "follow", learnJamo: null, scope: "all", jamoHidden: false, showZh: false };
+  var state = { mode: "follow", learnJamo: null, scope: "all", jamoHidden: false, showZh: false, showRo: true };
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function esc(s) { return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
@@ -189,6 +189,10 @@
   function updateZh() {
     if (els.stage) els.stage.classList.toggle("kr-hide-zh", !state.showZh);
     if (els.zhBtn) els.zhBtn.textContent = "中文：" + (state.showZh ? "开" : "关");
+  }
+  function updateRo() {
+    if (els.stage) els.stage.classList.toggle("kr-hide-ro", !state.showRo);
+    if (els.roBtn) els.roBtn.textContent = "音标：" + (state.showRo ? "开" : "关");
   }
   function updateScope() {
     if (els.jamo) els.jamo.classList.toggle("scope-hl", state.scope === "hl");
@@ -381,6 +385,7 @@
     els.scopeBtn = document.getElementById("kr-scope");
     els.hideBtn = document.getElementById("kr-hide-jamo");
     els.zhBtn = document.getElementById("kr-zh-toggle");
+    els.roBtn = document.getElementById("kr-ro-toggle");
     els.pick = document.getElementById("kr-pick");
     els.learn = document.getElementById("kr-learn");
     els.ref = document.getElementById("kr-ref");
@@ -394,6 +399,7 @@
     updateScope();
     updateJamoHidden();
     updateZh();
+    updateRo();
 
     var consBox = document.getElementById("kr-cons");
     var vowBox = document.getElementById("kr-vow");
@@ -433,6 +439,10 @@
     if (els.zhBtn) els.zhBtn.addEventListener("click", function () {
       state.showZh = !state.showZh;
       updateZh(); playSfx("switch");
+    });
+    if (els.roBtn) els.roBtn.addEventListener("click", function () {
+      state.showRo = !state.showRo;
+      updateRo(); playSfx("switch");
     });
 
     var speakBtn = document.getElementById("kr-speak");
