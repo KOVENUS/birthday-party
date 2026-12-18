@@ -6615,3 +6615,7 @@ html[data-theme="pop"] .pz-focus-saved { color: #6A5A8A; }
 .quiz-precover span:last-child { font-size: 13px; font-weight: 800; opacity: .82; }
 html[data-theme="neon"] .quiz-precover { background: radial-gradient(circle at 30% 20%, #2A1B5F, #1B143A 55%, #0E0A22); color: #FFD166; box-shadow: inset 0 0 0 3px rgba(0,229,255,.35), 0 0 28px rgba(0,229,255,.28); }
 html[data-theme="bakery"] .quiz-precover { background: radial-gradient(circle at 30% 20%, #FFF6EA, #F7E3CC 55%, #E8C7A6); color: #7A553A; box-shadow: inset 0 0 0 3px rgba(255,255,255,.55), 0 6px 18px rgba(122,85,58,.18); }
+
+/* 知识问答 · 逐字速度 */
+.quiz-speed-ctrl { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: var(--ink); white-space: nowrap; }
+.quiz-speed-select { width: auto; height: 30px; min-width: 68px; padding: 3px 8px; font-size: 12px; font-weight: 800; }

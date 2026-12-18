@@ -17,8 +17,19 @@
   var timer = null;
   var currentFull = '';
   var currentHl = [];
-  var TYPE_SPEED = 50;      /* 逐字速度：50ms / 字 */
+  var TYPE_SPEED = 50;      /* 逐字速度：每字毫秒数 */
+  var SPEED_KEY = 'bday_quiz_speed';
+  var SPEED_VALUES = [90, 70, 50, 30, 15]; /* 很慢 / 慢 / 适中 / 快 / 很快 */
   var els = {};
+  function readSpeed() {
+    try {
+      var v = parseInt(localStorage.getItem(SPEED_KEY), 10);
+      return SPEED_VALUES.indexOf(v) !== -1 ? v : 50;
+    } catch (e) { return 50; }
+  }
+  function saveSpeed(v) {
+    try { localStorage.setItem(SPEED_KEY, String(v)); } catch (e) { /* 忽略 */ }
+  }
 
   function playSfx(kind) {
     if (window.PartyUI && PartyUI.sound) PartyUI.sound.play(kind);
@@ -134,6 +145,19 @@
     els.fontPlus = document.getElementById('quiz-font-plus');
     els.precover = document.getElementById('quiz-precover');
     els.pauseBtn = document.getElementById('quiz-pause');
+    els.speedSel = document.getElementById('quiz-speed');
+    TYPE_SPEED = readSpeed();
+    if (els.speedSel) {
+      els.speedSel.value = String(TYPE_SPEED);
+      els.speedSel.addEventListener('change', function () {
+        var v = parseInt(els.speedSel.value, 10);
+        if (SPEED_VALUES.indexOf(v) === -1) v = 50;
+        TYPE_SPEED = v;
+        saveSpeed(v);
+        playSfx('switch');
+        if (started && !paused && typed < currentFull.length) startTyping();
+      });
+    }
 
     document.getElementById('quiz-prev').addEventListener('click', function () { go(-1); });
     document.getElementById('quiz-next').addEventListener('click', function () { go(1); });
