@@ -6588,3 +6588,6 @@ input.module-mgr-name:focus { outline: none; border-color: var(--primary); backg
 .celeb-precover:hover { filter: brightness(1.03); }
 .celeb-precover:active { transform: scale(.995); }
 .celeb-precover:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }
+
+.pz-focus-saved { font-size: 12px; font-weight: 800; color: var(--muted); }
+html[data-theme="pop"] .pz-focus-saved { color: #6A5A8A; }

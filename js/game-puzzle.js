@@ -17,6 +17,7 @@
   var TOTAL = SIZE * SIZE; /* 16 */
   var STORAGE_KEY = 'ldlnd-puzzle-v3';
   var CONFIG_KEY = 'bday_puzzle_cfg';
+  var PREVIEW_KEY = 'bday_puzzle_preview_player';
   var DEFAULT_LABEL = '皇位之争，向来激烈...';
   var OLD_DEFAULT_LABEL = '可恶的皇族💢';
   var SHOW_PASSWORD = 'yysyy';
@@ -664,6 +665,9 @@
     return x - Math.floor(x);
   }
 
+  function savePreviewPlayer(pid) {
+    try { localStorage.setItem(PREVIEW_KEY, String(pid || '')); } catch (e) { /* 忽略 */ }
+  }
   function targetRestore(sel, prev) {
     if (!sel || !prev) return;
     for (var i = 0; i < sel.options.length; i++) {
@@ -690,10 +694,13 @@
     }
     if (els.previewPlayer) {
       var prevP = els.previewPlayer.value;
+      if (!prevP) { try { prevP = localStorage.getItem(PREVIEW_KEY) || ''; } catch (e) { prevP = ''; } }
       var ph = '';
       players.forEach(function (p) { ph += '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; });
       els.previewPlayer.innerHTML = ph || '<option value="">（暂无玩家）</option>';
       targetRestore(els.previewPlayer, prevP);
+      if (!els.previewPlayer.value && els.previewPlayer.options.length) els.previewPlayer.value = els.previewPlayer.options[0].value;
+      savePreviewPlayer(els.previewPlayer.value);
     }
     if (els.modeTabs) {
       var tabs = els.modeTabs.querySelectorAll('.pz-tab');
@@ -1265,7 +1272,10 @@
       fillSelects(); updateStats(); playSfx('switch');
     });
     if (els.target) els.target.addEventListener('change', function () { updateStats(); });
-    if (els.previewPlayer) els.previewPlayer.addEventListener('change', function () { if (!focus) updateStats(); });
+    if (els.previewPlayer) els.previewPlayer.addEventListener('change', function () {
+      savePreviewPlayer(els.previewPlayer.value);
+      if (!focus) updateStats();
+    });
     if (els.previewBtn) els.previewBtn.addEventListener('click', function () {
       playSfx('switch');
       if (focus) { endFocus(); return; }
