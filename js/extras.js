@@ -90,7 +90,7 @@
   }
   /* 首次进入（从未保存过题库）时，用内置种子题目填充；旧版文字线索种子自动升级为图片题库 */
   var CELEB_VER_KEY = 'bday_celeb_seed_ver';
-  var CELEB_VER = 'hires-v1';
+  var CELEB_VER = 'hires-v2';
   function seedCelebIfNeeded() {
     var seed = window.CELEB_SEED;
     if (!Array.isArray(seed) || !seed.length) return;
