@@ -17,15 +17,27 @@
   var timer = null;
   var currentFull = '';
   var currentHl = [];
-  var TYPE_SPEED = 50;      /* 逐字速度：每字毫秒数 */
+  var TYPE_SPEED = 60;      /* 逐字速度：每字毫秒数（越大越慢） */
   var SPEED_KEY = 'bday_quiz_speed';
-  var SPEED_VALUES = [90, 70, 50, 30, 15]; /* 很慢 / 慢 / 适中 / 快 / 很快 */
+  /* 极慢 / 很慢 / 慢 / 适中 / 快 / 很快 / 极快 —— 档位拉开差距，便于现场分辨 */
+  var SPEED_VALUES = [240, 160, 105, 60, 35, 20, 10];
+  var LEGACY_SPEED = { 90: 160, 70: 105, 50: 60, 30: 35, 15: 20 };
   var els = {};
   function readSpeed() {
     try {
       var v = parseInt(localStorage.getItem(SPEED_KEY), 10);
-      return SPEED_VALUES.indexOf(v) !== -1 ? v : 50;
-    } catch (e) { return 50; }
+      if (SPEED_VALUES.indexOf(v) !== -1) return v;
+      if (LEGACY_SPEED[v]) return LEGACY_SPEED[v];
+      if (!isNaN(v)) {
+        var best = 60, diff = Infinity;
+        for (var i = 0; i < SPEED_VALUES.length; i++) {
+          var d = Math.abs(SPEED_VALUES[i] - v);
+          if (d < diff) { diff = d; best = SPEED_VALUES[i]; }
+        }
+        return best;
+      }
+    } catch (e) { /* 忽略 */ }
+    return 60;
   }
   function saveSpeed(v) {
     try { localStorage.setItem(SPEED_KEY, String(v)); } catch (e) { /* 忽略 */ }
@@ -151,7 +163,7 @@
       els.speedSel.value = String(TYPE_SPEED);
       var onSpeedChange = function () {
         var v = parseInt(els.speedSel.value, 10);
-        if (SPEED_VALUES.indexOf(v) === -1) v = 50;
+        if (SPEED_VALUES.indexOf(v) === -1) v = 60;
         if (v === TYPE_SPEED) return; /* 原生 select 的 input + change 会连续触发，忽略重复 */
         TYPE_SPEED = v;
         saveSpeed(v);
