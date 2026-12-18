@@ -2439,9 +2439,12 @@
       var noPending = pending.length === 0;
       spinBtn.disabled = roleWheelBusy || noMore || noPending;
       if (allBtn) allBtn.disabled = roleWheelBusy || noMore || noPending;
-      if (noMore) {
+      if (noMore && noPending) {
         resultEl.className = 'wheel-result is-win';
         resultEl.innerHTML = '<span class="wr-win-tip">全部角色都抽完啦 🎉<span class="rw-note-sub">如需重抽，请到管理台「规则设定 → 重置已抽角色」</span></span>';
+      } else if (noMore) {
+        resultEl.className = 'wheel-result is-win';
+        resultEl.innerHTML = '<span class="wr-win-tip">角色卡已全部抽完，但还有 ' + pending.length + ' 位玩家没有角色：<b>' + esc(pending.map(function (p) { return p.name; }).join('、')) + '</b><span class="rw-note-sub">请到管理台「角色信息配置」新增角色卡后，再为剩下的玩家抽取（受禁抽名单限制时，禁抽玩家只能抽普通角色）</span></span>';
       } else if (noPending) {
         resultEl.className = 'wheel-result is-win';
         resultEl.innerHTML = '<span class="wr-win-tip">所有玩家都抽过角色啦 🎉<span class="rw-note-sub">如需重抽，请到管理台「规则设定 → 重置已抽角色」</span></span>';
@@ -2592,10 +2595,11 @@
       updatePlayerOptions();
       paintWheel();
       var leftout = pending.length - count;
+      var leftNames = pending.filter(function (p) { return !st.assignments[p.id]; }).map(function (p) { return p.name; });
       if (resultEl) {
         resultEl.className = 'wheel-result is-win';
         resultEl.innerHTML = '<span class="wr-win-tip">已为 ' + count + ' 位玩家抽取角色卡 🎉'
-          + (leftout ? '<span class="rw-note-sub">还有 ' + leftout + ' 位玩家未抽到：禁抽玩家不能抽卧底角色，剩余普通角色不足</span>' : '')
+          + (leftout ? '<span class="rw-note-sub">还有 ' + leftout + ' 位玩家未抽到角色：' + esc(leftNames.join('、')) + '。可用角色数量不足或受禁抽名单限制，请到管理台「角色信息配置」新增角色卡后再抽</span>' : '')
           + '<span class="rw-note-sub">可在左侧「角色卡片」复制全部链接；如需重抽请到管理台「规则设定 → 重置已抽角色」</span></span>';
       }
       playSfx('reveal');
@@ -2933,10 +2937,15 @@
     spyArr.forEach(function (sp, i) { if (sp) slotByPlayer[sp.id] = i; });
     var lines = [];
     var skipped = 0;
+    var skippedNames = [];
     players.forEach(function (p) {
       var a = draw.assignments[p.id];
       var role = a && byId[a.roleId];
-      if (!role) { skipped++; return; }
+      if (!role) {
+        skipped++;
+        skippedNames.push(p.name + (!a ? '' : '（原角色已删除）'));
+        return;
+      }
       var under = underMap[role.id];
       var url;
       if (under) {
@@ -2955,7 +2964,7 @@
     var ok = copyText(lines.join('\n'));
     playSfx('switch');
     var msg = '已复制 ' + lines.length + ' 位玩家的角色卡片链接（每条一行）。分别发给对应玩家即可';
-    if (skipped) msg += '；还有 ' + skipped + ' 位玩家尚未抽角色，已跳过';
+    if (skipped) msg += '；还有 ' + skipped + ' 位玩家尚未抽到角色：' + skippedNames.join('、') + '，已跳过';
     msg += '。';
     showAlert(ok ? msg : ('复制失败，请手动复制：\n' + lines.join('\n')), { title: ok ? '角色卡片链接已复制' : '复制失败', icon: 'players' });
   }
