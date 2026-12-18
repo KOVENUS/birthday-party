@@ -6459,3 +6459,74 @@ html[data-theme="bakery"] .ft-text { color: #6B4226; }
 /* 韩语跟读 · 音标(罗马音)开关 */
 .kr-stage.kr-hide-ro .kr-ro { display: none; }
 .kr-stage .stage-actions { flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% - 24px); }
+
+/* ============================================================
+   当前流程 · 高度 / 标题隐藏 / 背景装饰升级
+   ============================================================ */
+.ft-stage {
+  min-height: clamp(280px, 40vh, 420px);
+  padding: 40px 28px;
+  background:
+    radial-gradient(78% 100% at 50% 50%, var(--accent-soft), transparent 72%),
+    radial-gradient(40% 60% at 12% 14%, var(--primary-soft), transparent 70%),
+    radial-gradient(40% 60% at 88% 86%, var(--primary-soft), transparent 70%),
+    var(--surface-sub, rgba(255, 255, 255, 0.35));
+}
+html[data-mode="focus"] .ft-stage {
+  min-height: clamp(380px, 58vh, 660px);
+}
+html[data-mode="focus"] .ft-text {
+  font-size: clamp(38px, 6.4vw, 76px);
+}
+.ft-stage::before {
+  left: 14px; right: 14px; top: 14px; bottom: 14px;
+  border: 1px solid var(--line-soft);
+}
+.ft-halo {
+  position: absolute; left: 50%; top: 50%; width: min(520px, 86%); aspect-ratio: 1 / 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: 1px dashed var(--line-soft);
+  opacity: 0.42;
+  pointer-events: none;
+  animation: ftHaloSpin 46s linear infinite;
+}
+.ft-halo::before {
+  content: ""; position: absolute; inset: 9%; border-radius: 50%;
+  border: 1px dotted var(--line-soft); opacity: 0.7;
+}
+@keyframes ftHaloSpin { to { transform: translate(-50%, -50%) rotate(360deg); } }
+.ft-corner {
+  position: absolute; width: 26px; height: 26px; pointer-events: none; z-index: 2;
+  border: 0 solid var(--primary);
+  opacity: 0.85;
+}
+.ft-corner--tl { left: 12px; top: 12px; border-left-width: 3px; border-top-width: 3px; border-top-left-radius: 10px; }
+.ft-corner--tr { right: 12px; top: 12px; border-right-width: 3px; border-top-width: 3px; border-top-right-radius: 10px; }
+.ft-corner--bl { left: 12px; bottom: 12px; border-left-width: 3px; border-bottom-width: 3px; border-bottom-left-radius: 10px; }
+.ft-corner--br { right: 12px; bottom: 12px; border-right-width: 3px; border-bottom-width: 3px; border-bottom-right-radius: 10px; }
+.ft-spark {
+  position: absolute; z-index: 2; pointer-events: none;
+  color: var(--accent); opacity: 0.65;
+  font-size: 22px; line-height: 1;
+  animation: ftTwinkle 3.6s ease-in-out infinite;
+}
+.ft-spark--1 { left: 10%; top: 18%; font-size: 24px; animation-delay: -0.4s; }
+.ft-spark--2 { right: 12%; top: 24%; font-size: 18px; color: var(--primary); animation-delay: -1.3s; }
+.ft-spark--3 { left: 16%; bottom: 20%; font-size: 16px; color: var(--primary); animation-delay: -2.1s; }
+.ft-spark--4 { right: 9%; bottom: 16%; font-size: 26px; animation-delay: -2.8s; }
+.ft-spark--5 { left: 50%; top: 12%; font-size: 14px; animation-delay: -1.7s; }
+@keyframes ftTwinkle {
+  0%, 100% { opacity: 0.32; transform: scale(0.85) rotate(-8deg); }
+  50% { opacity: 0.9; transform: scale(1.15) rotate(8deg); }
+}
+html[data-theme="pop"] .ft-corner { border-color: #231942; }
+html[data-theme="pop"] .ft-spark { color: #FFB703; text-shadow: 1px 1px 0 #231942; }
+html[data-theme="neon"] .ft-corner { border-color: var(--accent); }
+html[data-theme="neon"] .ft-spark { text-shadow: 0 0 10px currentColor; }
+html[data-theme="bakery"] .ft-corner { border-color: #D99B6C; }
+html[data-theme="bakery"] .ft-spark { color: #E9A65E; }
+.ft-no-title .card-head h2,
+.ft-no-title .card-head .head-tip { display: none; }
+.ft-cfg-check { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 13px; font-weight: 800; color: var(--ink); cursor: pointer; }
+.ft-cfg-check input { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }

@@ -1,7 +1,7 @@
 /* ============================================================
    当前流程 · 大标题卡片
    卡片中间显示一段可配置的大字（可换行），支持多副本（每位副本独立保存）
-   localStorage: bday_flowtitle_v1 = { [instanceId]: '文字' }
+   localStorage: bday_flowtitle_v1 = { [instanceId]: { text, showTitle } }
    ============================================================ */
 (function () {
   var KEY = 'bday_flowtitle_v1';
@@ -28,6 +28,16 @@
   function saveAll(o) {
     try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* 忽略 */ }
   }
+  function normalize(v) {
+    if (typeof v === 'string') return { text: v, showTitle: false };
+    if (v && typeof v === 'object') {
+      return {
+        text: (typeof v.text === 'string') ? v.text : DEFAULT_TEXT,
+        showTitle: !!v.showTitle
+      };
+    }
+    return { text: DEFAULT_TEXT, showTitle: false };
+  }
 
   function create(scopedDocument) {
     var document = scopedDocument || window.document;
@@ -35,20 +45,22 @@
     var instanceId = 'flowtitle';
     var overlay = null;
 
-    function getText() {
+    function getCfg() {
       var all = loadAll();
-      var v = all[instanceId];
-      return (typeof v === 'string' && v.trim()) ? v : DEFAULT_TEXT;
+      return normalize(all[instanceId]);
     }
-    function setText(text) {
+    function setCfg(cfg) {
       var all = loadAll();
-      all[instanceId] = text;
+      all[instanceId] = { text: cfg.text, showTitle: !!cfg.showTitle };
       saveAll(all);
     }
     function render() {
       if (!root) return;
+      var cfg = getCfg();
       var el = root.querySelector('.ft-text');
-      if (el) el.textContent = getText();
+      var text = (cfg.text && cfg.text.trim()) ? cfg.text : DEFAULT_TEXT;
+      if (el) el.textContent = text;
+      root.classList.toggle('ft-no-title', !cfg.showTitle);
     }
     function closeEditor() {
       var ov = overlay;
@@ -59,6 +71,7 @@
     }
     function openEditor() {
       if (overlay) return;
+      var cfg = getCfg();
       var ov = document.createElement('div');
       ov.className = 'party-modal-overlay';
       ov.hidden = true;
@@ -74,8 +87,9 @@
         + '</div>'
         + '<div class="party-modal-body">'
         + '<label class="ft-cfg-label" for="ft-cfg-input">卡片中央显示的内容（可换行）</label>'
-        + '<textarea class="ft-cfg-textarea js-ft-input" id="ft-cfg-input" rows="3" maxlength="120" placeholder="例如：Y2O公司企划">' + esc(getText()) + '</textarea>'
-        + '<p class="ft-cfg-hint">保存后会以大标题形式居中显示在这张卡片中间。</p>'
+        + '<textarea class="ft-cfg-textarea js-ft-input" id="ft-cfg-input" rows="3" maxlength="120" placeholder="例如：Y2O公司企划">' + esc(cfg.text || DEFAULT_TEXT) + '</textarea>'
+        + '<label class="ft-cfg-check"><input type="checkbox" class="js-ft-showtitle"' + (cfg.showTitle ? ' checked' : '') + '> 显示左上角小标题（可在管理台修改标题文字）</label>'
+        + '<p class="ft-cfg-hint">不勾选时隐藏左上角的标题条，让卡片更像一张纯大标题页。</p>'
         + '</div>'
         + '<div class="party-modal-actions">'
         + '<button type="button" class="btn btn--ghost js-ft-cancel">取消</button>'
@@ -86,12 +100,16 @@
       overlay = ov;
       if (window.PartyUI && PartyUI.refreshIcons) PartyUI.refreshIcons();
       var input = ov.querySelector('.js-ft-input');
+      var showTitleBox = ov.querySelector('.js-ft-showtitle');
       ov.querySelector('.js-ft-x').addEventListener('click', closeEditor);
       ov.querySelector('.js-ft-cancel').addEventListener('click', closeEditor);
       ov.addEventListener('click', function (e) { if (e.target === ov) closeEditor(); });
       ov.querySelector('.js-ft-save').addEventListener('click', function () {
         var v = String(input.value || '').replace(/^\s+|\s+$/g, '');
-        setText(v || DEFAULT_TEXT);
+        var next = getCfg();
+        next.text = v || DEFAULT_TEXT;
+        next.showTitle = !!(showTitleBox && showTitleBox.checked);
+        setCfg(next);
         render();
         playSfx('reveal');
         closeEditor();
