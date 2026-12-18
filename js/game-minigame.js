@@ -289,6 +289,26 @@
     var d = all[id];
     return (d && d.title) ? d.title : '小游戏';
   };
+  MiniGame.setTitle = function (id, title) {
+    var all = loadAll();
+    var d = all[id] || blankData();
+    d.title = String(title == null ? '' : title).replace(/^\s+|\s+$/g, '').slice(0, 20) || '小游戏';
+    all[id] = d;
+    saveAll(all);
+    var sec = window.document.getElementById('sec-' + id);
+    if (sec) {
+      var h = sec.querySelector('.card-head h2');
+      if (h) h.textContent = d.title;
+      var tip = sec.querySelector('.head-tip');
+      if (tip) tip.textContent = d.type === 'solo' ? '🧍 个人战' : '👥 团队战';
+    }
+    var pill = window.document.querySelector('.nav-pill[data-target="' + id + '"]');
+    if (pill) {
+      var spans = pill.querySelectorAll('span');
+      if (spans.length >= 2) spans[spans.length - 1].textContent = d.title;
+    }
+    return d.title;
+  };
   window.MiniGame = MiniGame;
 
   /* 预置小游戏卡片（在 ModuleInstances boot 之前写入实例列表）

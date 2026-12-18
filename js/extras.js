@@ -543,6 +543,15 @@
     try { localStorage.setItem(TITLES_KEY, JSON.stringify(customTitles)); } catch (e) { /* 忽略 */ }
   }
 
+  function setModuleTitle(key, name) {
+    if (MODULE_ORDER_FOR_TITLES.indexOf(key) === -1) return '';
+    var v = String(name == null ? '' : name).replace(/^\s+|\s+$/g, '').slice(0, 18);
+    customTitles.modules[key] = v || DEFAULT_TITLES.modules[key];
+    saveTitles();
+    applyTitlesToDom();
+    return customTitles.modules[key];
+  }
+
   function applyTitlesToDom() {
     var h1 = document.querySelector('.site-header h1');
     if (h1) h1.textContent = customTitles.siteTitle;
@@ -3172,7 +3181,8 @@
       setTimeout(placeSpyTab, 80);
       setTimeout(placeSpyTab, 350);
     },
-    getCustomTitles: function () { return customTitles; }
+    getCustomTitles: function () { return customTitles; },
+    setModuleTitle: setModuleTitle
   };
 
   window.CelebrityGame = CelebrityGame;

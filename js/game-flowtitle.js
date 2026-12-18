@@ -101,16 +101,27 @@
       if (window.PartyUI && PartyUI.refreshIcons) PartyUI.refreshIcons();
       var input = ov.querySelector('.js-ft-input');
       var showTitleBox = ov.querySelector('.js-ft-showtitle');
-      ov.querySelector('.js-ft-x').addEventListener('click', closeEditor);
-      ov.querySelector('.js-ft-cancel').addEventListener('click', closeEditor);
-      ov.addEventListener('click', function (e) { if (e.target === ov) closeEditor(); });
-      ov.querySelector('.js-ft-save').addEventListener('click', function () {
+      var initial = getCfg();
+      function saveDraft() {
         var v = String(input.value || '').replace(/^\s+|\s+$/g, '');
         var next = getCfg();
         next.text = v || DEFAULT_TEXT;
         next.showTitle = !!(showTitleBox && showTitleBox.checked);
         setCfg(next);
         render();
+      }
+      /* 输入即保存，避免刷新/误关弹窗时丢失已改好的文字 */
+      input.addEventListener('input', saveDraft);
+      if (showTitleBox) showTitleBox.addEventListener('change', saveDraft);
+      ov.querySelector('.js-ft-x').addEventListener('click', closeEditor);
+      ov.querySelector('.js-ft-cancel').addEventListener('click', function () {
+        setCfg(initial);
+        render();
+        closeEditor();
+      });
+      ov.addEventListener('click', function (e) { if (e.target === ov) closeEditor(); });
+      ov.querySelector('.js-ft-save').addEventListener('click', function () {
+        saveDraft();
         playSfx('reveal');
         closeEditor();
       });

@@ -38,6 +38,7 @@
   var instanceList = [];
 
   function baseKeyOf(k) { return String(k || '').split('__')[0]; }
+  function escHtml(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function isInstanceKey(k) { return /__\d+$/.test(String(k || '')); }
   function isKnownKey(k) { return MODULE_KEYS.indexOf(k) !== -1 || isInstanceKey(k); }
   function instSuffix(id) { return String(id).slice(baseKeyOf(id).length); }
@@ -650,22 +651,23 @@
         if (!k) continue;
         var baseKey = baseKeyOf(k);
         var isDup = isInstanceKey(k);
-        var label = moduleLabel(baseKey) + (isDup ? ' · ' + instSuffix(k).replace('__', '') : '');
+        var nameVal = moduleLabel(baseKey);
         if (baseKey === 'minigame' && window.MiniGame && typeof MiniGame.getTitle === 'function') {
           var mgTitle = MiniGame.getTitle(k);
-          if (mgTitle) label = mgTitle;
+          if (mgTitle) nameVal = mgTitle;
         }
         var hidden = isHidden(k);
         var canDup = REPEATABLE[baseKey] && !!window[FACTORY_GLOBAL[baseKey]] && typeof window[FACTORY_GLOBAL[baseKey]].create === 'function';
-        html += '<div class="module-mgr-row' + (hidden ? ' is-off' : '') + '" data-key="' + k + '">'
+        html += '<div class="module-mgr-row' + (hidden ? ' is-off' : '') + '" data-key="' + k + '" data-base-key="' + baseKey + '">'
           + '<span class="module-mgr-handle" title="拖动调整顺序" aria-label="拖动调整顺序">'
           + '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
           + '</span>'
-          + '<span class="module-mgr-name">' + label + '</span>'
-          + (canDup ? '<button type="button" class="module-mgr-dup js-mgr-dup" data-key="' + baseKey + '" title="点一次加一份独立副本">＋ ' + (isDup ? '再加一份' : '加一份') + '</button>' : '')
-          + (isDup ? '<button type="button" class="module-mgr-rm js-mgr-rm" data-key="' + k + '" title="移除这个副本">✕ 移除</button>' : '')
-          + '<button type="button" class="module-mgr-toggle js-mgr-toggle" data-key="' + k + '">'
-          + (hidden ? '＋ 加回' : '🗑 删除') + '</button>'
+          + '<input class="module-mgr-name js-mgr-name" data-key="' + baseKey + '" data-instance="' + k + '" maxlength="18" value="' + escHtml(nameVal) + '" title="点击修改模块名称" aria-label="模块名称">'
+          + (isDup && baseKey !== 'minigame' ? '<span class="module-mgr-clone-tag">副本 ' + instSuffix(k).replace('__', '') + '</span>' : '')
+          + (canDup ? '<button type="button" class="module-mgr-dup js-mgr-dup" data-key="' + baseKey + '" title="点一次加一份独立副本" aria-label="添加一份副本">＋</button>' : '')
+          + (isDup ? '<button type="button" class="module-mgr-rm js-mgr-rm" data-key="' + k + '" title="移除这个副本" aria-label="移除副本">✕</button>' : '')
+          + '<button type="button" class="module-mgr-toggle js-mgr-toggle" data-key="' + k + '" title="' + (hidden ? '加回模块' : '删除模块') + '" aria-label="' + (hidden ? '加回模块' : '删除模块') + '">'
+          + (hidden ? '＋' : '🗑') + '</button>'
           + '</div>';
       }
       listEl.innerHTML = html;
@@ -700,6 +702,29 @@
       if (!ok) { if (window.PartyUI && PartyUI.modal) PartyUI.modal.alert('至少需要保留一个模块。', { title: '无法删除' }); return; }
       Sound.play('switch');
       renderList();
+    });
+
+    listEl.addEventListener('change', function (e) {
+      var input = e.target.closest('.js-mgr-name');
+      if (!input) return;
+      var baseKey = input.getAttribute('data-key');
+      var instanceKey = input.getAttribute('data-instance');
+      var v = String(input.value || '').trim().slice(0, 18);
+      var newName = '';
+      if (baseKey === 'minigame' && window.MiniGame && typeof MiniGame.setTitle === 'function') {
+        newName = MiniGame.setTitle(instanceKey, v);
+      } else if (window.SpyPanel && SpyPanel.setModuleTitle) {
+        newName = SpyPanel.setModuleTitle(baseKey, v);
+      }
+      if (newName) {
+        Sound.play('switch');
+        renderList();
+      }
+    });
+    listEl.addEventListener('keydown', function (e) {
+      if (!e.target.closest('.js-mgr-name')) return;
+      if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); }
+      else if (e.key === 'Escape') { e.target.value = ''; e.target.blur(); }
     });
 
     /* 拖动三横条调整模块顺序 */
