@@ -2857,10 +2857,8 @@
   function isDefaultIntroForUrl(text) {
     if (!text) return true;
     text = String(text).replace(/^\s+|\s+$/g, '');
-    if (text === DEFAULT_INTRO) return true;
-    /* 兼容历史版本的默认说明（个别字词/标点略有差异） */
-    if (text.indexOf('以下是你需要秘密完成的任务') === 0 && text.indexOf('每完成一项') !== -1 && text.indexOf('举报') !== -1) return true;
-    return false;
+    /* 只把完全一致的默认文案压缩成引用；任何改动都必须写入链接，否则玩家卡片仍会显示旧默认说明 */
+    return text === DEFAULT_INTRO;
   }
   function cardBaseUrl() {
     try { return new URL('c.html', location.href).href; } catch (e) { return 'c.html'; }
@@ -3001,7 +2999,7 @@
       + '    <div class="sm-sec-title">③ 卡片顶部说明</div>'
       + '    <label class="sm-intro-label">每张卧底卡片都会显示这段说明，可修改</label>'
       + '    <textarea class="sm-desc js-sm-intro" rows="2" placeholder="卡片顶部说明（支持 *重点*、==底色== 等高亮）">' + esc(missionState.intro || DEFAULT_INTRO) + '</textarea>'
-      + '    <p class="sm-empty" style="text-align:left;padding:6px 0 0;">角色卡片链接请在左侧「角色卡片」按钮一键复制。</p>'
+      + '    <p class="sm-empty" style="text-align:left;padding:6px 0 0;">修改会在点击「完成」时保存；<b>已发出的旧卡片链接是生成时的快照，不会自动更新</b>，改完请点左侧「角色卡片」重新复制链接发给对应玩家。</p>'
       + '  </div>'
       + '</div>'
       + '<div class="party-modal-actions"><button type="button" class="btn js-sm-done">完成</button></div>'
