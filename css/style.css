@@ -6582,3 +6582,9 @@ input.module-mgr-name:hover { border-color: var(--line-soft); background: var(--
 input.module-mgr-name:focus { outline: none; border-color: var(--primary); background: var(--surface); box-shadow: 0 0 0 2px var(--primary-soft); }
 .module-mgr-clone-tag { font-size: 11px; font-weight: 800; color: var(--muted); white-space: nowrap; }
 .module-mgr-dup, .module-mgr-rm, .module-mgr-toggle { padding: 5px 9px; min-width: 32px; font-size: 14px; }
+
+/* 人物 QUIZ · 开始前蒙版 */
+.celeb-precover { cursor: pointer; transition: filter .15s ease, transform .15s ease; }
+.celeb-precover:hover { filter: brightness(1.03); }
+.celeb-precover:active { transform: scale(.995); }
+.celeb-precover:focus-visible { outline: 3px solid var(--primary); outline-offset: 3px; }

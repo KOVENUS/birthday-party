@@ -144,6 +144,19 @@
     }
     if (cIdx >= act.length) cIdx = 0;
     if (cIdx < 0) cIdx = act.length - 1;
+    if (cCovered) {
+      cEls.frame.innerHTML = '<div class="celeb-cover celeb-precover" role="button" tabindex="0" aria-label="点击蒙版开始答题">'
+        + '<span class="celeb-cover-ico">🙈</span>'
+        + '<b>点击开始</b>'
+        + '<span>题目已盖上蒙版 · 点击揭开本题</span>'
+        + '</div>';
+      if (cEls.answer) { cEls.answer.hidden = true; cEls.answer.textContent = ''; }
+      if (cEls.reveal) { cEls.reveal.disabled = true; cEls.reveal.textContent = '揭晓名字'; }
+      if (cTimerEls.start) cTimerEls.start.disabled = true;
+      if (cTimerEls.pause) cTimerEls.pause.disabled = true;
+      cRevealed = false;
+      return;
+    }
     var it = act[cIdx];
     var frameHtml;
     if (it.img) {
@@ -167,6 +180,17 @@
       cEls.reveal.textContent = '揭晓名字';
     }
     if (cEls.reveal) cEls.reveal.disabled = false;
+    if (cTimerEls.start) cTimerEls.start.disabled = false;
+  }
+
+  function celebStart() {
+    if (!cCovered) return;
+    cRevealed = false;
+    cTimeUp = false;
+    cTimerReset();
+    cCovered = false;
+    playSfx('reveal');
+    celebRender();
   }
 
   function celebGo(d) {
@@ -193,7 +217,7 @@
     celebRender();
   }
   function celebReveal() {
-    if (!activeCeleb().length) return;
+    if (!activeCeleb().length || cCovered) return;
     cRevealed = !cRevealed;
     if (cRevealed) { cTimerStop(); cTimeUp = false; }
     playSfx(cRevealed ? 'reveal' : 'switch');
@@ -203,6 +227,7 @@
   /* ---------- 猜人计时（类似画图速记：可设限时秒数，开始/暂停/重置 + 倒计时条） ---------- */
   var cTimer = { total: 3, left: 3, running: false, handle: null, endAt: 0 };
   var cTimeUp = false;
+  var cCovered = true; /* 未开始游戏前盖住题目 */
   var cTimerEls = {};
   function cTimerStop() {
     if (cTimer.handle) { clearInterval(cTimer.handle); cTimer.handle = null; }
@@ -222,6 +247,7 @@
     return sec;
   }
   function cTimerStart() {
+    if (cCovered) return;
     var sec = cTimerReadLimit();
     if (sec !== cTimer.total) { cTimerStop(); cTimer.total = sec; cTimer.left = sec; }
     if (cTimer.left <= 0) cTimer.left = cTimer.total;
@@ -430,6 +456,13 @@
   var CelebrityGame = {
     init: function () {
       cEls.frame = document.getElementById('celeb-frame');
+    if (cEls.frame) {
+      cEls.frame.addEventListener('click', function () { if (cCovered) { playSfx('switch'); celebStart(); } });
+      cEls.frame.addEventListener('keydown', function (e) {
+        if (!cCovered) return;
+        if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); playSfx('switch'); celebStart(); }
+      });
+    }
       cEls.counter = document.getElementById('celeb-counter');
       cEls.answer = document.getElementById('celeb-answer');
       cEls.reveal = document.getElementById('celeb-reveal');
