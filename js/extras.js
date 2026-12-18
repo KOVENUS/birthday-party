@@ -2375,16 +2375,24 @@
         + '<div class="rw-role-card-text">' + esc(role.text || '') + '</div>'
         + badge
         + (badge ? '<div class="rw-role-card-hint">请悄悄收好你的身份，别被发现</div>' : '')
-        + '<div class="rw-role-card-actions"><button type="button" class="btn btn--ghost btn--sm js-rw-copy">📋 复制卡片</button></div>'
+        + '<div class="rw-role-card-actions"><button type="button" class="btn btn--ghost btn--sm js-rw-copy" title="复制该玩家的角色卡片链接">🔗 复制卡片链接</button></div>'
         + '</div>';
       var copyBtn = resultEl.querySelector('.js-rw-copy');
       if (copyBtn) copyBtn.addEventListener('click', function () {
-        var text = '【角色卡片】' + player.name + '\n角色 ' + (role.code || role.id) + '\n' + (role.text || '')
-          + (under === 'royal' ? '\n隐藏身份：👑 皇族' : (under === 'love' ? '\n隐藏身份：💗 恋爱咖' : ''));
-        copyText(text);
+        var link = buildRoleCardUrl(player, role);
+        if (under) {
+          var spyArr = drawnSpyList();
+          for (var si = 0; si < spyArr.length; si++) {
+            if (spyArr[si] && spyArr[si].id === player.id && si < 3) {
+              link = buildSpyCardUrl(si, role);
+              break;
+            }
+          }
+        }
+        var ok = copyText(link);
         playSfx('switch');
-        copyBtn.textContent = '✅ 已复制';
-        setTimeout(function () { if (copyBtn) copyBtn.textContent = '📋 复制卡片'; }, 1400);
+        copyBtn.textContent = ok ? '✅ 已复制链接' : '复制失败';
+        setTimeout(function () { if (copyBtn) copyBtn.textContent = '🔗 复制卡片链接'; }, 1400);
       });
     }
 
