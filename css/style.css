@@ -6530,3 +6530,23 @@ html[data-theme="bakery"] .ft-spark { color: #E9A65E; }
 .ft-no-title .card-head .head-tip { display: none; }
 .ft-cfg-check { display: flex; align-items: center; gap: 8px; margin-top: 14px; font-size: 13px; font-weight: 800; color: var(--ink); cursor: pointer; }
 .ft-cfg-check input { width: 16px; height: 16px; accent-color: var(--primary); cursor: pointer; }
+
+/* 模块管理：模块多时弹窗内部滚动，不再撑出屏幕 */
+.module-mgr-box {
+  width: min(440px, 100%);
+  max-height: min(86vh, 780px);
+  display: flex;
+  flex-direction: column;
+}
+.module-mgr-box .party-modal-head,
+.module-mgr-box .party-modal-actions { flex: 0 0 auto; }
+.module-mgr-box .party-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding-right: 4px;
+}
+.module-mgr-box .party-modal-body::-webkit-scrollbar { width: 8px; }
+.module-mgr-box .party-modal-body::-webkit-scrollbar-thumb { background: var(--line-soft); border-radius: 999px; }
+.module-mgr-box .party-modal-body::-webkit-scrollbar-thumb:hover { background: var(--muted); }

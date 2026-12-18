@@ -13,22 +13,33 @@
   function initSort() {
     var sections = Array.prototype.slice.call(main.querySelectorAll('section.sortable'));
 
-    /* 恢复上次保存的顺序；若与当前模块集合不一致（新增/删除了模块），则回退到默认顺序 */
+    /* 恢复上次保存的顺序；新增/删除模块时保留已有模块顺序，新增模块按默认位置插入 */
     try {
       var saved = JSON.parse(localStorage.getItem(ORDER_KEY) || 'null');
-      var orderVer = localStorage.getItem(DEFAULT_ORDER_VER_KEY);
       var currentKeys = sections.map(function (s) { return s.dataset.key; });
-      if (saved && saved.length) {
-        var sameSet = saved.length === currentKeys.length && currentKeys.every(function (k) { return saved.indexOf(k) !== -1; });
-        if (orderVer !== CURRENT_ORDER_VER || !sameSet) {
-          localStorage.removeItem(ORDER_KEY);
-          localStorage.setItem(DEFAULT_ORDER_VER_KEY, CURRENT_ORDER_VER);
-        } else {
-          saved.forEach(function (key) {
-            var sec = main.querySelector('section[data-key="' + key + '"]');
-            if (sec) main.appendChild(sec);
-          });
-        }
+      if (Array.isArray(saved) && saved.length) {
+        var seen = {};
+        var ordered = [];
+        saved.forEach(function (k) {
+          if (currentKeys.indexOf(k) !== -1 && !seen[k]) { seen[k] = true; ordered.push(k); }
+        });
+        currentKeys.forEach(function (k, idx) {
+          if (seen[k]) return;
+          var insertAfter = null, insertBefore = null;
+          for (var j = idx - 1; j >= 0; j--) if (seen[currentKeys[j]]) { insertAfter = currentKeys[j]; break; }
+          if (insertAfter) ordered.splice(ordered.indexOf(insertAfter) + 1, 0, k);
+          else {
+            for (var j2 = idx + 1; j2 < currentKeys.length; j2++) if (seen[currentKeys[j2]]) { insertBefore = currentKeys[j2]; break; }
+            if (insertBefore) ordered.splice(ordered.indexOf(insertBefore), 0, k);
+            else ordered.push(k);
+          }
+          seen[k] = true;
+        });
+        ordered.forEach(function (key) {
+          var sec = main.querySelector('section[data-key="' + key + '"]');
+          if (sec) main.appendChild(sec);
+        });
+        saveOrder();
       } else {
         localStorage.setItem(DEFAULT_ORDER_VER_KEY, CURRENT_ORDER_VER);
       }
@@ -187,7 +198,12 @@
       main.querySelectorAll('section.sortable'),
       function (s) { return s.dataset.key; }
     );
-    try { localStorage.setItem(ORDER_KEY, JSON.stringify(order)); } catch (e) { /* 忽略 */ }
+    try {
+      localStorage.setItem(ORDER_KEY, JSON.stringify(order));
+      localStorage.setItem(DEFAULT_ORDER_VER_KEY, CURRENT_ORDER_VER);
+    } catch (e) { /* 忽略 */ }
+    /* 导航胶囊顺序跟随卡片顺序（含拖拽后的即时同步） */
+    if (window.ModuleInstances && ModuleInstances.syncNav) ModuleInstances.syncNav();
   }
 
   /* ---------- 全屏彩色纸屑礼花（颜色随当前主题调色板变化） ---------- */
