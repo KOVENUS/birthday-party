@@ -149,14 +149,21 @@
     TYPE_SPEED = readSpeed();
     if (els.speedSel) {
       els.speedSel.value = String(TYPE_SPEED);
-      els.speedSel.addEventListener('change', function () {
+      var onSpeedChange = function () {
         var v = parseInt(els.speedSel.value, 10);
         if (SPEED_VALUES.indexOf(v) === -1) v = 50;
+        if (v === TYPE_SPEED) return; /* 原生 select 的 input + change 会连续触发，忽略重复 */
         TYPE_SPEED = v;
         saveSpeed(v);
         playSfx('switch');
-        if (started && !paused && typed < currentFull.length) startTyping();
-      });
+        if (started && !paused) {
+          /* 已经完整显示时改速度：重播当前题，方便现场直观看到新速度；显示中则仅按新节奏继续 */
+          if (typed >= currentFull.length) { typed = 0; paintTyped(); }
+          if (typed < currentFull.length) startTyping();
+        }
+      };
+      els.speedSel.addEventListener('input', onSpeedChange);
+      els.speedSel.addEventListener('change', onSpeedChange);
     }
 
     document.getElementById('quiz-prev').addEventListener('click', function () { go(-1); });
