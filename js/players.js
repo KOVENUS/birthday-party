@@ -4,7 +4,7 @@
    ============================================================ */
 (function () {
   var STORAGE_KEY = 'ldlnd-party-v1';
-  var EMOJIS = ['🐶', '🐱', '🦊', '🐼', '🐰', '🦁', '🐯', '🐸', '🐨', '🐷', '🐵', '🦄', '🐻', '🦉', '🐤', '🐙', '🐹', '🦖'];
+  var EMOJIS = ['🐶', '🐱', '🦊', '🐼', '🐰', '🦁', '🐯', '🐸', '🐨', '🐷', '🐵', '🦄', '🐻', '🦉', '🐤', '🐙', '🐹', '🦖', '🐮', '🐔', '🐧', '🐦', '🐺', '🐗', '🐴', '🐝', '🐞', '🐢', '🐍', '🦋', '🐳', '🐬', '🦈', '🐊', '🦒', '🐘', '🦔', '🦥', '🦦', '🐿', '🐲', '🐡'];
   var AVATAR_BGS = ['#FFE3ED', '#EDE8FF', '#DFF7F4', '#FFF6DC', '#E8F4FF', '#FFE9DC'];
 
   var state = load();
@@ -102,6 +102,15 @@
     }
     return null;
   }
+  function findPending(pid) {
+    var arr = state.pending || [];
+    for (var i = 0; i < arr.length; i++) if (arr[i].id === pid) return arr[i];
+    return null;
+  }
+  function avatarTarget(target) {
+    if (!target) return null;
+    return target.kind === 'pending' ? findPending(target.pid) : findPlayer(target.ti, target.pid);
+  }
 
   function totalCount() {
     return state.teams[0].players.length + state.teams[1].players.length;
@@ -178,14 +187,14 @@
       var bg = p.avatar ? '#fff' : (p.bg || '#FFE3ED');
       var inner = p.avatar ? '<img src="' + esc(p.avatar) + '" alt="">' : (p.emoji || '🙂');
       return '<div class="pending-chip" data-pid="' + p.id + '">'
-        + '<span class="pc-emoji" style="background:' + bg + '">' + inner + '</span>'
+        + '<span class="pc-emoji" style="background:' + bg + '" title="点击选择头像">' + inner + '</span>'
         + '<span class="pc-name" title="点击改名">' + esc(p.name) + '</span>'
         + '<button class="pc-assign js-pc-a" title="分到 A 队">→A</button>'
         + '<button class="pc-assign js-pc-b" title="分到 B 队">→B</button>'
         + '<button class="pc-del js-pc-del" title="删除">✕</button>'
         + '</div>';
     }).join('');
-    wrap.innerHTML = '<div class="pending-head"><span class="pending-title">待分队玩家</span><span class="pending-count">' + list.length + ' 人</span><span class="pending-tip">点名字改名 · 点 →A / →B 分到队伍</span></div>'
+    wrap.innerHTML = '<div class="pending-head"><span class="pending-title">待分队玩家</span><span class="pending-count">' + list.length + ' 人</span><span class="pending-tip">点头像换头像 · 点名字改名 · 点 →A / →B 分到队伍</span></div>'
       + '<div class="pending-chips">' + chips + '</div>'
       + addRow;
   }
@@ -548,7 +557,77 @@
     img.src = url;
   }
 
-  function pickAvatar(ti, pid) {
+  /* ---------- 头像选择弹窗：可选动物头像 + 上传照片 ---------- */
+  var avatarPickerOverlay = null;
+  function closeAvatarPicker() {
+    var ov = avatarPickerOverlay;
+    if (!ov) return;
+    avatarPickerOverlay = null;
+    ov.classList.remove('is-open');
+    setTimeout(function () { if (ov.parentNode) ov.remove(); }, 180);
+  }
+  function openAvatarPicker(target) {
+    var p = avatarTarget(target);
+    if (!p) return;
+    if (avatarPickerOverlay) { avatarPickerOverlay.remove(); avatarPickerOverlay = null; }
+    var ov = document.createElement('div');
+    ov.className = 'party-modal-overlay';
+    ov.hidden = true;
+    ov.setAttribute('role', 'dialog');
+    ov.setAttribute('aria-modal', 'true');
+    var opts = EMOJIS.map(function (em, i) {
+      var bg = AVATAR_BGS[i % AVATAR_BGS.length];
+      var on = !p.avatar && p.emoji === em;
+      return '<button type="button" class="av-pick-opt' + (on ? ' is-on' : '') + '" data-emoji="' + em + '" data-bg="' + bg + '" title="选择 ' + em + '">'
+        + '<span class="av-pick-emoji" style="background:' + bg + '">' + em + '</span>'
+        + '</button>';
+    }).join('');
+    ov.innerHTML =
+      '<div class="party-modal-box avatar-pick-box">'
+      + '<span class="party-modal-washi" aria-hidden="true"></span>'
+      + '<div class="party-modal-head">'
+      + '<span class="party-modal-ico" data-theme-icon="players" aria-hidden="true"></span>'
+      + '<h3 class="party-modal-title">选择头像 · ' + esc(p.name) + '</h3>'
+      + '<button type="button" class="party-modal-close js-av-close" aria-label="关闭">✕</button>'
+      + '</div>'
+      + '<div class="party-modal-body">'
+      + '<p class="av-pick-tip">点击任意动物头像即可替换；也可以上传自己的照片（上传后会替换当前动物头像）。</p>'
+      + '<div class="av-pick-grid">' + opts + '</div>'
+      + '</div>'
+      + '<div class="party-modal-actions">'
+      + '<button type="button" class="btn btn--ghost js-avatar-upload">📷 上传照片</button>'
+      + '<button type="button" class="btn js-av-close">取消</button>'
+      + '</div>'
+      + '</div>';
+    document.body.appendChild(ov);
+    avatarPickerOverlay = ov;
+    if (window.PartyUI && PartyUI.refreshIcons) PartyUI.refreshIcons();
+
+    ov.querySelectorAll('.av-pick-opt').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var q = avatarTarget(target);
+        if (!q) return;
+        q.emoji = btn.getAttribute('data-emoji') || q.emoji;
+        q.bg = btn.getAttribute('data-bg') || q.bg;
+        q.avatar = '';
+        playSfx('switch');
+        render();
+        closeAvatarPicker();
+      });
+    });
+    ov.addEventListener('click', function (e) {
+      if (e.target === ov || e.target.closest('.js-av-close')) { closeAvatarPicker(); return; }
+      if (e.target.closest('.js-avatar-upload')) {
+        closeAvatarPicker();
+        pickAvatarFor(target);
+      }
+    });
+    ov.hidden = false;
+    void ov.offsetWidth;
+    ov.classList.add('is-open');
+  }
+
+  function pickAvatarFor(target) {
     if (!fileInput) {
       fileInput = document.createElement('input');
       fileInput.type = 'file';
@@ -564,8 +643,8 @@
           showAlert('图片读取失败，请换一张常见格式的图片试试。', { title: '头像上传失败', icon: 'players' });
           return;
         }
-        var p = findPlayer(ti, pid);
-        if (p) { p.avatar = dataUrl; render(); }
+        var q = avatarTarget(target);
+        if (q) { q.avatar = dataUrl; render(); }
       });
       fileInput.value = '';
     };
@@ -654,7 +733,8 @@
         playSfx('switch');
         render();
       } else if (e.target.closest('.js-avatar')) {
-        pickAvatar(ti, pid);
+        playSfx('switch');
+        openAvatarPicker({ kind: 'team', ti: ti, pid: pid });
       } else if (e.target.closest('.p-name')) {
         showPrompt('请输入新的玩家昵称（最多 10 字）：', p.name, {
           title: '修改玩家昵称',
@@ -708,6 +788,7 @@
         }
         if (!chip) return;
         var pid = chip.dataset.pid;
+        if (e.target.closest('.pc-emoji')) { playSfx('switch'); openAvatarPicker({ kind: 'pending', pid: pid }); return; }
         if (e.target.closest('.js-pc-a')) { assignPending(pid, 0); playSfx('plus'); render(); return; }
         if (e.target.closest('.js-pc-b')) { assignPending(pid, 1); playSfx('plus'); render(); return; }
         if (e.target.closest('.js-pc-del')) {
