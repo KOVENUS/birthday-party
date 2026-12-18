@@ -3,7 +3,7 @@
    - 只给人物图片，不给文字线索；答案在「揭晓名字」时显示
    - 题库：华语港台/内地实力派、年轻艺人、外国明星、日韩艺人、动漫卡通
    - 图片来自 Wikimedia Commons / 百度图片 / Fandom / AniList（仅用于本次内部派对游戏）
-   - 42 张独立 WebP（最长边 ≤900，等比不裁剪），页面后台预加载全部图片，切换瞬时
+   - 45 张独立 WebP（最长边 ≤900，等比不裁剪），页面后台预加载全部图片，切换瞬时
    ============================================================ */
 window.CELEB_SEED = [
   { answer: '吴孟达', img: 'assets/celeb/c01.webp' },
@@ -47,5 +47,8 @@ window.CELEB_SEED = [
   { answer: '风间澈', img: 'assets/celeb/c39.webp' },
   { answer: '樱田妮妮', img: 'assets/celeb/c40.webp' },
   { answer: '小美人鱼爱丽儿', img: 'assets/celeb/c41.webp' },
-  { answer: '田柾国', img: 'assets/celeb/c42.webp' }
+  { answer: '田柾国', img: 'assets/celeb/c42.webp' },
+  { answer: '波吉（国王排名）', img: 'assets/celeb/c43.webp' },
+  { answer: '草莓熊', img: 'assets/celeb/c44.webp' },
+  { answer: '灵犀（甄嬛传）', img: 'assets/celeb/c45.webp' }
 ];
