@@ -2810,7 +2810,7 @@
       var rect = rowEl ? rowEl.getBoundingClientRect() : { left: window.innerWidth / 2, top: 120, width: 0 };
       m.spies.forEach(function (slot, k) {
         var pid = slotPlayerId(slot);
-        if (!pid) { showAlert('卧底' + ['A', 'B', 'C'][slot] + ' 还没抽出（未抽取）。请先在「抽卧底」转盘抽出对应卧底后再加分。', { title: '卧底未抽取', icon: 'players' }); return; }
+        if (!pid) { showAlert('卧底' + ['A', 'B', 'C'][slot] + ' 还没抽出（未抽取）。请先在「抽角色」转盘让对应卧底角色被抽出后再加分。', { title: '卧底未抽取', icon: 'players' }); return; }
         if (window.Players && Players.addScore) Players.addScore(pid, pts);
         playSfx('plus');
         spawnMissionFloat(rect.left + 40 + k * 46, rect.top + 8, '+' + pts);
