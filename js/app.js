@@ -224,6 +224,7 @@
     if (window.PartyUI && PartyUI.init) PartyUI.init();
     Players.init();
     LogoGame.init();
+    if (window.FlowTitle && FlowTitle.init) FlowTitle.init();
     QuizGame.init();
     PuzzleGame.init();
     SpeedDrawGame.init();

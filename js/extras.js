@@ -491,6 +491,7 @@
     siteSub: 'HAPPY BIRTHDAY · 团建派对游戏秀',
     modules: {
       logo: '真假Logo',
+      flowtitle: '当前流程',
       quiz: '知识问答',
       celeb: '人物 QUIZ',
       speeddraw: '画图速记',
@@ -500,7 +501,7 @@
       leaderboard: '排行榜'
     }
   };
-  var MODULE_ORDER_FOR_TITLES = ['logo', 'quiz', 'celeb', 'speeddraw', 'korean', 'puzzle', 'players', 'leaderboard'];
+  var MODULE_ORDER_FOR_TITLES = ['logo', 'flowtitle', 'quiz', 'celeb', 'speeddraw', 'korean', 'puzzle', 'players', 'leaderboard'];
 
   var spyState = loadSpy();
   var customTitles = loadTitles();

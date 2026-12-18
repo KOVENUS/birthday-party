@@ -14,11 +14,12 @@
   var HIDDEN_KEY = 'bday_ui_hidden';
 
   var VALID_THEMES = ['pop', 'neon', 'bakery'];
-  var MODULE_KEYS = ['logo', 'quiz', 'celeb', 'speeddraw', 'korean', 'puzzle', 'minigame', 'players', 'leaderboard'];
+  var MODULE_KEYS = ['logo', 'flowtitle', 'quiz', 'celeb', 'speeddraw', 'korean', 'puzzle', 'minigame', 'players', 'leaderboard'];
 
   /* 模块在「模块管理」里的中文名 */
   var MODULE_LABELS = {
     logo: '真假Logo',
+    flowtitle: '当前流程',
     quiz: '知识问答',
     celeb: '人物 QUIZ',
     speeddraw: '画图速记',
@@ -31,8 +32,8 @@
 
   /* ---------- 模块多副本（同一游戏在瀑布流里出现多次，各自独立状态） ---------- */
   var INSTANCE_KEY = 'bday_instances_v1';
-  var REPEATABLE = { logo: true, quiz: true, speeddraw: true, korean: true, celeb: true, minigame: true };
-  var FACTORY_GLOBAL = { logo: 'LogoGame', quiz: 'QuizGame', speeddraw: 'SpeedDrawGame', korean: 'KoreanGame', celeb: 'CelebrityGame', minigame: 'MiniGame' };
+  var REPEATABLE = { logo: true, flowtitle: true, quiz: true, speeddraw: true, korean: true, celeb: true, minigame: true };
+  var FACTORY_GLOBAL = { logo: 'LogoGame', flowtitle: 'FlowTitle', quiz: 'QuizGame', speeddraw: 'SpeedDrawGame', korean: 'KoreanGame', celeb: 'CelebrityGame', minigame: 'MiniGame' };
   var pristineSections = {};
   var instanceList = [];
 

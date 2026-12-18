@@ -6403,3 +6403,51 @@ html[data-theme="bakery"] .rr-ban-chip.is-on { background: #FDE7EC; color: #B544
 }
 .av-pick-opt.is-on .av-pick-emoji { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }
 html[data-theme="pop"] .av-pick-opt.is-on .av-pick-emoji { border: 2px solid #231942; box-shadow: 2px 2px 0 #231942; }
+
+/* ============================================================
+   当前流程 · 大标题卡片
+   ============================================================ */
+.ft-stage {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  min-height: 210px;
+  padding: 30px 22px;
+  border-radius: 16px;
+  border: 1.5px dashed var(--line-soft);
+  background:
+    radial-gradient(72% 95% at 50% 50%, var(--accent-soft), transparent 72%),
+    var(--surface-sub, rgba(255, 255, 255, 0.35));
+  text-align: center;
+  overflow: hidden;
+}
+.ft-stage::before {
+  content: ""; position: absolute; left: 10px; right: 10px; top: 10px; bottom: 10px;
+  border: 1px solid var(--line-soft); border-radius: 11px; opacity: 0.55; pointer-events: none;
+}
+.ft-text {
+  position: relative; z-index: 1;
+  max-width: 100%;
+  font-family: var(--font-display);
+  font-size: clamp(32px, 5.4vw, 62px);
+  font-weight: 900;
+  line-height: 1.25;
+  letter-spacing: 2px;
+  color: var(--ink);
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-align: center;
+}
+html[data-theme="pop"] .ft-text { text-shadow: 3px 3px 0 rgba(255, 209, 59, 0.55); }
+html[data-theme="neon"] .ft-text { color: #FFF4D6; text-shadow: 0 0 18px rgba(255, 209, 102, 0.45); }
+html[data-theme="bakery"] .ft-text { color: #6B4226; }
+.ft-cfg-box { width: min(520px, 96vw); }
+.ft-cfg-label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 900; color: var(--ink); }
+.ft-cfg-textarea {
+  display: block; width: 100%; min-height: 96px; padding: 10px 12px;
+  border: 1.5px solid var(--line-soft); border-radius: 12px;
+  background: var(--surface); color: var(--ink);
+  font-family: inherit; font-size: 15px; font-weight: 800; line-height: 1.6;
+  resize: vertical; box-sizing: border-box;
+}
+.ft-cfg-textarea:focus { outline: none; border-color: var(--primary); }
+.ft-cfg-hint { margin: 8px 0 0; font-size: 12px; line-height: 1.6; color: var(--muted); font-weight: 700; }
