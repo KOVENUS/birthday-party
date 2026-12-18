@@ -749,7 +749,7 @@
       var s = parseInt(r.show, 10); if (isNaN(s) || s < 1) s = 1;
       if (s > w) s = w;
       r.win = w; r.show = s;
-      if (r.type !== 'royal' && r.type !== 'love') r.type = 'love';
+      if (r.type !== 'royal' && r.type !== 'love' && r.type !== 'sea') r.type = 'love';
     });
     var total = 0;
     rules.rounds.forEach(function (r) { total += r.win; });
@@ -991,7 +991,7 @@
     var roundsHtml = rounds.map(function (r, i) {
       var sel = r.type === 'royal' ? 'royal' : 'love';
       return '<div class="wr-round" data-i="' + i + '">'
-        + '<span class="wr-round-no">第 ' + (i + 1) + ' 轮</span>'
+        + '<span class="wr-round-no">第 ' + (i + 1) + ' 个卧底</span>'
         + '<label class="wr-round-field">中奖<input type="number" class="js-wr-win num-input" min="1" max="' + totalPlayers + '" step="1" value="' + r.win + '"></label>'
         + '<label class="wr-round-field">展示<input type="number" class="js-wr-show num-input" min="1" max="' + totalPlayers + '" step="1" value="' + r.show + '"></label>'
         + '<label class="wr-round-field">类型<select class="js-wr-type num-input">'
@@ -1124,7 +1124,7 @@
       if (isNaN(c) || c < 1) c = 1;
       if (c > 20) c = 20;
       r.count = c;
-      if (r.type !== 'royal' && r.type !== 'love') r.type = 'love';
+      if (r.type !== 'royal' && r.type !== 'love' && r.type !== 'sea') r.type = 'love';
       r.roles = Array.isArray(r.roles) ? r.roles.map(String) : [];
     }
     return rules;
@@ -1195,7 +1195,7 @@
     var rules = loadRoleRules();
     var map = {};
     rules.rounds.forEach(function (r) {
-      r.roles.forEach(function (id) { if (!map[id]) map[id] = (r.type === 'royal') ? 'royal' : 'love'; });
+      r.roles.forEach(function (id) { if (!map[id]) map[id] = (r.type === 'royal') ? 'royal' : (r.type === 'sea' ? 'sea' : 'love'); });
     });
     return map;
   }
@@ -1253,47 +1253,49 @@
         var on = picked.indexOf(c.id) !== -1;
         var other = on ? 0 : usedInOtherRound(c.id, i);
         return '<button type="button" class="rr-role-chip' + (on ? ' is-on' : '') + (other ? ' is-used' : '') + '" data-role="' + esc(c.id) + '" title="'
-          + (other ? ('该角色已配置在第 ' + other + ' 轮') : ('选择角色 ' + esc(c.code || c.id))) + '">' + esc(c.code || c.id) + '</button>';
+          + (other ? ('该角色已配置在第 ' + other + ' 个卧底') : ('选择角色 ' + esc(c.code || c.id))) + '">' + esc(c.code || c.id) + '</button>';
       }).join('');
       var miss = Math.max(0, r.count - picked.length);
       return '<div class="rr-round" data-i="' + i + '">'
         + '<div class="rr-round-head">'
-        + '  <span class="wr-round-no">第 ' + (i + 1) + ' 轮</span>'
+        + '  <span class="wr-round-no">第 ' + (i + 1) + ' 个卧底</span>'
         + '  <label class="wr-round-field">卧底数量<input type="number" class="js-rr-count num-input" min="1" max="' + cards.length + '" step="1" value="' + r.count + '"></label>'
         + '  <label class="wr-round-field">卧底类型<select class="js-rr-type num-input">'
         + '    <option value="love"' + (r.type === 'love' ? ' selected' : '') + '>💗 恋爱咖</option>'
         + '    <option value="royal"' + (r.type === 'royal' ? ' selected' : '') + '>👑 皇族</option>'
+        + '    <option value="sea"' + (r.type === 'sea' ? ' selected' : '') + '>🌊 海王</option>'
         + '  </select></label>'
         + '  <span class="rr-picked">已选 ' + picked.length + ' / ' + r.count + '</span>'
-        + '  <button type="button" class="mini-btn js-rr-del" title="删除这一轮">✕</button>'
+        + '  <button type="button" class="mini-btn js-rr-del" title="删除这个卧底">✕</button>'
         + '</div>'
         + '<div class="rr-roles">' + chips + '</div>'
         + (miss ? '<div class="rr-warn">还需要勾选 ' + miss + ' 个卧底角色</div>' : '')
         + '</div>';
     }).join('');
 
-    var loveRoles = [], royalRoles = [];
+    var loveRoles = [], royalRoles = [], seaRoles = [];
     cards.forEach(function (c) {
       if (map[c.id] === 'love') loveRoles.push(c.code || c.id);
       else if (map[c.id] === 'royal') royalRoles.push(c.code || c.id);
+      else if (map[c.id] === 'sea') seaRoles.push(c.code || c.id);
     });
     var drawnValid = flat.filter(function (p) { return draws.assignments[p.id]; });
     var drawnHtml = drawnValid.map(function (p) {
       var a = draws.assignments[p.id];
       var role = cardById[a.roleId];
-      var badge = !role ? '（角色已删除）' : (map[role.id] === 'royal' ? ' 👑 皇族' : (map[role.id] === 'love' ? ' 💗 恋爱咖' : ''));
+      var badge = !role ? '（角色已删除）' : (map[role.id] === 'royal' ? ' 👑 皇族' : (map[role.id] === 'sea' ? ' 🌊 海王' : (map[role.id] === 'love' ? ' 💗 恋爱咖' : '')));
       return '<span class="wr-drawn-item">' + esc(p.name) + ' → ' + (role ? esc(role.code || role.id) : '?') + badge + '</span>';
     }).join('');
     var targetDraws = Math.min(cards.length, flat.length || cards.length);
 
     return ''
       + '<div class="wr-block rr-block">'
-      + '  <div class="wr-block-title">角色抽取 · 卧底设定 <span>（每轮配置：要抽出几个卧底、卧底类型（恋爱咖 / 皇族）、对应哪些卧底角色 A–J）</span></div>'
+      + '  <div class="wr-block-title">角色抽取 · 卧底设定 <span>（每个卧底配置：数量、类型（恋爱咖 / 皇族 / 海王）、对应哪些卧底角色 A–J）</span></div>'
       + '  <div class="rr-rounds">' + roundsHtml + '</div>'
-      + '  <button type="button" class="btn btn--ghost btn--sm js-rr-addround">＋ 添加一轮</button>'
+      + '  <button type="button" class="btn btn--ghost btn--sm js-rr-addround">＋ 添加一个卧底</button>'
       + '</div>'
       + '<div class="wr-block rr-block">'
-      + '  <div class="wr-block-title">禁抽名单 <span>（点击选中后，该玩家不会抽到卧底角色——恋爱咖、皇族都排除）</span></div>'
+      + '  <div class="wr-block-title">禁抽名单 <span>（点击选中后，该玩家不会抽到卧底角色——恋爱咖、皇族、海王都排除）</span></div>'
       + (flat.length
           ? '<div class="rr-ban-chips">' + flat.map(function (p) {
               var on = rules.noDraw.indexOf(p.id) !== -1;
@@ -1303,11 +1305,12 @@
       + '  <p class="rc-hint">已选 ' + flat.filter(function (p) { return rules.noDraw.indexOf(p.id) !== -1; }).length + ' 人；禁抽只排除卧底角色，普通角色仍可正常抽到。互斥关系不再使用。</p>'
       + '</div>'
       + '<div class="wr-block">'
-      + '  <div class="wr-block-title">卧底汇总 <span>（根据上面每轮所选角色自动汇总）</span></div>'
+      + '  <div class="wr-block-title">卧底汇总 <span>（根据上面所选角色自动汇总）</span></div>'
       + '  <div class="rr-summary">'
-      + '    <div class="rr-sum-item"><b>共 ' + rules.rounds.length + ' 轮</b> · 合计卧底 <b>' + (loveRoles.length + royalRoles.length) + '</b> 人</div>'
+      + '    <div class="rr-sum-item"><b>共 ' + rules.rounds.length + ' 个卧底</b> · 合计卧底 <b>' + (loveRoles.length + royalRoles.length + seaRoles.length) + '</b> 人</div>'
       + '    <div class="rr-sum-item">💗 恋爱咖角色：' + (loveRoles.length ? loveRoles.join('、') : '<span class="wr-empty">未配置</span>') + '</div>'
       + '    <div class="rr-sum-item">👑 皇族角色：' + (royalRoles.length ? royalRoles.join('、') : '<span class="wr-empty">未配置</span>') + '</div>'
+      + '    <div class="rr-sum-item">🌊 海王角色：' + (seaRoles.length ? seaRoles.join('、') : '<span class="wr-empty">未配置</span>') + '</div>'
       + '  </div>'
       + '</div>'
       + '<div class="wr-drawn">已抽角色：<b>' + drawnValid.length + ' / ' + targetDraws + '</b> 人'
@@ -1577,7 +1580,7 @@
           var rowT = e.target.closest('.rr-round'); if (!rowT) return;
           var rix = Number(rowT.getAttribute('data-i'));
           var rt = rules.rounds[rix]; if (!rt) return;
-          rt.type = e.target.value === 'royal' ? 'royal' : 'love';
+          rt.type = e.target.value === 'royal' ? 'royal' : (e.target.value === 'sea' ? 'sea' : 'love');
           saveRoleRules(rules); playSfx('switch'); refreshRoleRulesBody();
           return;
         }
@@ -1625,7 +1628,7 @@
             var dri = Number(delRound.closest('.rr-round').getAttribute('data-i'));
             rules.rounds.splice(dri, 1);
           } else {
-            flashTip('至少保留一轮');
+            flashTip('至少保留一个卧底');
           }
           saveRoleRules(rules); playSfx('switch'); refreshRoleRulesBody();
           return;
@@ -1644,8 +1647,8 @@
             for (var oi = 0; oi < rules.rounds.length; oi++) {
               if (oi !== ci && rules.rounds[oi].roles.indexOf(rid) !== -1) { other = oi + 1; break; }
             }
-            if (other) { flashTip('该角色已配置在第 ' + other + ' 轮'); return; }
-            if (rc.roles.length >= rc.count) { flashTip('本轮卧底数量为 ' + rc.count + '，请先调整数量再选择更多角色'); return; }
+            if (other) { flashTip('该角色已配置在第 ' + other + ' 个卧底'); return; }
+            if (rc.roles.length >= rc.count) { flashTip('当前卧底数量为 ' + rc.count + '，请先调整数量再选择更多角色'); return; }
             rc.roles.push(rid);
           }
           saveRoleRules(rules); playSfx('switch'); refreshRoleRulesBody();
@@ -1920,7 +1923,7 @@
         var lines = [];
         for (var s = 0; s < need; s++) {
           var nm = slotPlayerName(s);
-          lines.push('卧底' + ['A', 'B', 'C'][s] + (nm ? '（' + nm + '）' : '') + '：' + buildSpyCardUrl(s));
+          lines.push('卧底' + slotLetter(s) + (nm ? '（' + nm + '）' : '') + '：' + buildSpyCardUrl(s));
         }
         copyText(lines.join('\n'));
         playSfx('switch');
@@ -2449,6 +2452,7 @@
     function renderRoleCard(player, role, under) {
       var badge = '';
       if (under === 'royal') badge = '<div class="rw-card-secret rw-card-secret--royal">👑 你的隐藏身份：皇族</div>';
+      else if (under === 'sea') badge = '<div class="rw-card-secret rw-card-secret--sea">🌊 你的隐藏身份：海王</div>';
       else if (under === 'love') badge = '<div class="rw-card-secret rw-card-secret--love">💗 你的隐藏身份：恋爱咖</div>';
       resultEl.className = 'wheel-result is-win rw-role-result';
       resultEl.innerHTML = '<div class="rw-role-card">'
@@ -2770,18 +2774,57 @@
     var map = {};
     flat.forEach(function (p) { map[p.id] = p; });
     var draw = loadRoleDraw();
-    var out = [];
-    orderedUndercoverRoles().forEach(function (u) {
-      Object.keys(draw.assignments).forEach(function (pid) {
-        var a = draw.assignments[pid];
-        if (a && a.roleId === u.id && map[pid]) out.push(map[pid]);
-      });
+    var byRole = {};
+    Object.keys(draw.assignments).forEach(function (pid) {
+      var a = draw.assignments[pid];
+      if (a && a.roleId && map[pid] && !byRole[a.roleId]) byRole[a.roleId] = map[pid];
     });
-    return out;
+    /* 槽位按管理台配置的卧底角色顺序固定；未抽到的角色保留空位，避免已配置字母与任务错位 */
+    return orderedUndercoverRoles().map(function (u) { return byRole[u.id] || null; });
   }
   function slotPlayer(slot) { var arr = drawnSpyList(); return arr[slot] || null; }
   function slotPlayerName(slot) { var p = slotPlayer(slot); return p ? p.name : ''; }
   function slotPlayerId(slot) { var p = slotPlayer(slot); return p ? p.id : ''; }
+  /* 任务配置里「第几个卧底」对应的角色字母（来自管理台配置的角色代号；固定槽位 A/B/C 仅作内部占位符） */
+  function missionSlotMeta() {
+    var ordered = orderedUndercoverRoles();
+    var cards = loadRoleCards();
+    var byId = {};
+    cards.forEach(function (c) { byId[c.id] = c; });
+    var bases = ['A', 'B', 'C'];
+    var out = [];
+    for (var i = 0; i < 3; i++) {
+      var u = ordered[i];
+      var c = u ? byId[u.id] : null;
+      var letter = c ? String(c.code || c.id || bases[i]).replace(/^\s+|\s+$/g, '') : bases[i];
+      out.push({ slot: i, base: bases[i], letter: letter, type: u ? u.type : '', roleId: u ? u.id : '' });
+    }
+    return out;
+  }
+  function slotLetter(slot) {
+    var meta = missionSlotMeta();
+    return (meta[slot] && meta[slot].letter) || ['A', 'B', 'C'][slot] || '';
+  }
+  /* 任务文案中的字母：内部始终存 A/B/C（卡片按槽位替换成玩家名）；配置台按管理台角色字母显示 */
+  function decodeMissionPlaceholders(text) {
+    var meta = missionSlotMeta();
+    var byCode = {};
+    meta.forEach(function (m) { if (m.letter) byCode[m.letter] = m.base; });
+    return String(text == null ? '' : text).replace(/\*\s*卧底\s*([^*]+?)\s*\*/g, function (m, inner) {
+      var raw = String(inner).replace(/^\s+|\s+$/g, '');
+      if (byCode[raw]) return '*卧底' + byCode[raw] + '*';
+      if (raw === 'A' || raw === 'B' || raw === 'C') return '*卧底' + raw + '*';
+      return m;
+    });
+  }
+  function encodeMissionPlaceholders(text) {
+    var meta = missionSlotMeta();
+    var byBase = {};
+    meta.forEach(function (m) { byBase[m.base] = m.letter; });
+    return String(text == null ? '' : text).replace(/\*\s*卧底\s*([ABC])\s*\*/g, function (m, inner) {
+      return '*卧底' + (byBase[inner] || inner) + '*';
+    });
+  }
   function b64e(str) { return btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }
   /* 默认卧底任务：按 id 引用标题/默认文案，压缩链接 */
   var MISSION_REF_BY_TITLE = { '偷偷拼颗心': 1, '你盖我，我盖你': 2, '左拥右抱': 3 };
@@ -2843,16 +2886,17 @@
       .filter(function (m) { return m.spies.indexOf(slot) !== -1; })
       .map(function (m) {
         var mid = MISSION_REF_BY_TITLE[m.title];
-        var isDef = (DEFAULT_MISSION_TEXTS[m.title] !== undefined && DEFAULT_MISSION_TEXTS[m.title] === m.desc);
+        var canonDesc = decodeMissionPlaceholders(m.desc || '');
+        var isDef = (DEFAULT_MISSION_TEXTS[m.title] !== undefined && DEFAULT_MISSION_TEXTS[m.title] === canonDesc);
         var pts = parseInt(m.points, 10) || 0;
         if (mid) {
-          var dref = isDef ? 1 : makeMissionDescRef(m.title, m.desc);
+          var dref = isDef ? 1 : makeMissionDescRef(m.title, canonDesc);
           if (dref === 1 && pts === 1) return [mid];
           if (pts === 1) return [mid, dref];
           if (dref === 1) return [mid, 1, pts];
           return [mid, dref, pts];
         }
-        return [m.title, isDef ? 1 : m.desc, pts];
+        return [m.title, isDef ? 1 : canonDesc, pts];
       });
     var inner = [owner, names, introCompact, missions, compactRoleForUrl(role)];
     return cardBaseUrl() + '#' + packCardData(inner);
@@ -2932,6 +2976,7 @@
     var ov = document.createElement('div');
     ov.className = 'party-modal-overlay';
     ov.hidden = true;
+    var slotHintLetter = missionSlotMeta()[0].letter;
     ov.innerHTML =
       '<div class="party-modal-box sm-box">'
       + '<span class="party-modal-washi" aria-hidden="true"></span>'
@@ -2948,7 +2993,7 @@
       + '  </div>'
       + '  <div class="sm-sec">'
       + '    <div class="sm-sec-title">② 任务清单 <span>（勾选完成即给该任务指派的卧底加分，实时同步到积分/排行榜）</span></div>'
-      + '    <p class="sm-empty" style="text-align:left;padding:2px 0 6px;">高亮：*重点*（或 **重点**）· ==底色== · __下划线__ · ~~删除线~~ · `标签`；*卧底A* 等自动替换为玩家名。</p>'
+      + '    <p class="sm-empty" style="text-align:left;padding:2px 0 6px;">高亮：*重点*（或 **重点**）· ==底色== · __下划线__ · ~~删除线~~ · `标签`；*卧底' + slotHintLetter + '* 等自动替换为玩家名。</p>'
       + '    <div class="sm-list" id="sm-list"></div>'
       + '    <button type="button" class="btn btn--ghost btn--sm js-sm-add">＋ 新增任务</button>'
       + '  </div>'
@@ -2979,22 +3024,24 @@
       for (var i = 0; i < tas.length; i++) autoGrow(tas[i]);
     }
 
-    function spyN() { return clampSpyCount((spyState.rules || {}).spyCount); }
+    function spyN() { var n = orderedUndercoverRoles().length; return n > 0 ? Math.min(3, Math.max(1, n)) : 3; }
     function slotIdx() { var a = []; var cnt = Math.min(spyN(), 3); for (var s = 0; s < cnt; s++) a.push(s); return a; }
     function renderSlots() {
       var arr = drawnSpyList();
+      var meta = missionSlotMeta();
       slotsEl.innerHTML = slotIdx().map(function (s) {
         var p = arr[s];
         return '<span class="sm-map' + (p ? '' : ' is-empty') + '">'
-          + '<b>卧底' + ['A', 'B', 'C'][s] + '</b>'
+          + '<b>卧底' + (meta[s] ? meta[s].letter : ['A', 'B', 'C'][s]) + '</b>'
           + (p ? esc(p.name) : '未抽取')
           + '</span>';
       }).join('');
     }
     function spiesChecks(m) {
+      var meta = missionSlotMeta();
       return slotIdx().map(function (s) {
         var on = m.spies.indexOf(s) !== -1;
-        return '<label class="sm-spy-toggle' + (on ? ' is-on' : '') + '"><input type="checkbox" class="js-sm-spy" data-slot="' + s + '"' + (on ? ' checked' : '') + '>卧底' + ['A', 'B', 'C'][s] + '</label>';
+        return '<label class="sm-spy-toggle' + (on ? ' is-on' : '') + '"><input type="checkbox" class="js-sm-spy" data-slot="' + s + '"' + (on ? ' checked' : '') + '>卧底' + (meta[s] ? meta[s].letter : ['A', 'B', 'C'][s]) + '</label>';
       }).join('');
     }
     function renderList() {
@@ -3003,8 +3050,8 @@
         return '<div class="sm-row' + (m.done ? ' is-done' : '') + '" data-i="' + i + '">'
           + '<label class="sm-check"><input type="checkbox" class="js-sm-done"' + (m.done ? ' checked' : '') + '></label>'
           + '<div class="sm-main">'
-          + '  <input class="sm-title js-sm-title" value="' + esc(m.title) + '" placeholder="任务名（如：拼爱心）">'
-          + '  <textarea class="sm-desc js-sm-desc" rows="3" placeholder="任务说明（*卧底A* 等自动换名；高亮：*重点* ==底色== __下划线__ ~~删除线~~ `标签`）">' + esc(m.desc) + '</textarea>'
+          + '  <input class="sm-title js-sm-title" value="' + esc(encodeMissionPlaceholders(decodeMissionPlaceholders(m.title))) + '" placeholder="任务名（如：拼爱心）">'
+          + '  <textarea class="sm-desc js-sm-desc" rows="3" placeholder="任务说明（*卧底' + missionSlotMeta()[0].letter + '* 等自动换名；高亮：*重点* ==底色== __下划线__ ~~删除线~~ `标签`）">' + esc(encodeMissionPlaceholders(decodeMissionPlaceholders(m.desc))) + '</textarea>'
           + '  <div class="sm-meta">'
           + '    <label class="sm-pts">加分 <input type="number" class="sm-points js-sm-points" min="0" max="20" value="' + (m.points || 0) + '"></label>'
           + '    <span class="sm-spies">' + spiesChecks(m) + '</span>'
@@ -3021,8 +3068,8 @@
         var i = Number(row.getAttribute('data-i'));
         var m = missionState.missions[i];
         if (!m) return;
-        m.title = row.querySelector('.js-sm-title').value.trim();
-        m.desc = row.querySelector('.js-sm-desc').value.trim();
+        m.title = decodeMissionPlaceholders(row.querySelector('.js-sm-title').value.trim());
+        m.desc = decodeMissionPlaceholders(row.querySelector('.js-sm-desc').value.trim());
         m.points = parseInt(row.querySelector('.js-sm-points').value, 10) || 0;
         var spies = [];
         [].slice.call(row.querySelectorAll('.js-sm-spy')).forEach(function (ck) {
@@ -3040,7 +3087,7 @@
       var rect = rowEl ? rowEl.getBoundingClientRect() : { left: window.innerWidth / 2, top: 120, width: 0 };
       m.spies.forEach(function (slot, k) {
         var pid = slotPlayerId(slot);
-        if (!pid) { showAlert('卧底' + ['A', 'B', 'C'][slot] + ' 还没抽出（未抽取）。请先在「抽角色」转盘让对应卧底角色被抽出后再加分。', { title: '卧底未抽取', icon: 'players' }); return; }
+        if (!pid) { showAlert('卧底' + slotLetter(slot) + ' 还没抽出（未抽取）。请先在「抽角色」转盘让对应卧底角色被抽出后再加分。', { title: '卧底未抽取', icon: 'players' }); return; }
         if (window.Players && Players.addScore) Players.addScore(pid, pts);
         playSfx('plus');
         spawnMissionFloat(rect.left + 40 + k * 46, rect.top + 8, '+' + pts);
