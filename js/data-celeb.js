@@ -3,20 +3,12 @@
    - 只给人物图片，不给文字线索；答案在「揭晓名字」时显示
    - 题库：华语港台/内地实力派、年轻艺人、外国明星、日韩艺人、动漫卡通
    - 图片来自 Wikimedia Commons / 百度图片 / Fandom / AniList（仅用于本次内部派对游戏）
-   - 45 张独立 WebP（最长边 ≤900，等比不裁剪），页面后台预加载全部图片，切换瞬时
+   - 37 张独立 WebP（最长边 ≤900，等比不裁剪），页面后台预加载全部图片，切换瞬时
    ============================================================ */
 window.CELEB_SEED = [
-  { answer: '吴孟达', img: 'assets/celeb/c01.webp' },
-  { answer: '苑琼丹', img: 'assets/celeb/c02.webp' },
-  { answer: '叶童', img: 'assets/celeb/c03.webp' },
-  { answer: '张敏', img: 'assets/celeb/c04.webp' },
   { answer: '邱淑贞', img: 'assets/celeb/c05.webp' },
-  { answer: '关之琳', img: 'assets/celeb/c06.webp' },
   { answer: '蔡少芬', img: 'assets/celeb/c07.webp' },
   { answer: '倪大红', img: 'assets/celeb/c08.webp' },
-  { answer: '王刚', img: 'assets/celeb/c09.webp' },
-  { answer: '张国立', img: 'assets/celeb/c10.webp' },
-  { answer: '张卫健', img: 'assets/celeb/c11.webp' },
   { answer: '王琳凯（小鬼）', img: 'assets/celeb/c12.webp' },
   { answer: '毕雯珺', img: 'assets/celeb/c13.webp' },
   { answer: '陆柯燃', img: 'assets/celeb/c14.webp' },
