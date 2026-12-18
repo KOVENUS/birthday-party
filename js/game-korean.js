@@ -258,7 +258,7 @@
       + '<button type="button" class="party-modal-close js-kr-close" aria-label="关闭">✕</button>'
       + '</div>'
       + '<div class="party-modal-body">'
-      + '<p class="kr-cfg-tip">每行：韩语句子 / 罗马音(可空) / 中文意思(可空)。改完点「保存」即可实时生效。</p>'
+      + '<p class="kr-cfg-tip">每行：韩语句子 / 罗马音(可空) / 中文意思(可空)。用 ↑ / ↓ 可调整句子顺序；改完点「保存」即可实时生效。</p>'
       + '<div class="kr-cfg-list" id="kr-cfg-list"></div>'
       + '<button type="button" class="btn btn--ghost btn--sm js-kr-add">＋ 新增一句</button>'
       + '</div>'
@@ -276,6 +276,8 @@
       return '<div class="kr-cfg-row" data-i="' + i + '">'
         + '<div class="kr-cfg-line">'
         + '<input class="kr-in js-ko" placeholder="韩语句子 (예: 생일 축하해요)" value="' + esc(it.ko) + '">'
+        + '<button type="button" class="mini-btn js-kr-up" title="上移"' + (i === 0 ? ' disabled' : '') + '>↑</button>'
+        + '<button type="button" class="mini-btn js-kr-down" title="下移"' + (i === bank.length - 1 ? ' disabled' : '') + '>↓</button>'
         + '<button type="button" class="mini-btn js-kr-del" title="删除">✕</button>'
         + '</div>'
         + '<div class="kr-cfg-line">'
@@ -301,10 +303,27 @@
     }
 
     listEl.addEventListener("click", function (e) {
-      if (!e.target.closest(".js-kr-del")) return;
       var row = e.target.closest(".kr-cfg-row");
-      readList();
+      if (!row) return;
       var i = Number(row.getAttribute("data-i"));
+      if (!e.target.closest(".js-kr-del") && !e.target.closest(".js-kr-up") && !e.target.closest(".js-kr-down")) return;
+      readList();
+      if (e.target.closest(".js-kr-up")) {
+        if (i > 0) {
+          var up = bank[i]; bank[i] = bank[i - 1]; bank[i - 1] = up;
+          renderList();
+          playSfx("switch");
+        }
+        return;
+      }
+      if (e.target.closest(".js-kr-down")) {
+        if (i < bank.length - 1) {
+          var dn = bank[i]; bank[i] = bank[i + 1]; bank[i + 1] = dn;
+          renderList();
+          playSfx("switch");
+        }
+        return;
+      }
       bank.splice(i, 1);
       renderList();
       playSfx("switch");
