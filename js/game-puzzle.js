@@ -116,7 +116,7 @@
 
   /* ---------- 状态存取（新结构：机会 / 全局已抽 / 玩家碎片池 / 切割） ---------- */
   function newState() {
-    return { chance: 0, drawn: [], pools: {}, cuts: genCuts(), hidden: false };
+    return { chance: 0, drawn: [], pools: {}, boards: {}, cuts: genCuts(), hidden: false };
   }
   function loadState() {
     var st = null;
@@ -133,6 +133,21 @@
     Object.keys(st.pools).forEach(function (pid) {
       if (!Array.isArray(st.pools[pid])) st.pools[pid] = [];
       st.pools[pid] = st.pools[pid].map(function (n) { return parseInt(n, 10); }).filter(function (n) { return n >= 0 && n < TOTAL; });
+    });
+    if (!st.boards || typeof st.boards !== 'object' || Array.isArray(st.boards)) st.boards = {};
+    Object.keys(st.boards).forEach(function (pid) {
+      var b = st.boards[pid];
+      var norm = {};
+      if (Array.isArray(b)) {
+        b.forEach(function (n) { n = parseInt(n, 10); if (n >= 0 && n < TOTAL) norm[n] = true; });
+      } else if (b && typeof b === 'object') {
+        Object.keys(b).forEach(function (k) {
+          if (!b[k]) return;
+          var n = parseInt(k, 10);
+          if (n >= 0 && n < TOTAL) norm[n] = true;
+        });
+      }
+      st.boards[pid] = norm;
     });
     if (!validCuts(st.cuts)) st.cuts = genCuts();
     st.hidden = !!st.hidden;
@@ -748,6 +763,12 @@
     for (var k in focus.placed) if (focus.placed[k]) n++;
     return n;
   }
+  function boardCount(pid) {
+    var b = (state.boards && state.boards[pid]) || {};
+    var n = 0;
+    for (var k in b) if (b[k]) n++;
+    return n;
+  }
   function updateStats() {
     if (els.chances) els.chances.textContent = String(state.chance);
     if (els.drawn) {
@@ -757,7 +778,11 @@
       els.drawn.textContent = String(distTotal);
       if (els.drawnTotal) els.drawnTotal.textContent = String(TOTAL * Math.max(1, playersNow.length));
     }
-    if (els.placed) els.placed.textContent = String(focus ? focusPlacedCount() : 0);
+    if (els.placed) {
+      var placedNow = focus ? focusPlacedCount() : 0;
+      if (!focus && els.previewPlayer && els.previewPlayer.value) placedNow = boardCount(els.previewPlayer.value);
+      els.placed.textContent = String(placedNow);
+    }
     if (els.hideBtn) els.hideBtn.textContent = state.hidden ? '显示拼图' : '隐藏拼图';
     if (els.layout) els.layout.hidden = !!state.hidden || !!focus;
     if (els.focus) els.focus.hidden = !focus;
@@ -845,7 +870,7 @@
     if (badge) badge.textContent = '4×4 · 16 块';
     var hint = document.getElementById('puzzle-hint');
     if (hint) {
-      hint.textContent = '每赢一局小游戏可获得抽奖机会：用「团体 / 个人」切换发放方式，选好对象后点「扭蛋抽碎片」——每位玩家每次都会抽到自己还没有的碎片；团体发放优先让全组同时获得同一块大家都还没有的新碎片（若有成员已有该块，会自动换一块）。选中玩家点「开始拼图」，就能在页面里用 TA 自己的碎片临时拼到底板上看线索；结束拼图后底板清空，碎片归属不变。';
+      hint.textContent = '每赢一局小游戏可获得抽奖机会：用「团体 / 个人」切换发放方式，选好对象后点「扭蛋抽碎片」——每位玩家每次都会抽到自己还没有的碎片；团体发放优先让全组同时获得同一块大家都还没有的新碎片（若有成员已有该块，会自动换一块）。选中玩家点「开始拼图」，就能在页面里用 TA 自己的碎片拼到底板上看线索；每位玩家拼好的进度会各自保存，结束拼图后再点进来可以接着拼，碎片归属不变（只有「重置本局拼图」才会清空底板）。';
     }
   }
 
@@ -859,7 +884,15 @@
     if (!p) { showAlert('请先在上方「拼图玩家」里选择一位玩家。', { title: '选择玩家' }); return; }
     var pool = (state.pools[p.id] || []).filter(function (n) { return n >= 0 && n < TOTAL; }).slice();
     if (!pool.length) { showAlert('「' + p.name + '」还没有拼图碎片，先给 TA 发放碎片吧。', { title: '暂无碎片' }); return; }
-    focus = { playerId: p.id, playerName: p.name, pool: pool, placed: {}, cheered: false };
+    /* 恢复该玩家上次拼好的底板进度 */
+    var savedBoard = (state.boards && state.boards[p.id]) || {};
+    var placed = {};
+    var placedCnt = 0;
+    pool.forEach(function (idx) { if (savedBoard[idx]) { placed[idx] = true; placedCnt++; } });
+    if (!state.boards) state.boards = {};
+    state.boards[p.id] = placed;
+    saveState();
+    focus = { playerId: p.id, playerName: p.name, pool: pool, placed: placed, cheered: placedCnt === TOTAL };
     var pileEl = null;
     var pileEls = document.querySelectorAll('.pz-pile');
     for (var pi = 0; pi < pileEls.length; pi++) { if (pileEls[pi].dataset.pid === p.id) { pileEl = pileEls[pi]; break; } }
@@ -905,6 +938,7 @@
   }
   function endFocus() {
     if (!focus) return;
+    if (state.boards) { state.boards[focus.playerId] = focus.placed; saveState(); }
     var oldBoardRect = els.board ? els.board.getBoundingClientRect() : null;
     focus = null;
     boardRender(null);
@@ -989,6 +1023,9 @@
         var cell = cellAt(ev.clientX, ev.clientY);
         if (cell && Number(cell.dataset.idx) === idx && focus) {
           focus.placed[idx] = true;
+          if (!state.boards) state.boards = {};
+          state.boards[focus.playerId] = focus.placed;
+          saveState();
           playSfx('snap');
           boardRender(focus.placed);
           renderFocusTray();
@@ -1067,6 +1104,7 @@
       if (focus) endFocus();
       state.drawn = [];
       state.pools = {};
+      state.boards = {};
       state.cuts = genCuts();
       saveState();
       boardRender(null);
@@ -1227,6 +1265,7 @@
       fillSelects(); updateStats(); playSfx('switch');
     });
     if (els.target) els.target.addEventListener('change', function () { updateStats(); });
+    if (els.previewPlayer) els.previewPlayer.addEventListener('change', function () { if (!focus) updateStats(); });
     if (els.previewBtn) els.previewBtn.addEventListener('click', function () {
       playSfx('switch');
       if (focus) { endFocus(); return; }
