@@ -1055,6 +1055,30 @@
       if (raw) rules = JSON.parse(raw);
     } catch (e) { rules = null; }
     rules = ensureRoleRounds(rules || defaultRoleRules());
+    /* 禁抽名单（被选中的玩家不会抽到卧底角色）；旧版按类型拆分/互斥之前的禁抽记录自动合并迁移 */
+    if (!Array.isArray(rules.noDraw)) {
+      var legacy = [];
+      try {
+        var spyRaw = localStorage.getItem(SPY_KEY);
+        var sp = spyRaw ? JSON.parse(spyRaw) : null;
+        var sr = sp && sp.rules ? sp.rules : null;
+        if (sr) {
+          var baseNo = Array.isArray(sr.noDraw) ? sr.noDraw : [];
+          var loveNo = Array.isArray(sr.noDrawLove) ? sr.noDrawLove : baseNo;
+          var royalNo = Array.isArray(sr.noDrawRoyal) ? sr.noDrawRoyal : baseNo;
+          [loveNo, royalNo].forEach(function (arr) {
+            arr.forEach(function (id) {
+              id = String(id);
+              if (legacy.indexOf(id) === -1) legacy.push(id);
+            });
+          });
+        }
+      } catch (e) { legacy = []; }
+      rules.noDraw = legacy;
+      try { localStorage.setItem(ROLE_RULES_KEY, JSON.stringify(ensureRoleRounds(rules))); } catch (e2) { /* 忽略 */ }
+    } else {
+      rules.noDraw = rules.noDraw.map(String);
+    }
     var cards = loadRoleCards();
     var ids = {};
     cards.forEach(function (c) { ids[c.id] = true; });
@@ -1186,6 +1210,16 @@
       + '  <div class="wr-block-title">角色抽取 · 卧底设定 <span>（每轮配置：要抽出几个卧底、卧底类型（恋爱咖 / 皇族）、对应哪些卧底角色 A–J）</span></div>'
       + '  <div class="rr-rounds">' + roundsHtml + '</div>'
       + '  <button type="button" class="btn btn--ghost btn--sm js-rr-addround">＋ 添加一轮</button>'
+      + '</div>'
+      + '<div class="wr-block rr-block">'
+      + '  <div class="wr-block-title">禁抽名单 <span>（点击选中后，该玩家不会抽到卧底角色——恋爱咖、皇族都排除）</span></div>'
+      + (flat.length
+          ? '<div class="rr-ban-chips">' + flat.map(function (p) {
+              var on = rules.noDraw.indexOf(p.id) !== -1;
+              return '<button type="button" class="rr-ban-chip' + (on ? ' is-on' : '') + '" data-pid="' + esc(p.id) + '" title="' + (on ? '点击取消禁抽' : '点击设为禁抽（不会抽到卧底角色）') + '">' + (on ? '🚫 ' : '') + esc(p.name) + '</button>';
+            }).join('') + '</div>'
+          : '<div class="wr-empty">还没有玩家</div>')
+      + '  <p class="rc-hint">已选 ' + flat.filter(function (p) { return rules.noDraw.indexOf(p.id) !== -1; }).length + ' 人；禁抽只排除卧底角色，普通角色仍可正常抽到。互斥关系不再使用。</p>'
       + '</div>'
       + '<div class="wr-block">'
       + '  <div class="wr-block-title">卧底汇总 <span>（根据上面每轮所选角色自动汇总）</span></div>'
@@ -1469,6 +1503,36 @@
       });
       roleRulesBody.addEventListener('click', function (e) {
         var rules = loadRoleRules();
+        var banChip = e.target.closest('.rr-ban-chip');
+        if (banChip) {
+          var banPid = banChip.getAttribute('data-pid');
+          var banName = '';
+          rolePlayersFlat().forEach(function (p) { if (p.id === banPid) banName = p.name; });
+          if (!Array.isArray(rules.noDraw)) rules.noDraw = [];
+          var banIdx = rules.noDraw.indexOf(banPid);
+          if (banIdx === -1) {
+            rules.noDraw.push(banPid);
+            /* 若该玩家已经抽到卧底角色，撤销这次抽取，恢复待抽状态并返回角色池 */
+            var drawSt = loadRoleDraw();
+            var curA = drawSt.assignments[banPid];
+            var underMap2 = roleUndercoverMap();
+            if (curA && curA.roleId && underMap2[curA.roleId]) {
+              delete drawSt.assignments[banPid];
+              saveRoleDraw(drawSt);
+              flashTip((banName || '该玩家') + ' 已设为禁抽，并撤销了已抽到的卧底角色，请重新抽');
+            } else {
+              flashTip((banName || '该玩家') + ' 已设为禁抽卧底');
+            }
+          } else {
+            rules.noDraw.splice(banIdx, 1);
+            flashTip((banName || '该玩家') + ' 已取消禁抽');
+          }
+          saveRoleRules(rules);
+          playSfx('switch');
+          refreshRoleRulesBody();
+          if (roleWheelRefresh) roleWheelRefresh();
+          return;
+        }
         if (e.target.closest('.js-rr-addround')) {
           rules.rounds.push({ count: 1, type: 'love', roles: [] });
           saveRoleRules(rules); playSfx('switch'); refreshRoleRulesBody();
@@ -2174,7 +2238,7 @@
       + '<div class="wheel-controls">'
       + '  <button type="button" class="btn btn--lottery wheel-spin" id="rw-spin">🎲 转动命运之轮</button>'
       + '</div>'
-      + '<p class="wheel-note">每位玩家单独抽取一次；抽过的角色不会重复出现，角色卡直接发给对应玩家。</p>'
+      + '<p class="wheel-note">每位玩家单独抽取一次；抽过的角色不会重复出现，角色卡直接发给对应玩家。禁抽名单中的玩家不会抽到卧底角色。</p>'
       + '</div>';
     document.body.appendChild(ov);
     roleWheelOverlay = ov;
@@ -2187,13 +2251,24 @@
     var allBtn = ov.querySelector('#rw-all');
     var progressEl = ov.querySelector('#rw-progress');
 
+    function roleBanMap() {
+      var rules = loadRoleRules();
+      var map = {};
+      (rules.noDraw || []).forEach(function (pid) { map[pid] = true; });
+      return map;
+    }
+
     function updatePlayerOptions() {
       var flat = rolePlayersFlat();
       var st = loadRoleDraw();
       var prev = playerSel.value;
+      var banMap = roleBanMap();
       var pending = flat.filter(function (p) { return !st.assignments[p.id]; });
       playerSel.innerHTML = pending.length
-        ? pending.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc((p.team === 0 ? 'A·' : (p.team === 1 ? 'B·' : '')) + p.name) + '</option>'; }).join('')
+        ? pending.map(function (p) {
+            var label = (p.team === 0 ? 'A·' : (p.team === 1 ? 'B·' : '')) + p.name + (banMap[p.id] ? '（禁抽卧底）' : '');
+            return '<option value="' + esc(p.id) + '">' + esc(label) + '</option>';
+          }).join('')
         : '<option value="">（所有玩家都已抽完）</option>';
       if (prev) {
         for (var i = 0; i < playerSel.options.length; i++) {
@@ -2327,7 +2402,17 @@
         resultEl.innerHTML = '<span class="wr-win-tip">请先选择要抽取的玩家</span>';
         return;
       }
-      var winner = meta.remaining[Math.floor(Math.random() * meta.remaining.length)];
+      var eligible = meta.remaining;
+      if (roleBanMap()[player.id]) {
+        var underMap = roleUndercoverMap();
+        eligible = eligible.filter(function (r) { return !underMap[r.id]; });
+        if (!eligible.length) {
+          resultEl.className = 'wheel-result is-win';
+          resultEl.innerHTML = '<span class="wr-win-tip">该玩家在禁抽名单中，但剩余角色都是卧底角色，无法抽取<span class="rw-note-sub">请到管理台调整禁抽名单，或重置已抽角色后再试</span></span>';
+          return;
+        }
+      }
+      var winner = eligible[Math.floor(Math.random() * eligible.length)];
       var winnerIdx = meta.indexById[winner.id];
       if (winnerIdx == null) winnerIdx = 0;
 
@@ -2382,13 +2467,30 @@
       var remaining = roleList.filter(function (r) { return !used[r.id]; });
       var pending = flat.filter(function (p) { return !st.assignments[p.id]; });
       if (!pending.length || !remaining.length) return;
-      for (var i = remaining.length - 1; i > 0; i--) {
-        var j = Math.floor(Math.random() * (i + 1));
-        var tmp = remaining[i]; remaining[i] = remaining[j]; remaining[j] = tmp;
+      var banMap = roleBanMap();
+      var underMap = roleUndercoverMap();
+      function shuffleArr(arr) {
+        for (var si = arr.length - 1; si > 0; si--) {
+          var sj = Math.floor(Math.random() * (si + 1));
+          var stmp = arr[si]; arr[si] = arr[sj]; arr[sj] = stmp;
+        }
+        return arr;
       }
+      /* 禁抽玩家优先从普通角色里分配，避免被普通玩家拿光普通角色；其余玩家再从剩余角色中随机 */
+      var bannedPending = shuffleArr(pending.filter(function (p) { return !!banMap[p.id]; }));
+      var normalPending = shuffleArr(pending.filter(function (p) { return !banMap[p.id]; }));
+      var normalRoles = shuffleArr(remaining.filter(function (r) { return !underMap[r.id]; }));
+      var underRoles = shuffleArr(remaining.filter(function (r) { return !!underMap[r.id]; }));
       var count = 0;
-      pending.forEach(function (p) {
-        var role = remaining.shift();
+      bannedPending.forEach(function (p) {
+        var role = normalRoles.pop();
+        if (!role) return;
+        st.assignments[p.id] = { roleId: role.id, at: Date.now() + count };
+        count++;
+      });
+      var restRoles = shuffleArr(normalRoles.concat(underRoles));
+      normalPending.forEach(function (p) {
+        var role = restRoles.pop();
         if (!role) return;
         st.assignments[p.id] = { roleId: role.id, at: Date.now() + count };
         count++;
@@ -2396,9 +2498,12 @@
       saveRoleDraw(st);
       updatePlayerOptions();
       paintWheel();
+      var leftout = pending.length - count;
       if (resultEl) {
         resultEl.className = 'wheel-result is-win';
-        resultEl.innerHTML = '<span class="wr-win-tip">已为 ' + count + ' 位玩家抽取角色卡 🎉<span class="rw-note-sub">可在左侧「角色卡片」复制全部链接；如需重抽请到管理台「规则设定 → 重置已抽角色」</span></span>';
+        resultEl.innerHTML = '<span class="wr-win-tip">已为 ' + count + ' 位玩家抽取角色卡 🎉'
+          + (leftout ? '<span class="rw-note-sub">还有 ' + leftout + ' 位玩家未抽到：禁抽玩家不能抽卧底角色，剩余普通角色不足</span>' : '')
+          + '<span class="rw-note-sub">可在左侧「角色卡片」复制全部链接；如需重抽请到管理台「规则设定 → 重置已抽角色」</span></span>';
       }
       playSfx('reveal');
       if (window.App && App.confetti) { try { App.confetti(); } catch (e) {} }

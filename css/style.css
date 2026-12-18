@@ -6364,3 +6364,20 @@ html[data-theme="neon"] .mg-hl-line { color: #8CE0FF; }
 html[data-theme="neon"] .mg-hl-tag { background: rgba(139, 92, 246, 0.22); color: #E3D9FF; border-color: rgba(167, 139, 250, 0.5); }
 html[data-theme="bakery"] .mg-hl-line { color: #B45309; }
 html[data-theme="bakery"] .mg-hl-tag { background: #FDEEE3; color: #8A4B2A; border-color: rgba(217, 138, 78, 0.35); }
+
+/* ============================================================
+   抽角色 · 禁抽名单（选中的玩家不会抽到卧底角色）
+   ============================================================ */
+.rr-ban-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.rr-ban-chip {
+  border: 1.5px solid var(--line-soft); background: var(--surface); color: var(--ink);
+  font-family: inherit; font-size: 13px; font-weight: 900;
+  padding: 5px 10px; border-radius: 999px; cursor: pointer;
+  transition: background-color .15s, color .15s, border-color .15s, box-shadow .15s;
+}
+.rr-ban-chip:hover { border-color: var(--primary); }
+.rr-ban-chip.is-on { background: #FFE1E4; color: #C0304A; border-color: #C0304A; text-decoration: line-through; }
+html[data-theme="pop"] .rr-ban-chip { border: 2px solid #231942; }
+html[data-theme="pop"] .rr-ban-chip.is-on { background: #FFD9DE; box-shadow: 2px 2px 0 #231942; }
+html[data-theme="neon"] .rr-ban-chip.is-on { background: rgba(255, 61, 139, 0.2); color: #FF9AC4; border-color: #FF3D8B; }
+html[data-theme="bakery"] .rr-ban-chip.is-on { background: #FDE7EC; color: #B5445E; border-color: #E7A6A6; }
