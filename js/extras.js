@@ -2535,7 +2535,7 @@
         }
         /* 迁移：老存档缺预置任务 / 旧预置文案（无 *卧底X* 占位）时，补齐并升级为最新默认文案；之后删除不再复活 */
         if (!d.seeded || d.seedVer < 4) {
-          var oldVer = d.seedVer;
+          var oldVer = parseInt(d.seedVer, 10) || 0;
           var defs = defaultMissions();
           var OLD_TITLES = {
             'seed-love': ['拼爱心'],
@@ -2656,9 +2656,10 @@
     var players = rolePlayersFlat();
     var draw = loadRoleDraw();
     var underMap = roleUndercoverMap();
-    var ordered = orderedUndercoverRoles();
-    var slotByRole = {};
-    ordered.forEach(function (u, i) { slotByRole[u.id] = i; });
+    /* 卧底槽位与实际已抽卧底顺序一致（未抽的卧底角色不会占位，避免卡片错位） */
+    var spyArr = drawnSpyList();
+    var slotByPlayer = {};
+    spyArr.forEach(function (sp, i) { if (sp) slotByPlayer[sp.id] = i; });
     var lines = [];
     var skipped = 0;
     players.forEach(function (p) {
@@ -2668,7 +2669,7 @@
       var under = underMap[role.id];
       var url;
       if (under) {
-        var slotIdx = slotByRole[role.id];
+        var slotIdx = slotByPlayer[p.id];
         if (slotIdx !== undefined && slotIdx >= 0 && slotIdx < 3) url = buildSpyCardUrl(slotIdx, role);
         else url = buildRoleCardUrl(p, role);
       } else {
