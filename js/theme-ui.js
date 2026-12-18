@@ -231,6 +231,7 @@
     if (sec) sec.remove();
     instanceList = instanceList.filter(function (x) { return x !== id; });
     saveInstances();
+    if (window.SpyPanel && SpyPanel.clearModuleInstanceName) SpyPanel.clearModuleInstanceName(id);
     var hi = hiddenModules ? hiddenModules.indexOf(id) : -1;
     if (hi !== -1) { hiddenModules.splice(hi, 1); saveHidden(); }
     if (activeModule === id) { var vis = firstVisibleKey(); if (vis) applyFocusModule(vis, false); }
@@ -655,6 +656,9 @@
         if (baseKey === 'minigame' && window.MiniGame && typeof MiniGame.getTitle === 'function') {
           var mgTitle = MiniGame.getTitle(k);
           if (mgTitle) nameVal = mgTitle;
+        } else if (window.SpyPanel && SpyPanel.getModuleInstanceName) {
+          var ownName = SpyPanel.getModuleInstanceName(k);
+          if (ownName) nameVal = ownName;
         }
         var hidden = isHidden(k);
         var canDup = REPEATABLE[baseKey] && !!window[FACTORY_GLOBAL[baseKey]] && typeof window[FACTORY_GLOBAL[baseKey]].create === 'function';
@@ -713,10 +717,10 @@
       var newName = '';
       if (baseKey === 'minigame' && window.MiniGame && typeof MiniGame.setTitle === 'function') {
         newName = MiniGame.setTitle(instanceKey, v);
-      } else if (window.SpyPanel && SpyPanel.setModuleTitle) {
-        newName = SpyPanel.setModuleTitle(baseKey, v);
+      } else if (window.SpyPanel && SpyPanel.setModuleInstanceName) {
+        newName = SpyPanel.setModuleInstanceName(instanceKey, v);
       }
-      if (newName) {
+      if (newName !== undefined) {
         Sound.play('switch');
         renderList();
       }

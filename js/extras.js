@@ -517,6 +517,7 @@
      ============================================================ */
   var SPY_KEY = 'bday_spy';
   var TITLES_KEY = 'bday_custom_titles';
+  var MODULE_NAMES_KEY = 'bday_module_names_v1';
   var SPY_PASSWORD = 'yysyy';
 
   var DEFAULT_TITLES = {
@@ -576,6 +577,40 @@
     try { localStorage.setItem(TITLES_KEY, JSON.stringify(customTitles)); } catch (e) { /* 忽略 */ }
   }
 
+  function loadModuleNames() {
+    try {
+      var raw = localStorage.getItem(MODULE_NAMES_KEY);
+      if (raw) {
+        var o = JSON.parse(raw);
+        if (o && typeof o === 'object' && !Array.isArray(o)) return o;
+      }
+    } catch (e) { /* 忽略 */ }
+    return {};
+  }
+  function saveModuleNames(o) {
+    try { localStorage.setItem(MODULE_NAMES_KEY, JSON.stringify(o)); } catch (e) { /* 忽略 */ }
+  }
+  function getModuleNameOverride(instanceKey) {
+    var o = loadModuleNames();
+    return (o && typeof o[instanceKey] === 'string') ? o[instanceKey] : '';
+  }
+  function setModuleInstanceName(instanceKey, name) {
+    if (!instanceKey) return '';
+    var o = loadModuleNames();
+    var v = String(name == null ? '' : name).replace(/^\s+|\s+$/g, '').slice(0, 18);
+    if (v) o[instanceKey] = v; else delete o[instanceKey];
+    saveModuleNames(o);
+    applyTitlesToDom();
+    return v;
+  }
+  function clearModuleInstanceName(instanceKey) {
+    var o = loadModuleNames();
+    if (Object.prototype.hasOwnProperty.call(o, instanceKey)) {
+      delete o[instanceKey];
+      saveModuleNames(o);
+    }
+  }
+
   function setModuleTitle(key, name) {
     if (MODULE_ORDER_FOR_TITLES.indexOf(key) === -1) return '';
     var v = String(name == null ? '' : name).replace(/^\s+|\s+$/g, '').slice(0, 18);
@@ -600,7 +635,7 @@
         var base = (window.ModuleInstances && ModuleInstances.baseKeyOf) ? ModuleInstances.baseKeyOf(dk) : dk;
         if (base !== k) continue;
         var secH2 = secs[si].querySelector('.card-head h2');
-        if (secH2) secH2.textContent = name;
+        if (secH2) secH2.textContent = getModuleNameOverride(dk) || name;
       }
       var pills = document.querySelectorAll('.nav-pill');
       for (var pi = 0; pi < pills.length; pi++) {
@@ -609,7 +644,10 @@
         if (pb !== k) continue;
         var isDup = /__\d+$/.test(dt);
         var spans = pills[pi].querySelectorAll('span');
-        if (spans.length >= 2) spans[spans.length - 1].textContent = name + (isDup ? ' ' + dt.slice(k.length).replace('__', '·') : '');
+        if (spans.length >= 2) {
+          var ownName = getModuleNameOverride(dt);
+          spans[spans.length - 1].textContent = ownName || (name + (isDup ? ' ' + dt.slice(k.length).replace('__', '·') : ''));
+        }
       }
     });
     window.dispatchEvent(new CustomEvent('titles-changed', { detail: customTitles }));
@@ -3215,7 +3253,10 @@
       setTimeout(placeSpyTab, 350);
     },
     getCustomTitles: function () { return customTitles; },
-    setModuleTitle: setModuleTitle
+    setModuleTitle: setModuleTitle,
+    getModuleInstanceName: getModuleNameOverride,
+    setModuleInstanceName: setModuleInstanceName,
+    clearModuleInstanceName: clearModuleInstanceName
   };
 
   window.CelebrityGame = CelebrityGame;
