@@ -34,7 +34,14 @@
     });
   }
   function fmt(s) {
-    return esc(s).replace(/\*([^*]+)\*/g, '<strong>$1</strong>').replace(/\r?\n/g, '<br>');
+    var t = esc(s);
+    t = t.replace(/\*\*([^*]+)\*\*/g, '<strong class="mg-hl">$1</strong>');
+    t = t.replace(/\*([^*]+)\*/g, '<strong class="mg-hl">$1</strong>');
+    t = t.replace(/==([^=]+)==/g, '<mark class="mg-hl-bg">$1</mark>');
+    t = t.replace(/__([^_]+)__/g, '<u class="mg-hl-line">$1</u>');
+    t = t.replace(/~~([^~]+)~~/g, '<del class="mg-hl-del">$1</del>');
+    t = t.replace(/`([^`]+)`/g, '<code class="mg-hl-tag">$1</code>');
+    return t.replace(/\r?\n/g, '<br>');
   }
   function loadAll() {
     try {
@@ -172,6 +179,7 @@
         + '    <option value="solo"' + (draft.type === 'solo' ? ' selected' : '') + '>🧍 个人战</option>'
         + '  </select></div>'
         + '  <div class="mg-cfg-field"><label>题干描述条项（可增删）</label><div class="mg-cfg-items js-mg-items"></div>'
+        + '    <p class="mg-cfg-hint">高亮语法：<strong class="mg-hl">*红字重点*</strong> 或 <strong class="mg-hl">**红字重点**</strong> · <mark class="mg-hl-bg">==黄底高亮==</mark> · <u class="mg-hl-line">__蓝字下划线__</u> · <del class="mg-hl-del">~~删除线~~</del> · <code class="mg-hl-tag">`胶囊标签`</code></p>'
         + '    <button type="button" class="btn btn--ghost btn--sm js-mg-add">＋ 添加条项</button></div>'
         + '</div>'
         + '<div class="party-modal-actions">'
@@ -190,7 +198,7 @@
             + '  <input type="text" class="mg-input js-mg-ititle" maxlength="20" value="' + esc(it.title) + '" placeholder="条项标题，如：游戏规则">'
             + '  <button type="button" class="mini-btn js-mg-idel" title="删除该条项">✕</button>'
             + '</div>'
-            + '<textarea class="mg-input mg-cfg-textarea js-mg-idesc" rows="2" placeholder="条项描述（支持 *加粗* 与换行）">' + esc(it.desc) + '</textarea>'
+            + '<textarea class="mg-input mg-cfg-textarea js-mg-idesc" rows="2" placeholder="条项描述（支持 *红字重点* / **红字重点**、==黄底==、__下划线__、~~删除线~~、`标签` 与换行）">' + esc(it.desc) + '</textarea>'
             + '</div>';
         }).join('');
       }

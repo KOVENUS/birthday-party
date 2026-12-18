@@ -64,9 +64,15 @@
   }
   .m-title { font-size: 17px; font-weight: 900; color: #f7e4d6; margin: 0 0 6px; }
   .m-desc { font-size: 13.5px; line-height: 1.7; color: #cdb9c6; margin: 0; }
-  .m-desc .hl { background: linear-gradient(180deg, #ffe27a, #e6a94a); color: #2a1400; font-weight: 900; border-radius: 5px; padding: 0 4px; }
-  .m-desc .nm { color: #8ce0ff; font-weight: 900; background: rgba(0, 190, 255, 0.16); border-radius: 5px; padding: 0 4px; }
-  .m-desc .you { color: #ffd9a8; font-weight: 900; }
+  /* 统一高亮样式：*重点*（或 **重点**）橙色、==金底==、__下划线__、~~删除线~~、`标签`、分数金底 */
+  .hl { background: linear-gradient(180deg, #ffe27a, #e6a94a); color: #2a1400; font-weight: 900; border-radius: 5px; padding: 0 4px; }
+  .nm { color: #8ce0ff; font-weight: 900; background: rgba(0, 190, 255, 0.16); border-radius: 5px; padding: 0 4px; }
+  .you { color: #ffd9a8; font-weight: 900; }
+  .m-hl { color: #ffb45c; font-weight: 900; }
+  .m-mark { background: linear-gradient(180deg, #ffe27a, #e6a94a); color: #2a1400; font-weight: 900; border-radius: 5px; padding: 0 5px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+  .m-line { color: #8ce0ff; font-weight: 900; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; text-decoration-color: rgba(140, 224, 255, 0.85); }
+  .m-del { color: #a892a6; text-decoration: line-through; text-decoration-thickness: 1.5px; opacity: 0.88; }
+  .m-tag { display: inline-block; padding: 0 6px; border-radius: 6px; background: rgba(214, 178, 90, 0.16); border: 1px solid rgba(214, 178, 90, 0.45); color: #f2d98d; font-weight: 800; font-size: 0.9em; font-family: inherit; line-height: 1.6; }
   .m-pts {
     display: inline-flex; align-items: center; gap: 4px;
     margin-top: 10px;
@@ -226,11 +232,23 @@
   var introEl = document.getElementById("intro");
   var EYE_OPEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>';
   var EYE_CLOSED = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3l18 18"/><path d="M10.6 6.2A10.6 10.6 0 0 1 12 6c6.5 0 10 6 10 6a18.2 18.2 0 0 1-3.2 3.9"/><path d="M6.2 7.9A17.2 17.2 0 0 0 2 12s3.5 7 10 7c1.8 0 3.4-.5 4.8-1.2"/></svg>';
+  /* 行内高亮（传入已转义的文本）：*重点* / **重点**、==金底==、__下划线__、~~删除线~~、`标签`、分数 */
+  function applyHl(s) {
+    s = String(s == null ? "" : s);
+    s = s.replace(/\*\*([^*]+)\*\*/g, '<span class="m-hl">$1</span>');
+    s = s.replace(/\*([^*]+)\*/g, '<span class="m-hl">$1</span>');
+    s = s.replace(/==([^=]+)==/g, '<mark class="m-mark">$1</mark>');
+    s = s.replace(/__([^_]+)__/g, '<span class="m-line">$1</span>');
+    s = s.replace(/~~([^~]+)~~/g, '<del class="m-del">$1</del>');
+    s = s.replace(/`([^`]+)`/g, '<code class="m-tag">$1</code>');
+    s = s.replace(/([+＋]?\s*\d+\s*分)/g, '<mark class="hl">$1</mark>');
+    return s.replace(/\r?\n/g, '<br>');
+  }
   var hasRole = !!(role && (role.code || role.text));
   if (hasRole) {
     roleInfoEl.hidden = false;
     roleInfoEl.innerHTML = '<div class="role-head"><span class="role-code">' + esc(role.code || "?") + '</span><span class="role-title">你的角色</span></div>'
-      + '<div class="role-text">' + esc(role.text || "") + '</div>';
+      + '<div class="role-text">' + applyHl(esc(role.text || "")) + '</div>';
   }
   var hasMissions = missions.length > 0;
   if (hasRole && !hasMissions) {
@@ -248,20 +266,19 @@
   var nameMap = { A: names[0] || "", B: names[1] || "", C: names[2] || "" };
   function renderText(raw) {
     var s = esc(raw == null ? "" : raw);
-    s = s.replace(/\*\s*卧底\s*([ABC])\s*\*/g, function (m, L) {
+    s = s.replace(/\*{1,2}\s*卧底\s*([ABC])\s*\*{1,2}/g, function (m, L) {
       var nm = nameMap[L];
       if (!nm) return "卧底" + L;
       if (ownerName && nm === ownerName) return '<span class="you">你</span>';
       return '<span class="nm">' + esc(nm) + '</span>';
     });
-    s = s.replace(/([+＋]?\s*\d+\s*分)/g, '<mark class="hl">$1</mark>');
-    return s;
+    return applyHl(s);
   }
 
   /* 大字就是本人名字 */
   labelEl.textContent = ownerName || "任务卡";
   helloEl.textContent = "你好，快来领取你的专属角色吧";
-  if (introEl) introEl.textContent = intro || DEFAULT_INTRO;
+  if (introEl) introEl.innerHTML = applyHl(esc(intro || DEFAULT_INTRO));
 
   if (!missions.length) {
     box.innerHTML = '<p class="empty">你暂时还没有被分配任务。</p>';

@@ -1115,7 +1115,7 @@
     var rows = cards.map(function (r) {
       return '<div class="rc-row" data-id="' + esc(r.id) + '">'
         + '<input type="text" class="rc-code js-role-code" maxlength="3" value="' + esc(r.code) + '" aria-label="角色代号">'
-        + '<textarea class="rc-text js-role-text" rows="2" placeholder="角色卡片文案（玩家抽到时会看到）">' + esc(r.text) + '</textarea>'
+        + '<textarea class="rc-text js-role-text" rows="2" placeholder="角色卡片文案（支持 *重点*、==底色==、__下划线__、~~删除线~~、`标签` 高亮）">' + esc(r.text) + '</textarea>'
         + '<button type="button" class="mini-btn js-role-del" title="删除这个角色">✕</button>'
         + '</div>';
     }).join('');
@@ -2632,12 +2632,12 @@
         return [m.title, isDef ? 1 : m.desc, parseInt(m.points, 10) || 0];
       });
     var inner = ['u', owner, names, introCompact, missions, compactRoleForUrl(role)];
-    return cardBaseUrl() + '?v=2#' + packCardData(inner);
+    return cardBaseUrl() + '?v=3#' + packCardData(inner);
   }
   /* 普通角色卡链接：只包含玩家名 + 角色（默认角色只存 id，自定义才存文案） */
   function buildRoleCardUrl(player, role) {
     var inner = ['r', player ? player.name : '', compactRoleForUrl(role)];
-    return cardBaseUrl() + '?v=2#' + packCardData(inner);
+    return cardBaseUrl() + '?v=3#' + packCardData(inner);
   }
   function copyText(text) {
     try {
@@ -2719,13 +2719,14 @@
       + '  </div>'
       + '  <div class="sm-sec">'
       + '    <div class="sm-sec-title">② 任务清单 <span>（勾选完成即给该任务指派的卧底加分，实时同步到积分/排行榜）</span></div>'
+      + '    <p class="sm-empty" style="text-align:left;padding:2px 0 6px;">高亮：*重点*（或 **重点**）· ==底色== · __下划线__ · ~~删除线~~ · `标签`；*卧底A* 等自动替换为玩家名。</p>'
       + '    <div class="sm-list" id="sm-list"></div>'
       + '    <button type="button" class="btn btn--ghost btn--sm js-sm-add">＋ 新增任务</button>'
       + '  </div>'
       + '  <div class="sm-sec">'
       + '    <div class="sm-sec-title">③ 卡片顶部说明</div>'
       + '    <label class="sm-intro-label">每张卧底卡片都会显示这段说明，可修改</label>'
-      + '    <textarea class="sm-desc js-sm-intro" rows="2" placeholder="卡片顶部说明">' + esc(missionState.intro || DEFAULT_INTRO) + '</textarea>'
+      + '    <textarea class="sm-desc js-sm-intro" rows="2" placeholder="卡片顶部说明（支持 *重点*、==底色== 等高亮）">' + esc(missionState.intro || DEFAULT_INTRO) + '</textarea>'
       + '    <p class="sm-empty" style="text-align:left;padding:6px 0 0;">角色卡片链接请在左侧「角色卡片」按钮一键复制。</p>'
       + '  </div>'
       + '</div>'
@@ -2774,7 +2775,7 @@
           + '<label class="sm-check"><input type="checkbox" class="js-sm-done"' + (m.done ? ' checked' : '') + '></label>'
           + '<div class="sm-main">'
           + '  <input class="sm-title js-sm-title" value="' + esc(m.title) + '" placeholder="任务名（如：拼爱心）">'
-          + '  <textarea class="sm-desc js-sm-desc" rows="3" placeholder="任务说明（可用 *卧底A* / *卧底B* / *卧底C* 占位，卡片里会自动替换成实际被抽中的玩家名字）">' + esc(m.desc) + '</textarea>'
+          + '  <textarea class="sm-desc js-sm-desc" rows="3" placeholder="任务说明（*卧底A* 等自动换名；高亮：*重点* ==底色== __下划线__ ~~删除线~~ `标签`）">' + esc(m.desc) + '</textarea>'
           + '  <div class="sm-meta">'
           + '    <label class="sm-pts">加分 <input type="number" class="sm-points js-sm-points" min="0" max="20" value="' + (m.points || 0) + '"></label>'
           + '    <span class="sm-spies">' + spiesChecks(m) + '</span>'
