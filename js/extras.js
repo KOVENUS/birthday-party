@@ -139,6 +139,7 @@
       cEls.frame.innerHTML = '<div class="celeb-empty">还没有题目<br><span>点右上角「⚙ 配置题目」上传明星图片并填写答案</span></div>';
       cEls.answer.hidden = true;
       if (cEls.reveal) { cEls.reveal.disabled = true; cEls.reveal.textContent = '揭晓名字'; }
+      if (cEls.coverToggle) cEls.coverToggle.disabled = true;
       cRevealed = false;
       return;
     }
@@ -154,6 +155,7 @@
       if (cEls.reveal) { cEls.reveal.disabled = true; cEls.reveal.textContent = '揭晓名字'; }
       if (cTimerEls.start) cTimerEls.start.disabled = true;
       if (cTimerEls.pause) cTimerEls.pause.disabled = true;
+      if (cEls.coverToggle) cEls.coverToggle.disabled = true;
       cRevealed = false;
       return;
     }
@@ -181,6 +183,7 @@
     }
     if (cEls.reveal) cEls.reveal.disabled = false;
     if (cTimerEls.start) cTimerEls.start.disabled = false;
+    if (cEls.coverToggle) cEls.coverToggle.disabled = false;
   }
 
   function celebStart() {
@@ -190,6 +193,18 @@
     cTimerReset();
     cCovered = false;
     playSfx('reveal');
+    celebRender();
+    cTimerStart();
+  }
+  /* 重新盖住当前题目（停止计时，点击蒙版后重新开始计时） */
+  function celebCover() {
+    if (cCovered) return;
+    cCovered = true;
+    cRevealed = false;
+    cTimeUp = false;
+    cTimerStop();
+    cTimerReset();
+    playSfx('switch');
     celebRender();
   }
 
@@ -201,6 +216,7 @@
     playSfx('switch');
     cTimerReset();
     celebRender();
+    if (!cCovered) cTimerStart();
   }
   function celebRandom() {
     var act = activeCeleb();
@@ -215,6 +231,7 @@
     playSfx('switch');
     cTimerReset();
     celebRender();
+    if (!cCovered) cTimerStart();
   }
   function celebReveal() {
     if (!activeCeleb().length || cCovered) return;
@@ -299,6 +316,7 @@
     cTimerReset();
     playSfx('switch');
     celebRender();
+    if (!cCovered) cTimerStart();
   }
 
   function celebEnsureFileInput(onPick) {
@@ -481,6 +499,8 @@
       if (cEls.config) cEls.config.addEventListener('click', function () { playSfx('switch'); celebOpenConfig(); });
       var shuffleBtn = document.getElementById('celeb-shuffle');
       if (shuffleBtn) shuffleBtn.addEventListener('click', celebShuffle);
+      cEls.coverToggle = document.getElementById('celeb-cover-toggle');
+      if (cEls.coverToggle) cEls.coverToggle.addEventListener('click', celebCover);
       /* 猜人计时器 */
       cTimerEls.limit = document.getElementById('celeb-limit');
       cTimerEls.fill = document.getElementById('celeb-bar-fill');

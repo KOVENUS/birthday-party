@@ -368,6 +368,7 @@
         <button class="btn btn--ghost btn--sm" id="celeb-random">🎲 随机</button>
         <button class="btn btn--ghost btn--sm" id="celeb-next">下一题 →</button>
         <button class="btn btn--ghost btn--sm" id="celeb-shuffle" title="随机打乱题库顺序">🔀 打乱</button>
+        <button class="btn btn--ghost btn--sm" id="celeb-cover-toggle" title="重新盖住当前题目，点击蒙版后重新计时" disabled>🙈 恢复蒙版</button>
         <span class="spacer"></span>
         <label class="field">限时
           <input type="number" id="celeb-limit" class="num-input" value="3" min="1" max="300" step="1"> 秒
@@ -385,7 +386,7 @@
         <span class="celeb-time-text" id="celeb-time-text">3 秒</span>
       </div>
       <div class="celeb-answer" id="celeb-answer" hidden></div>
-      <p class="hint">看图猜人名：只显示人物图片，不再有文字线索。进入模块时题目会被蒙版盖住，点击蒙版开始揭题。可设定限时（默认 3 秒，可自行调大）→ 点「▶ 开始」，时间到会把题面蒙上好看的背板；也可手动点「揭晓名字」。点右上角「⚙ 配置题目」可上传图片、填写答案、勾选保留与调整顺序。注意：内置题库图片来自 Wikimedia Commons，仅用于内部派对娱乐。</p>
+      <p class="hint">看图猜人名：只显示人物图片，不再有文字线索。进入模块时题目会被蒙版盖住。点击蒙版会揭开本题并自动开始计时；点「上一题 / 下一题 / 随机」也会自动开始计时。时间到会重新蒙住题面；可点「🙈 恢复蒙版」手动把当前题重新盖住（再点蒙版即可重新计时），也已支持随时「揭晓名字」。点右上角「⚙ 配置题目」可上传图片、填写答案、勾选保留与调整顺序。</p>
     </div>
   </section>
 
@@ -627,7 +628,7 @@
 <script src="js/game-flowtitle.js?v=20261219c"></script>
 <script src="js/lz-string.min.js?v=20261224a"></script>
 <script src="js/card-pack.js?v=20261224a"></script>
-<script src="js/extras.js?v=20261224x"></script>
+<script src="js/extras.js?v=20261224y"></script>
 <script src="js/custom-select.js?v=20261221b"></script>
 <script src="js/app.js?v=20261219c"></script>
 </body>
