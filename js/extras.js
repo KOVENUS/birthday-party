@@ -2490,7 +2490,7 @@
         if (under) {
           var spyArr = drawnSpyList();
           for (var si = 0; si < spyArr.length; si++) {
-            if (spyArr[si] && spyArr[si].id === player.id && si < 3) {
+            if (spyArr[si] && spyArr[si].id === player.id && si < MAX_SPY_SLOTS) {
               link = buildSpyCardUrl(si, role);
               break;
             }
@@ -2809,24 +2809,27 @@
   function slotPlayerName(slot) { var p = slotPlayer(slot); return p ? p.name : ''; }
   function slotPlayerId(slot) { var p = slotPlayer(slot); return p ? p.id : ''; }
   /* 任务配置里「第几个卧底」对应的角色字母（来自管理台配置的角色代号；固定槽位 A/B/C 仅作内部占位符） */
+  var MAX_SPY_SLOTS = 26;
+  function spyBaseLetter(i) { return i >= 0 && i < 26 ? String.fromCharCode(65 + i) : ''; }
   function missionSlotMeta() {
     var ordered = orderedUndercoverRoles();
     var cards = loadRoleCards();
     var byId = {};
     cards.forEach(function (c) { byId[c.id] = c; });
-    var bases = ['A', 'B', 'C'];
+    var count = ordered.length ? Math.min(ordered.length, MAX_SPY_SLOTS) : 3;
     var out = [];
-    for (var i = 0; i < 3; i++) {
+    for (var i = 0; i < count; i++) {
       var u = ordered[i];
       var c = u ? byId[u.id] : null;
-      var letter = c ? String(c.code || c.id || bases[i]).replace(/^\s+|\s+$/g, '') : bases[i];
-      out.push({ slot: i, base: bases[i], letter: letter, type: u ? u.type : '', roleId: u ? u.id : '' });
+      var base = spyBaseLetter(i);
+      var letter = c ? String(c.code || c.id || base).replace(/^\s+|\s+$/g, '') : base;
+      out.push({ slot: i, base: base, letter: letter, type: u ? u.type : '', roleId: u ? u.id : '' });
     }
     return out;
   }
   function slotLetter(slot) {
     var meta = missionSlotMeta();
-    return (meta[slot] && meta[slot].letter) || ['A', 'B', 'C'][slot] || '';
+    return (meta[slot] && meta[slot].letter) || spyBaseLetter(slot);
   }
   /* 任务文案中的字母：内部始终存 A/B/C（卡片按槽位替换成玩家名）；配置台按管理台角色字母显示 */
   function decodeMissionPlaceholders(text) {
@@ -2836,7 +2839,7 @@
     return String(text == null ? '' : text).replace(/\*\s*卧底\s*([^*]+?)\s*\*/g, function (m, inner) {
       var raw = String(inner).replace(/^\s+|\s+$/g, '');
       if (byCode[raw]) return '*卧底' + byCode[raw] + '*';
-      if (raw === 'A' || raw === 'B' || raw === 'C') return '*卧底' + raw + '*';
+      if (/^[A-Z]$/.test(raw)) return '*卧底' + raw + '*';
       return m;
     });
   }
@@ -2844,7 +2847,7 @@
     var meta = missionSlotMeta();
     var byBase = {};
     meta.forEach(function (m) { byBase[m.base] = m.letter; });
-    return String(text == null ? '' : text).replace(/\*\s*卧底\s*([ABC])\s*\*/g, function (m, inner) {
+    return String(text == null ? '' : text).replace(/\*\s*卧底\s*([A-Z])\s*\*/g, function (m, inner) {
       return '*卧底' + (byBase[inner] || inner) + '*';
     });
   }
@@ -2930,14 +2933,16 @@
 
   function buildSpyCardUrl(slot, role) {
     /* 紧凑打包：只放必要信息；默认文案用引用（1），改动用差分补丁，尽量缩短链接 */
-    var allNames = [slotPlayerName(0), slotPlayerName(1), slotPlayerName(2)];
+    var spyArrNow = drawnSpyList();
+    var allNames = [];
+    for (var ani = 0; ani < MAX_SPY_SLOTS; ani++) allNames.push(spyArrNow[ani] ? spyArrNow[ani].name : '');
     var included = missionState.missions.filter(function (m) { return m.spies.indexOf(slot) !== -1; });
     var needed = {};
     needed[slot] = true;
     included.forEach(function (m) {
       [m.title, decodeMissionPlaceholders(m.desc || '')].forEach(function (txt) {
-        String(txt || '').replace(/\*{1,2}\s*卧底\s*([ABC])\s*\*{1,2}/g, function (mt, L) {
-          needed[{ A: 0, B: 1, C: 2 }[L]] = true;
+        String(txt || '').replace(/\*{1,2}\s*卧底\s*([A-Z])\s*\*{1,2}/g, function (mt, L) {
+          needed[L.charCodeAt(0) - 65] = true;
           return mt;
         });
       });
@@ -3014,7 +3019,7 @@
       var url;
       if (under) {
         var slotIdx = slotByPlayer[p.id];
-        if (slotIdx !== undefined && slotIdx >= 0 && slotIdx < 3) url = buildSpyCardUrl(slotIdx, role);
+        if (slotIdx !== undefined && slotIdx >= 0 && slotIdx < MAX_SPY_SLOTS) url = buildSpyCardUrl(slotIdx, role);
         else url = buildRoleCardUrl(p, role);
       } else {
         url = buildRoleCardUrl(p, role);
@@ -3096,15 +3101,15 @@
       for (var i = 0; i < tas.length; i++) autoGrow(tas[i]);
     }
 
-    function spyN() { var n = orderedUndercoverRoles().length; return n > 0 ? Math.min(3, Math.max(1, n)) : 3; }
-    function slotIdx() { var a = []; var cnt = Math.min(spyN(), 3); for (var s = 0; s < cnt; s++) a.push(s); return a; }
+    function spyN() { var n = orderedUndercoverRoles().length; return n > 0 ? Math.min(MAX_SPY_SLOTS, Math.max(1, n)) : 3; }
+    function slotIdx() { var a = []; var cnt = Math.min(spyN(), MAX_SPY_SLOTS); for (var s = 0; s < cnt; s++) a.push(s); return a; }
     function renderSlots() {
       var arr = drawnSpyList();
       var meta = missionSlotMeta();
       slotsEl.innerHTML = slotIdx().map(function (s) {
         var p = arr[s];
         return '<span class="sm-map' + (p ? '' : ' is-empty') + '">'
-          + '<b>卧底' + (meta[s] ? meta[s].letter : ['A', 'B', 'C'][s]) + '</b>'
+          + '<b>卧底' + (meta[s] ? meta[s].letter : spyBaseLetter(s)) + '</b>'
           + (p ? esc(p.name) : '未抽取')
           + '</span>';
       }).join('');
@@ -3113,7 +3118,7 @@
       var meta = missionSlotMeta();
       return slotIdx().map(function (s) {
         var on = m.spies.indexOf(s) !== -1;
-        return '<label class="sm-spy-toggle' + (on ? ' is-on' : '') + '"><input type="checkbox" class="js-sm-spy" data-slot="' + s + '"' + (on ? ' checked' : '') + '>卧底' + (meta[s] ? meta[s].letter : ['A', 'B', 'C'][s]) + '</label>';
+        return '<label class="sm-spy-toggle' + (on ? ' is-on' : '') + '"><input type="checkbox" class="js-sm-spy" data-slot="' + s + '"' + (on ? ' checked' : '') + '>卧底' + (meta[s] ? meta[s].letter : spyBaseLetter(s)) + '</label>';
       }).join('');
     }
     function renderList() {

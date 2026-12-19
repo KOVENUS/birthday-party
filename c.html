@@ -134,7 +134,7 @@
   <div class="foot" id="cardFoot">请悄咪咪查看，不要转发给其他人哦</div>
 </main>
 <script src="js/lz-string.min.js"></script>
-<script src="js/card-pack.js?v=20261224a"></script>
+<script src="js/card-pack.js?v=20261224b"></script>
 <script>
 (function () {
   "use strict";
@@ -312,10 +312,13 @@
   }
 
   /* 人名占位替换：*卧底A* / *卧底B* / *卧底C* → 实际玩家名；本人显示“你”，其他卧底高亮 */
-  var nameMap = { A: names[0] || "", B: names[1] || "", C: names[2] || "" };
+  var nameMap = {};
+  for (var nmi = 0; nmi < names.length; nmi++) {
+    nameMap[String.fromCharCode(65 + nmi)] = names[nmi] || "";
+  }
   function renderText(raw) {
     var s = esc(raw == null ? "" : raw);
-    s = s.replace(/\*{1,2}\s*卧底\s*([ABC])\s*\*{1,2}/g, function (m, L) {
+    s = s.replace(/\*{1,2}\s*卧底\s*([A-Z])\s*\*{1,2}/g, function (m, L) {
       var nm = nameMap[L];
       if (!nm) return "卧底" + L;
       if (ownerName && nm === ownerName) return '<span class="you">你</span>';
