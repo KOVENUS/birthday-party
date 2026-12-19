@@ -6622,3 +6622,6 @@ html[data-theme="bakery"] .quiz-precover { background: radial-gradient(circle at
 
 /* 右侧字体条 · 拼图/分数跳转 */
 .font-ctrl-jump { font-size: 12px; letter-spacing: 0; }
+
+.font-ctrl-return { font-size: 12px; letter-spacing: 0; }
+.font-ctrl-return[hidden] { display: none; }

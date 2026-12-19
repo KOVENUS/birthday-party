@@ -538,6 +538,7 @@
         if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     }
+    try { window.dispatchEvent(new CustomEvent('module-changed', { detail: { key: key } })); } catch (e) { /* 忽略 */ }
   }
 
   /* ---------- 模块显示 / 隐藏（添加与删除模块） ---------- */
@@ -1237,7 +1238,8 @@
     ctrl.innerHTML = '<button type="button" class="font-ctrl-btn" data-d="1" title="放大全局字体">A+</button>'
       + '<button type="button" class="font-ctrl-btn" data-d="-1" title="缩小全局字体">A−</button>'
       + '<button type="button" class="font-ctrl-btn font-ctrl-jump" id="font-ctrl-jump-puzzle" data-jump="puzzle" title="跳转到拼图模块">拼图</button>'
-      + '<button type="button" class="font-ctrl-btn font-ctrl-jump" id="font-ctrl-jump-players" data-jump="players" title="跳转到队伍与计分模块">分数</button>';
+      + '<button type="button" class="font-ctrl-btn font-ctrl-jump" id="font-ctrl-jump-players" data-jump="players" title="跳转到队伍与计分模块">分数</button>'
+      + '<button type="button" class="font-ctrl-btn font-ctrl-return" id="font-ctrl-back" hidden title="返回到跳转前的模块">↩ 返回</button>';
     document.body.appendChild(ctrl);
 
     /* 贴靠游戏模块右侧（与左侧「管理台」浮标镜像定位），随滚动/缩放/模式变化重新贴靠 */
@@ -1281,11 +1283,45 @@
     setTimeout(placeFontCtrl, 80);
     setTimeout(placeFontCtrl, 350);
 
+    var jumpBackKey = null;
+    var jumpInProgress = false;
+    var backBtn = ctrl.querySelector('.font-ctrl-return');
+    function updateJumpBack() {
+      if (!backBtn) return;
+      if (jumpBackKey) {
+        backBtn.hidden = false;
+        backBtn.title = '返回到「' + (moduleLabel(jumpBackKey) || jumpBackKey) + '」';
+      } else {
+        backBtn.hidden = true;
+      }
+    }
+    window.addEventListener('module-changed', function () {
+      if (jumpInProgress) return;
+      if (jumpBackKey) { jumpBackKey = null; updateJumpBack(); }
+    });
     ctrl.addEventListener('click', function (e) {
+      var back = e.target.closest('.font-ctrl-return');
+      if (back) {
+        if (!jumpBackKey) return;
+        var dest = jumpBackKey;
+        jumpBackKey = null;
+        jumpInProgress = true;
+        applyFocusModule(dest, true);
+        jumpInProgress = false;
+        updateJumpBack();
+        if (window.PartyUI && PartyUI.sound) PartyUI.sound.play('switch');
+        return;
+      }
       var jump = e.target.closest('.font-ctrl-jump');
       if (jump) {
         var target = jump.getAttribute('data-jump');
-        applyFocusModule(target, true);
+        if (target && target !== activeModule) {
+          jumpBackKey = activeModule;
+          jumpInProgress = true;
+          applyFocusModule(target, true);
+          jumpInProgress = false;
+          updateJumpBack();
+        }
         if (window.PartyUI && PartyUI.sound) PartyUI.sound.play('switch');
         return;
       }
