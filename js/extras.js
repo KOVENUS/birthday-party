@@ -243,7 +243,7 @@
   }
   function cTimerReadLimit() {
     var sec = cTimerEls.limit ? parseInt(cTimerEls.limit.value, 10) : 3;
-    if (isNaN(sec) || sec < 3) sec = 3;
+    if (isNaN(sec) || sec < 1) sec = 1;
     return sec;
   }
   function cTimerStart() {
