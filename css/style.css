@@ -6619,3 +6619,6 @@ html[data-theme="bakery"] .quiz-precover { background: radial-gradient(circle at
 /* 知识问答 · 逐字速度 */
 .quiz-speed-ctrl { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 800; color: var(--ink); white-space: nowrap; }
 .quiz-speed-select { width: auto; height: 30px; min-width: 68px; padding: 3px 8px; font-size: 12px; font-weight: 800; }
+
+/* 右侧字体条 · 拼图/分数跳转 */
+.font-ctrl-jump { font-size: 12px; letter-spacing: 0; }

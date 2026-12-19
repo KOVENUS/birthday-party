@@ -1235,7 +1235,9 @@
     ctrl.id = 'font-ctrl';
     ctrl.className = 'font-ctrl';
     ctrl.innerHTML = '<button type="button" class="font-ctrl-btn" data-d="1" title="放大全局字体">A+</button>'
-      + '<button type="button" class="font-ctrl-btn" data-d="-1" title="缩小全局字体">A−</button>';
+      + '<button type="button" class="font-ctrl-btn" data-d="-1" title="缩小全局字体">A−</button>'
+      + '<button type="button" class="font-ctrl-btn font-ctrl-jump" id="font-ctrl-jump-puzzle" data-jump="puzzle" title="跳转到拼图模块">拼图</button>'
+      + '<button type="button" class="font-ctrl-btn font-ctrl-jump" id="font-ctrl-jump-players" data-jump="players" title="跳转到队伍与计分模块">分数</button>';
     document.body.appendChild(ctrl);
 
     /* 贴靠游戏模块右侧（与左侧「管理台」浮标镜像定位），随滚动/缩放/模式变化重新贴靠 */
@@ -1265,7 +1267,7 @@
       ctrl.style.transform = 'none';
       var minTop = Math.round(barBottom + 20);
       var desiredTop = Math.round(refRect.top + 16);
-      var maxTop = Math.max(minTop, window.innerHeight - 160);
+      var maxTop = Math.max(minTop, window.innerHeight - (ctrl.offsetHeight || 190) - 16);
       var top = Math.max(minTop, Math.min(maxTop, desiredTop));
       ctrl.style.top = top + 'px';
       ctrl.classList.add('is-positioned');
@@ -1280,6 +1282,13 @@
     setTimeout(placeFontCtrl, 350);
 
     ctrl.addEventListener('click', function (e) {
+      var jump = e.target.closest('.font-ctrl-jump');
+      if (jump) {
+        var target = jump.getAttribute('data-jump');
+        applyFocusModule(target, true);
+        if (window.PartyUI && PartyUI.sound) PartyUI.sound.play('switch');
+        return;
+      }
       var b = e.target.closest('.font-ctrl-btn');
       if (!b) return;
       var d = Number(b.getAttribute('data-d')) || 1;
